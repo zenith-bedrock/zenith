@@ -6,6 +6,7 @@ using Zenith.Ecs;
 using Zenith.Gameplay.Entities;
 using Zenith.Gameplay.Inventory;
 using Zenith.Gameplay.Runtime;
+using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.WorldInteraction;
 using Zenith.Player;
 using Zenith.World;
@@ -35,7 +36,8 @@ sealed record ServerServices(
     ContainerAccessPolicies ContainerPolicies,
     EnvironmentChangePolicies EnvironmentPolicies,
     int ChunkResidencySweepIntervalTicks,
-    BrewingRecipeRegistry? Brewing = null)
+    BrewingRecipeRegistry? Brewing = null,
+    MovementAllowancePolicy? MovementAllowance = null)
 {
     /// <summary>Shared projectile owner populated by <see cref="EntityModule"/> for thrown items in <see cref="WorldModule"/>.</summary>
     public ProjectileSystem? Projectiles { get; set; }

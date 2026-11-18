@@ -79,6 +79,11 @@ network:
     advertise-addresses: []
     mtu: 1200
     max-message-size: 262144
+movement:
+  # Opt-in horizontal speed allowance (Survival only). Logs early strikes first before rubber-banding.
+  enforce-allowance: false
+  strikes-before-correction: 3
+  tolerance-multiplier: 1.35
 # Independent severity ladders (ops-first defaults). Aliases: none|info|warn|error|debug|all
 log:
   server: info

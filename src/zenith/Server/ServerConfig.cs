@@ -14,6 +14,7 @@ sealed class ServerConfig
     public PermissionsSection Permissions { get; set; } = new();
     public ChatSection Chat { get; set; } = new();
     public NetworkSection Network { get; set; } = new();
+    public MovementSection Movement { get; set; } = new();
     public LogSection Log { get; set; } = new();
 
     public sealed class ServerSection
@@ -227,6 +228,17 @@ sealed class ServerConfig
     }
 
     /// <summary>
+    /// Opt-in server-side horizontal movement speed allowance (plan 005 phase I).
+    /// Off by default; logs early strikes before snapping the client back.
+    /// </summary>
+    public sealed class MovementSection
+    {
+        public bool EnforceAllowance { get; set; } = false;
+        public int StrikesBeforeCorrection { get; set; } = 3;
+        public float ToleranceMultiplier { get; set; } = 1.35f;
+    }
+
+    /// <summary>
     /// Independent severity for Bedrock/server vs RakNet transport.
     /// Aliases are severity ladders mapped onto <see cref="LogLevel"/> flags
     /// (<c>info</c> = Info|Warning|Error, not Info alone).
@@ -424,6 +436,14 @@ sealed class ServerConfig
             throw new InvalidOperationException($"network.compression-threshold must be >= 0 (got {Network.CompressionThreshold}).");
         if (Network.SocketBufferBytes <= 0)
             throw new InvalidOperationException($"network.socket-buffer-bytes must be > 0 (got {Network.SocketBufferBytes}).");
+
+        Movement ??= new MovementSection();
+        if (Movement.StrikesBeforeCorrection is < 1 or > 20)
+            throw new InvalidOperationException(
+                $"movement.strikes-before-correction must be 1..20 (got {Movement.StrikesBeforeCorrection}).");
+        if (!float.IsFinite(Movement.ToleranceMultiplier) || Movement.ToleranceMultiplier < 1f || Movement.ToleranceMultiplier > 5f)
+            throw new InvalidOperationException(
+                $"movement.tolerance-multiplier must be 1..5 (got {Movement.ToleranceMultiplier}).");
 
         Log ??= new LogSection();
         _ = ParseLogLevel(Log.Server, "server");

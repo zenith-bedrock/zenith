@@ -1,6 +1,6 @@
 # World dynamics: ticks, liquids, fire, growth, weather, dimensions
 
-**Status:** step 1 (update foundation) is implemented — see ADR §164; everything after it is still plan only. It answers the gap "the world is static: no random ticks,
+**Status:** steps 1–6 are implemented across the ADR §164–§172 slices and plan 005 phases E–G (random ticks, liquids + cod/powder-snow buckets, fire + rain extinguish, farmland + wheat growth, ice/snow climate cycle, weather + thunderstorm lightning); leaves/sapling trees/column crops and step 7 (Nether/End dimensions) remain open. It answers the gap "the world is static: no random ticks,
 liquids, fire, growth, weather, Nether or End; dimensions are protocol constants" from
 [`dragonfly-gap-analysis-2026-11-15.md`](dragonfly-gap-analysis-2026-11-15.md). Each step is a separate, shippable
 change with its own tests and wire smoke; none depends on a later one.
@@ -34,7 +34,7 @@ Implemented: `BlockUpdateQueue`, `ScheduledTicks`, `BlockUpdateSystem`, support 
 - Migrate the plant-support hack and gravity onto it, behaviour unchanged (existing tests are the safety net).
 - Exit: cell-update fan-out and tick cost measured with the diagnostics lib (p99 per tick) at a stated load.
 
-## Step 2 — Random ticks — FIRST SLICE DONE, ADR §169 (grass spread; sections with nothing to tick cost nothing; leaves, crops and decay still open)
+## Step 2 — Random ticks — DONE, ADR §169 + plan 005 phase F (grass spread/decay, farmland moisture, wheat growth, ice freeze/melt, snow layer accumulate/melt; leaves decay and saplings still open)
 
 - `randomTickSpeed` game rule (default 1 on Bedrock; Dragonfly uses 3-style sampling). Per tick, per loaded chunk
   near a player: pick N random cells per sub-chunk and call `OnRandomTick` if the block has a behaviour.
@@ -42,7 +42,7 @@ Implemented: `BlockUpdateQueue`, `ScheduledTicks`, `BlockUpdateSystem`, support 
 - First consumers: grass spread/decay, leaves decay (persistent_bit/update_bit already in the palette), farmland
   hydration, sapling growth. Each consumer is its own change.
 
-## Step 3 — Liquids — DONE, ADR §171 (water, lava, their reaction, buckets, drowning, lava damage, mob buoyancy; open: fish buckets, powder snow mechanics, lava fire, wire smoke)
+## Step 3 — Liquids — DONE, ADR §171 + plan 005 phase E (water, lava, their reaction, water/lava/powder-snow/cod buckets, drowning, lava damage, powder snow freezing, mob buoyancy)
 
 - Water and lava as blocks with `liquid_depth`, flowing via scheduled ticks (water 5 ticks, lava 30 in the
   overworld), source/flow/fall rules, infinite water sources, lava+water → obsidian/cobblestone/stone.
@@ -50,17 +50,17 @@ Implemented: `BlockUpdateQueue`, `ScheduledTicks`, `BlockUpdateSystem`, support 
   fire, bucket items. The first slice is flowing water + buckets; lava follows.
 - Largest single step; do not start until step 1 is merged and measured.
 
-## Step 4 — Fire — SPREAD, BURNING AND LAVA IGNITION DONE, ADR §172 (open: flint and steel, punching out, burning entities, rain)
+## Step 4 — Fire — DONE, ADR §172 + plan 005 phase E (spread, block burning, lava ignition, flint and steel, entity burning, rain extinguish via `WorldEnvironment.IsRainingAt`)
 
 - Fire block (`age`), spread via random/scheduled ticks using `flammability`/`flameEncouragement` — already imported in
   `data/block_properties.json`, so the data side is done. Flint and steel, burning entities, extinguishing by rain/water.
 
-## Step 5 — Crop and tree growth
+## Step 5 — Crop and tree growth — WHEAT AND FARMLAND DONE (plan 005 phase F); saplings/column/stem crops still open
 
 - Crops (`growth`), saplings → trees (needs a tree-structure placer; world generation already has tree logic that can
   be reused), sugar cane / cactus / bamboo columns, melon/pumpkin stems. All random-tick consumers.
 
-## Step 6 — Weather and day/night
+## Step 6 — Weather and day/night — DONE (plan 005 phases B, E, F, G: clear/rain/thunder cycle, `WorldState` sync, positional rain/snow via `WorldEnvironment`, rain extinguishing fire and hydrating farmland, snow/ice formation, thunderstorm lightning strikes)
 
 - Weather state machine (clear / rain / thunder) with durations from the game rules, `LevelEvent` start/stop rain and
   thunder packets, lightning strikes, rain extinguishing fire and hydrating farmland, snow layers in cold biomes.

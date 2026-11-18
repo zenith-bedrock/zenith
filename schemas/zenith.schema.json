@@ -221,6 +221,32 @@
         }
       }
     },
+    "movement": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opt-in server-side horizontal movement speed allowance (plan 005 phase I). Off by default; logs early strikes before rubber-banding.",
+      "properties": {
+        "enforce-allowance": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, checks Survival horizontal steps against the player's movement attribute, sprint/sneak/jump, surface slipperiness/drag, fluids, and knockback grace."
+        },
+        "strikes-before-correction": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 3,
+          "description": "Consecutive over-budget steps required before snapping the player back (strikes below this log a warning first)."
+        },
+        "tolerance-multiplier": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 1.35,
+          "description": "Headroom multiplier over calculated physics allowance to absorb network jitter."
+        }
+      }
+    },
     "log": {
       "type": "object",
       "additionalProperties": false,

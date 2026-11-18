@@ -150,6 +150,9 @@ sealed class HealthState
     private ulong _invulnerableUntilTick;
     private float _lastDamageTaken;
 
+    /// <summary>True while this body is inside the post-hit window where knockback impulses are expected.</summary>
+    public bool IsInDamageWindow(ulong currentTick) => currentTick < _invulnerableUntilTick;
+
     /// <summary>
     /// Applies one finite, positive damage amount. A lethal transition is emitted exactly once;
     /// later damage cannot re-run death effects or change the recorded fatal source.

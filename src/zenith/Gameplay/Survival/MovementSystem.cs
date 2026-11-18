@@ -17,19 +17,36 @@ sealed class MovementSystem : IGameSystem
     /// <summary>Y below FlatMinY - margin triggers death (was soft-rescue before §40 adendo).</summary>
     public const float VoidRescueMargin = 8f;
 
+    private readonly record struct ViolationState(
+        int Strikes,
+        float AnchorX,
+        float AnchorY,
+        float AnchorZ,
+        bool AnchorOnGround);
+
     private readonly PlayerManager _players;
+    private readonly MovementAllowancePolicy _allowance;
+    private readonly Dictionary<long, ViolationState> _violations = new();
     private readonly List<global::Zenith.Player.Player> _dirtyPose = new();
     private readonly List<global::Zenith.Player.Player> _dirtyFlags = new();
     private readonly List<global::Zenith.Player.Player> _swing = new();
     private readonly List<AbsoluteActorPose> _posesForPeer = new();
 
-    public MovementSystem(PlayerManager players) => _players = players;
+    public MovementSystem(PlayerManager players, MovementAllowancePolicy? allowance = null)
+    {
+        _players = players;
+        _allowance = allowance ?? MovementAllowancePolicy.Disabled;
+    }
 
     public static float VoidRescueY => Blocks.FlatMinY - VoidRescueMargin;
 
     public void Tick(GameClock clock, IReadOnlyList<global::Zenith.Player.Player> online)
     {
-        if (online.Count == 0) return;
+        if (online.Count == 0)
+        {
+            _violations.Clear();
+            return;
+        }
         _dirtyPose.Clear();
         _dirtyFlags.Clear();
         _swing.Clear();
@@ -40,6 +57,7 @@ sealed class MovementSystem : IGameSystem
             // AuthInput must not move, kill, or otherwise mutate authoritative state.
             if (!player.IsInGame)
             {
+                _violations.Remove(player.RuntimeId);
                 player.CompleteTeleport();
                 _ = player.Intents.TryConsumeMovementInput(out _);
                 _ = player.Intents.TryConsumeRespawn();
@@ -48,6 +66,7 @@ sealed class MovementSystem : IGameSystem
 
             if (player.IsDead)
             {
+                _violations.Remove(player.RuntimeId);
                 // Process the input tick while on the death screen without applying pose.
                 if (player.Intents.TryConsumeMovementInput(out var deadInput))
                     player.RecordProcessedInputTick(deadInput.InputTick);
@@ -64,6 +83,7 @@ sealed class MovementSystem : IGameSystem
 
             if (player.RidingEntityId is not null)
             {
+                _violations.Remove(player.RuntimeId);
                 // Phase XX narrow vehicle-control path: while mounted, position is driven by the
                 // vehicle's own system (currently MinecartSystem), not by client-reported AuthInput
                 // — the client's local position while camera-locked to a vehicle is not
@@ -89,12 +109,88 @@ sealed class MovementSystem : IGameSystem
             {
                 if (!input.HandledTeleport) continue;
                 player.CompleteTeleport();
+                _violations.Remove(player.RuntimeId);
             }
 
+            var prevInputTick = player.LastProcessedInputTick;
             player.RecordProcessedInputTick(input.InputTick);
 
             var wasOnGround = player.IsOnGround;
             var (fromX, fromY, fromZ) = (player.PositionX, player.PositionY, player.PositionZ);
+
+            if (_allowance.Enabled && player.GameMode != GameMode.Creative)
+            {
+                var dx = input.X - fromX;
+                var dz = input.Z - fromZ;
+                var step = MathF.Sqrt(dx * dx + dz * dz);
+                var nonFinite = !float.IsFinite(input.X) || !float.IsFinite(input.Y) || !float.IsFinite(input.Z);
+                var allowed = nonFinite
+                    ? 0f
+                    : MovementAllowance.MaxHorizontalStep(
+                        player, in input, prevInputTick, clock.CurrentTick, _allowance.ToleranceMultiplier);
+
+                if (nonFinite || step > allowed)
+                {
+                    var threshold = Math.Max(1, _allowance.StrikesBeforeCorrection);
+                    var existing = _violations.TryGetValue(player.RuntimeId, out var v) && v.Strikes > 0
+                        ? v with { Strikes = v.Strikes + 1 }
+                        : new ViolationState(1, fromX, fromY, fromZ, wasOnGround);
+
+                    if (nonFinite || existing.Strikes >= threshold)
+                    {
+                        _violations.Remove(player.RuntimeId);
+                        player.Level.Logger?.Warning(
+                            $"movement allowance exceeded (strike {existing.Strikes}/{threshold}, correcting): " +
+                            $"player='{player.Username}' step={step:F3} allowed={allowed:F3}");
+
+                        player.PositionX = existing.AnchorX;
+                        player.PositionY = existing.AnchorY;
+                        player.PositionZ = existing.AnchorZ;
+                        player.IsOnGround = existing.AnchorOnGround;
+                        player.FallPeakY = existing.AnchorY;
+                        if (float.IsFinite(input.Pitch) && float.IsFinite(input.Yaw))
+                        {
+                            player.Pitch = input.Pitch;
+                            player.Yaw = input.Yaw;
+                            player.HeadYaw = input.Yaw;
+                        }
+
+                        player.BeginTeleport();
+                        player.Client.Entity.SendMovePlayerTeleport(
+                            entityRuntimeId: (ulong)player.RuntimeId,
+                            x: player.PositionX,
+                            y: player.PositionY,
+                            z: player.PositionZ,
+                            pitch: player.Pitch,
+                            yaw: player.Yaw,
+                            headYaw: player.HeadYaw,
+                            tick: input.InputTick);
+
+                        if (IsPoseDirty(player))
+                            _dirtyPose.Add(player);
+                        if (IsFlagsDirty(player))
+                            _dirtyFlags.Add(player);
+                        continue;
+                    }
+
+                    _violations[player.RuntimeId] = existing;
+                    player.Level.Logger?.Warning(
+                        $"movement allowance exceeded (strike {existing.Strikes}/{threshold}): " +
+                        $"player='{player.Username}' step={step:F3} allowed={allowed:F3}");
+                }
+                else if (_violations.TryGetValue(player.RuntimeId, out var v))
+                {
+                    if (v.Strikes <= 1)
+                        _violations.Remove(player.RuntimeId);
+                    else
+                        _violations[player.RuntimeId] = v with { Strikes = v.Strikes - 1 };
+                }
+            }
+            else
+            {
+                _violations.Remove(player.RuntimeId);
+            }
+
             player.PositionX = input.X;
             player.PositionY = input.Y;
             player.PositionZ = input.Z;

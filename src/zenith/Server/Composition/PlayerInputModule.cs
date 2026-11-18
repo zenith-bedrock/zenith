@@ -14,7 +14,7 @@ sealed class PlayerInputModule : IGameplayModule
     {
         s.Register(new TimeSyncSystem());
         // Movement before Block/Inventory: IsSneaking must be applied before sneak-place / chest open (§53/§56).
-        s.Register(new MovementSystem(s.Players));
+        s.Register(new MovementSystem(s.Players, s.MovementAllowance));
         // Rebuilds from this tick's just-applied pose, so every later system (this tick) queries current, not stale,
         // player positions. See PlayerSpatialIndexSystem.
         s.Register(new PlayerSpatialIndexSystem(s.PlayerSpatial));

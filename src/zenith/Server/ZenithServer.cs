@@ -152,7 +152,11 @@ class ZenithServer
                 containerPolicies,
                 environmentPolicies,
                 config.World.ChunkResidencySweepIntervalTicks,
-                brewing);
+                brewing,
+                new Zenith.Gameplay.Survival.MovementAllowancePolicy(
+                    config.Movement.EnforceAllowance,
+                    config.Movement.StrikesBeforeCorrection,
+                    config.Movement.ToleranceMultiplier));
             var compositionStarted = Stopwatch.GetTimestamp();
             var worldModule = GameplayComposition.Register(services);
             serverLogger.Info($"startup: gameplay registration validated in {Stopwatch.GetElapsedTime(compositionStarted).TotalMilliseconds:F1} ms");
