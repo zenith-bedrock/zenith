@@ -9,6 +9,8 @@ sealed partial class ContainerOpenPacket : DataPacket
     public const byte WindowTypeChest = 0;
     /// <summary>gophertunnel <c>ContainerTypeWorkbench</c> = 1 (ADR §139).</summary>
     public const byte WindowTypeWorkbench = 1;
+    /// <summary>gophertunnel <c>ContainerTypeBrewingStand</c> = 4 (plan 005 phase H).</summary>
+    public const byte WindowTypeBrewingStand = 4;
     public const byte WindowTypeInventory = 0xff;
 
     [Wire]

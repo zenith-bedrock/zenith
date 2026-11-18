@@ -96,6 +96,18 @@ sealed class StackRequestApplier
             protocol.SendUiInventoryContent(player);
         if (before.Chest is { } openAfter)
             protocol.SendChestContent(_world.Chests, openAfter);
+        if (before.BrewingStand is { } openStand &&
+            _world.BrewingStands.TryGet(openStand.X, openStand.Y, openStand.Z, out var standAfter))
+        {
+            protocol.SendBrewingStandContent(standAfter);
+            foreach (var peer in online)
+            {
+                if (peer.IsInGame && peer.RuntimeId != player.RuntimeId && standAfter.Openers.Contains(peer.RuntimeId))
+                    peer.Client.Inventory.SendBrewingStandContent(standAfter);
+            }
+            _world.MarkBlockEntityDirty(openStand.X, openStand.Z);
+            BrewingStandBottleSync.Sync(_world, openStand.X, openStand.Y, openStand.Z, standAfter, online);
+        }
         _world.Persistence.PersistInventory(player);
 
         var armorTouched = false;
@@ -281,6 +293,9 @@ sealed class StackRequestApplier
         protocol.SendUiInventoryContent(player);
         if (player.Windows.OpenChest is { } open)
             protocol.SendChestContent(_world.Chests, open);
+        if (player.Windows.OpenBrewingStand is { } bs &&
+            _world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
+            protocol.SendBrewingStandContent(stand);
         if (reason is not null)
             player.Level.Logger?.Debug($"ISR rejected for {player.Username}: {reason}.");
     }
@@ -293,10 +308,20 @@ sealed class StackRequestApplier
         private readonly PlayerCraftUi.FullSnapshot _craft;
         private readonly InventorySlot[] _tableCraft;
         private readonly InventorySlot[]? _chestSlots;
+        private readonly InventorySlot[]? _brewingSlots;
 
         public OpenChestView? Chest { get; }
+        public (int X, int Y, int Z)? BrewingStand { get; }
 
-        private RequestSnapshot(InventorySnapshot inventory, InventorySlot[] armor, PlayerCraftUi.FullSnapshot craft, InventorySlot[] tableCraft, OpenChestView? chest, InventorySlot[]? chestSlots)
+        private RequestSnapshot(
+            InventorySnapshot inventory,
+            InventorySlot[] armor,
+            PlayerCraftUi.FullSnapshot craft,
+            InventorySlot[] tableCraft,
+            OpenChestView? chest,
+            InventorySlot[]? chestSlots,
+            (int X, int Y, int Z)? brewingStand,
+            InventorySlot[]? brewingSlots)
         {
             _inventory = inventory;
             _armor = armor;
@@ -304,15 +329,22 @@ sealed class StackRequestApplier
             _tableCraft = tableCraft;
             Chest = chest;
             _chestSlots = chestSlots;
+            BrewingStand = brewingStand;
+            _brewingSlots = brewingSlots;
         }
 
         public static RequestSnapshot Capture(global::Zenith.Player.Player player, World.World world)
         {
             var chest = player.Windows.OpenChest;
+            var brewing = player.Windows.OpenBrewingStand;
+            InventorySlot[]? brewingSlots = null;
+            if (brewing is { } bs && world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
+                brewingSlots = stand.CaptureSnapshot();
             return new RequestSnapshot(
                 player.Inventory.CaptureSnapshot(), player.Inventory.SnapshotArmor(),
                 player.Windows.CraftUi.CaptureFullSnapshot(), player.Windows.TableCraftUi.CaptureSnapshot(),
-                chest, chest is { } view ? world.Chests.CaptureOpenSnapshot(view) : null);
+                chest, chest is { } view ? world.Chests.CaptureOpenSnapshot(view) : null,
+                brewing, brewingSlots);
         }
 
         public void Restore(global::Zenith.Player.Player player, World.World world)
@@ -323,6 +355,9 @@ sealed class StackRequestApplier
             player.Windows.TableCraftUi.RestoreSnapshot(_tableCraft);
             if (Chest is { } view && _chestSlots is not null)
                 world.Chests.RestoreOpenSnapshot(view, _chestSlots);
+            if (BrewingStand is { } bs && _brewingSlots is not null &&
+                world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
+                stand.RestoreSnapshot(_brewingSlots);
         }
     }
 

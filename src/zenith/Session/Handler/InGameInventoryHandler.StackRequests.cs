@@ -318,6 +318,8 @@ partial class InGameSessionHandler
         {
             InventorySlotArea.OpenContainer =>
                 TryRequireTarget(OpenContainerSession.TargetKind.Chest, ref requiresSession, ref requiredTarget),
+            InventorySlotArea.BrewingStand =>
+                TryRequireTarget(OpenContainerSession.TargetKind.BrewingStand, ref requiresSession, ref requiredTarget),
             InventorySlotArea.CraftGrid =>
                 TryRequireTarget(OpenContainerSession.TargetKind.PlayerInventory, ref requiresSession, ref requiredTarget),
             InventorySlotArea.TableCraftGrid =>

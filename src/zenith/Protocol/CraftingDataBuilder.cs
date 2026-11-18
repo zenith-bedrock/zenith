@@ -12,7 +12,7 @@ static class CraftingDataBuilder
     /// data has it: whether a recipe fits the personal 2×2 grid is the client's call from its shape, exactly as with a
     /// stock BDS.
     /// </summary>
-    public static CraftingDataPacket Build(RecipeRegistry registry, ItemPalette palette)
+    public static CraftingDataPacket Build(RecipeRegistry registry, ItemPalette palette, BrewingRecipeRegistry? brewing = null)
     {
         var shaped = new List<ShapedCraftingRecipe>();
         var shapeless = new List<ShapelessCraftingRecipe>();
@@ -46,10 +46,35 @@ static class CraftingDataBuilder
                 });
         }
 
+        var potionMixes = Array.Empty<PotionMixWireEntry>();
+        var containerMixes = Array.Empty<ContainerMixWireEntry>();
+        if (brewing is not null)
+        {
+            int[] bottleItemIds =
+            [
+                palette.Require(ItemNames.Potion),
+                palette.Require(ItemNames.SplashPotion),
+                palette.Require(ItemNames.LingeringPotion)
+            ];
+            var pmList = new List<PotionMixWireEntry>(brewing.Mixes.Count * bottleItemIds.Length);
+            foreach (var mix in brewing.Mixes)
+            {
+                foreach (var bottleId in bottleItemIds)
+                    pmList.Add(new PotionMixWireEntry(bottleId, mix.InputPotionId, mix.ReagentItemId, 0, bottleId, mix.OutputPotionId));
+            }
+
+            potionMixes = pmList.ToArray();
+            containerMixes = brewing.Containers
+                .Select(c => new ContainerMixWireEntry(c.InputItemId, c.ReagentItemId, c.OutputItemId))
+                .ToArray();
+        }
+
         return new CraftingDataPacket
         {
             ShapedRecipes = shaped.ToArray(),
             Recipes = shapeless.ToArray(),
+            PotionMixes = potionMixes,
+            ContainerMixes = containerMixes,
             ClearRecipes = true
         };
     }

@@ -23,6 +23,18 @@ static class ItemNames
     public const string MilkBucket = "minecraft:milk_bucket";
     public const string CodBucket = "minecraft:cod_bucket";
 
+    public const string GlassBottle = "minecraft:glass_bottle";
+    public const string Potion = "minecraft:potion";
+    public const string SplashPotion = "minecraft:splash_potion";
+    public const string LingeringPotion = "minecraft:lingering_potion";
+    public const string Arrow = "minecraft:arrow";
+    public const string BrewingStand = "minecraft:brewing_stand";
+    public const string BlazePowder = "minecraft:blaze_powder";
+    public const string NetherWart = "minecraft:nether_wart";
+    public const string Gunpowder = "minecraft:gunpowder";
+    public const string DragonBreath = "minecraft:dragon_breath";
+    public const string GlisteringMelonSlice = "minecraft:glistering_melon_slice";
+
     /// <summary>The name without its namespace, or the name unchanged when it has none.</summary>
     public static ReadOnlySpan<char> Bare(string name) =>
         name.StartsWith(Namespace, StringComparison.Ordinal) ? name.AsSpan(Namespace.Length) : name;

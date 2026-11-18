@@ -77,6 +77,63 @@ sealed class ContainerEntity : BlockEntity
     }
 }
 
+/// <summary>
+/// Authoritative block entity for <c>minecraft:brewing_stand</c> (plan 005 phase H):
+/// 5 slots (<c>0</c> = reagent, <c>1..3</c> = bottles, <c>4</c> = blaze-powder fuel), brew countdown (<c>400..0</c>),
+/// and fuel charges (<c>0..20</c>). Stored in the owning <see cref="WorldColumn"/> via <see cref="BlockEntityStore{T}"/>.
+/// </summary>
+sealed class BrewingStandEntity : BlockEntity
+{
+    public const int SlotCount = 5;
+    public const int ReagentSlot = 0;
+    public const int FirstBottleSlot = 1;
+    public const int LastBottleSlot = 3;
+    public const int FuelSlot = 4;
+    public const short MaxBrewTime = 400;
+    public const short MaxFuel = 20;
+
+    public InventorySlot[] Slots { get; }
+
+    /// <summary>Remaining brew ticks (<c>0</c> when idle; counts <c>400</c> down to <c>0</c> while actively brewing).</summary>
+    public short BrewTime { get; set; }
+
+    /// <summary>Remaining blaze-powder charges (<c>0..20</c>).</summary>
+    public short FuelAmount { get; set; }
+
+    /// <summary>Fuel bar denominator (<c>20</c> once fueled, <c>0</c> before first charge).</summary>
+    public short FuelTotal { get; set; }
+
+    /// <summary>Runtime ids of players viewing this stand; never persisted.</summary>
+    public HashSet<long> Openers { get; } = new();
+
+    public BrewingStandEntity(InventorySlot[]? slots = null, short brewTime = 0, short fuelAmount = 0, short fuelTotal = 0)
+    {
+        Slots = slots ?? CreateEmptySlots();
+        BrewTime = brewTime;
+        FuelAmount = fuelAmount;
+        FuelTotal = fuelTotal;
+    }
+
+    public override BlockEntityType Type => BlockEntityTypes.BrewingStand;
+
+    public InventorySlot[] CaptureSnapshot()
+    {
+        var copy = new InventorySlot[SlotCount];
+        Array.Copy(Slots, copy, SlotCount);
+        return copy;
+    }
+
+    public void RestoreSnapshot(InventorySlot[] snapshot) =>
+        Array.Copy(snapshot, Slots, SlotCount);
+
+    private static InventorySlot[] CreateEmptySlots()
+    {
+        var slots = new InventorySlot[SlotCount];
+        Array.Fill(slots, InventorySlot.Empty);
+        return slots;
+    }
+}
+
 /// <summary>The registry of block entity types; one place knows which blocks carry which.</summary>
 static class BlockEntityTypes
 {
@@ -90,7 +147,35 @@ static class BlockEntityTypes
             return SlotBlob.TryUnpack(bytes.Span, slots) ? new ContainerEntity(slots) : null;
         });
 
-    private static readonly BlockEntityType[] All = [Chest];
+    public static readonly BlockEntityType BrewingStand = new(
+        "brewing_stand",
+        static () => new BrewingStandEntity(),
+        static entity =>
+        {
+            var stand = (BrewingStandEntity)entity;
+            var packedSlots = SlotBlob.Pack(stand.Slots);
+            var blob = new byte[6 + packedSlots.Length];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(blob.AsSpan(0, 2), stand.BrewTime);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(blob.AsSpan(2, 2), stand.FuelAmount);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(blob.AsSpan(4, 2), stand.FuelTotal);
+            packedSlots.CopyTo(blob, 6);
+            return blob;
+        },
+        static bytes =>
+        {
+            var span = bytes.Span;
+            if (span.Length < 6) return null;
+            var brewTime = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(span[..2]);
+            var fuelAmount = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(span.Slice(2, 2));
+            var fuelTotal = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(span.Slice(4, 2));
+            if (brewTime < 0 || fuelAmount < 0 || fuelTotal < 0) return null;
+            var slots = new InventorySlot[BrewingStandEntity.SlotCount];
+            return SlotBlob.TryUnpack(span[6..], slots)
+                ? new BrewingStandEntity(slots, brewTime, fuelAmount, fuelTotal)
+                : null;
+        });
+
+    private static readonly BlockEntityType[] All = [Chest, BrewingStand];
 
     public static bool TryGet(string id, out BlockEntityType type)
     {
@@ -106,5 +191,10 @@ static class BlockEntityTypes
     }
 
     /// <summary>The entity type a placed block needs, or null when its id says everything.</summary>
-    public static BlockEntityType? ForBlock(int runtimeId) => Blocks.IsChest(runtimeId) ? Chest : null;
+    public static BlockEntityType? ForBlock(int runtimeId)
+    {
+        if (Blocks.IsChest(runtimeId)) return Chest;
+        if (Blocks.IsBrewingStand(runtimeId)) return BrewingStand;
+        return null;
+    }
 }

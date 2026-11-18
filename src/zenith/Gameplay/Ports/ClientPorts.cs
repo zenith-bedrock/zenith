@@ -125,10 +125,13 @@ interface IInventoryChannel
     void SendOffhandContent(PlayerInventory inventory);
     void SendCreativeContent();
     void SendChestContent(ChestStore chests, in OpenChestView view);
+    void SendBrewingStandContent(BrewingStandEntity stand);
 
     void SendContainerOpen(int blockX, int blockY, int blockZ);
     void SendChestOpen(int blockX, int blockY, int blockZ);
     void SendCraftingTableOpen(int blockX, int blockY, int blockZ);
+    void SendBrewingStandOpen(int blockX, int blockY, int blockZ);
+    void SendBrewingStandData(short brewTime, short fuelAmount, short fuelTotal);
     void SendContainerClose(byte windowId, byte windowType);
     void BeginOpenContainerSession(uint generation);
     void EndOpenContainerSession();

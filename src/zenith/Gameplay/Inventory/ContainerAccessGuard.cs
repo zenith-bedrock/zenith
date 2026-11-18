@@ -19,4 +19,9 @@ sealed class ContainerAccessGuard(ContainerAccessPolicies? policies)
         return policies.Evaluate(new ContainerAccessProposal(
             player.Principal, kind, new ContainerCell(view.PrimaryX, view.PrimaryY, view.PrimaryZ), partner, Tick));
     }
+
+    public PolicyDecision Check(global::Zenith.Player.Player player, int x, int y, int z, ContainerAccessKind kind) =>
+        policies is null
+            ? PolicyDecision.Allow
+            : policies.Evaluate(new ContainerAccessProposal(player.Principal, kind, new ContainerCell(x, y, z), null, Tick));
 }

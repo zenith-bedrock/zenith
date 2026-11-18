@@ -32,7 +32,8 @@ enum EffectType
     HealthBoost = 21,
     Absorption = 22,
     Saturation = 23,
-    Levitation = 24
+    Levitation = 24,
+    SlowFalling = 27
 }
 
 /// <summary>One authoritative timed effect instance. GameLoop-owned; no packet knowledge.</summary>

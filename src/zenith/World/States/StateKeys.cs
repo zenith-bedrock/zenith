@@ -50,6 +50,9 @@ static class StateKeys
     /// <summary>Snow layer thickness, 0 (1 layer) to 7 (full 8 layers).</summary>
     public static readonly IntKey SnowHeight = new("height", 8);
     public static readonly BitKey SnowCovered = new("covered_bit");
+    public static readonly BitKey BrewingStandSlotA = new("brewing_stand_slot_a_bit");
+    public static readonly BitKey BrewingStandSlotB = new("brewing_stand_slot_b_bit");
+    public static readonly BitKey BrewingStandSlotC = new("brewing_stand_slot_c_bit");
 
     // Recognised for classification only.
     public static readonly PresenceKey StairCorner = new("minecraft:corner");

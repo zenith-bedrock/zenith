@@ -36,7 +36,7 @@ sealed class MobEffectSystem(EntityRuntime stores, DamageDispatch damage) : IGam
     public bool Give(EntityId id, EffectType type, int amplifier, int durationTicks, ulong currentTick, IReadOnlyList<Player.Player> online, float potency = 1f)
     {
         if (!stores.TryGetBody(id, out var body) || body.Health.IsDead) return false;
-        amplifier = Math.Clamp(amplifier, 0, 3);
+        amplifier = Math.Clamp(amplifier, 0, 5);
         var definition = EffectTable.Default.Of(type);
         if (definition.Instant is { } instant)
         {

@@ -22,6 +22,13 @@ static class InventorySlotResolver
                 if (reference.Index < 0 || reference.Index >= view.SlotCount) return InventorySlot.Empty;
                 return world.Chests.GetOpen(view, reference.Index);
 
+            case InventorySlotArea.BrewingStand:
+                if (player.Windows.OpenBrewingStand is not { } bs ||
+                    reference.Index is < 0 or >= BrewingStandEntity.SlotCount ||
+                    !world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var standRead))
+                    return InventorySlot.Empty;
+                return standRead.Slots[reference.Index];
+
             case InventorySlotArea.CraftGrid:
                 return reference.Index is >= 0 and < PlayerCraftUi.GridSize
                     ? player.Windows.CraftUi.GetGrid(reference.Index)
@@ -67,6 +74,14 @@ static class InventorySlotResolver
                     return false;
                 return reference.Index >= 0 && reference.Index < view.SlotCount &&
                        world.Chests.TrySetOpen(view, reference.Index, value);
+
+            case InventorySlotArea.BrewingStand:
+                if (player.Windows.OpenBrewingStand is not { } bs ||
+                    reference.Index is < 0 or >= BrewingStandEntity.SlotCount ||
+                    !world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var standWrite))
+                    return false;
+                standWrite.Slots[reference.Index] = value.IsEmpty ? InventorySlot.Empty : value;
+                return true;
 
             case InventorySlotArea.CraftGrid:
                 return reference.Index >= 0 && reference.Index < PlayerCraftUi.GridSize &&

@@ -78,10 +78,19 @@ partial class InGameSessionHandler
         if (useActionType == InventoryTransactionPacket.UseClickAir)
         {
             var heldStack = player.Inventory.Get(hotbarSlot);
-            if (heldStack.Count > 0 && FoodItems.TryGetNutrition(session.Context.ItemPalette, heldStack.Id, out _))
+            if (heldStack.Count > 0 && FoodItems.TryGet(session.Context.ItemPalette, heldStack.Id, out _))
             {
                 if (!player.Intents.SubmitEatIntent(hotbarSlot, heldStack))
                     session.Context.Logger.Debug($"Dropped food start from {player.Username}: use queue full.");
+                return;
+            }
+
+            if (heldStack.Count > 0 && Gameplay.Inventory.ItemCapabilities.TryPlanThrow(session.Context.ItemPalette, heldStack.Id, out _))
+            {
+                if (!player.Intents.SubmitItemUse(ItemUseIntent.Air(hotbarSlot, heldStack.Id)))
+                    session.Context.Logger.Debug($"Dropped throwable use from {player.Username}: queue full.");
+                else
+                    PlayerVisibility.RelaySwingArm(player, session.Context.PlayerManager.SnapshotOnline(), swingSource: "projectile");
                 return;
             }
 
@@ -136,10 +145,22 @@ partial class InGameSessionHandler
             return;
         }
 
-        // Chest / crafting table interact (§56 / ADR §139): empty-hand or non-sneak → open;
+        // Glass bottle fills from water before container/block placement checks.
+        if (stack.Count > 0 &&
+            Gameplay.Inventory.ItemCapabilities.TryPlanUseOnBlock(
+                session.Context.ItemPalette, stack.Id, world, blockX, blockY, blockZ, blockFace, out _))
+        {
+            if (!player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(hotbarSlot, stack.Id, blockX, blockY, blockZ, blockFace)))
+                session.Context.Logger.Debug($"Dropped item block-use from {player.Username}: queue full.");
+            else
+                PlayerVisibility.RelaySwingArm(player, session.Context.PlayerManager.SnapshotOnline(), swingSource: "build");
+            return;
+        }
+
+        // Chest / crafting table / brewing stand interact (§56 / ADR §139): empty-hand or non-sneak → open;
         // sneak + held placeable → place on face. Prefer pending AuthInput sneak (same packet as
         // UseItem) over last-tick IsSneaking.
-        if (Blocks.IsChest(clicked) || Blocks.IsCraftingTable(clicked))
+        if (Blocks.IsChest(clicked) || Blocks.IsCraftingTable(clicked) || Blocks.IsBrewingStand(clicked))
         {
             var sneaking = player.IsSneaking;
             if (player.Intents.TryPeekMovementInput(out var pendingMove))
@@ -150,7 +171,9 @@ partial class InGameSessionHandler
             {
                 var opened = Blocks.IsChest(clicked)
                     ? player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(blockX, blockY, blockZ))
-                    : player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenCraftingTable(blockX, blockY, blockZ));
+                    : Blocks.IsBrewingStand(clicked)
+                        ? player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenBrewingStand(blockX, blockY, blockZ))
+                        : player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenCraftingTable(blockX, blockY, blockZ));
                 if (!opened)
                     session.Context.Logger.Debug($"Dropped container open from {player.Username}: window queue full.");
                 return;
@@ -169,6 +192,15 @@ partial class InGameSessionHandler
                     session.Context.Logger.Debug($"Dropped door toggle from {player.Username}: block-edit queue full.");
                 return;
             }
+        }
+
+        if (stack.Count > 0 && Gameplay.Inventory.ItemCapabilities.TryPlanThrow(session.Context.ItemPalette, stack.Id, out _))
+        {
+            if (!player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(hotbarSlot, stack.Id, blockX, blockY, blockZ, blockFace)))
+                session.Context.Logger.Debug($"Dropped throwable block-use from {player.Username}: queue full.");
+            else
+                PlayerVisibility.RelaySwingArm(player, session.Context.PlayerManager.SnapshotOnline(), swingSource: "projectile");
+            return;
         }
 
         if (!PlayerInventory.IsValidStackCount(stack.Count) || stack.Count <= 0)
@@ -197,6 +229,8 @@ partial class InGameSessionHandler
         {
             if (heldItemName == Gameplay.Inventory.ItemNames.WheatSeeds)
                 runtimeId = Blocks.Wheat;
+            else if (heldItemName == Gameplay.Inventory.ItemNames.BrewingStand)
+                runtimeId = Blocks.BrewingStand;
             else if (Blocks.TryGetDefaultRuntimeId(heldItemName, out var blockOfItem) &&
                      Blocks.Catalog.KindOf(blockOfItem) == BlockKind.Door)
                 runtimeId = blockOfItem; // doors are items in the catalogue; their block form is placed

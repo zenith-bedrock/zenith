@@ -87,6 +87,7 @@
   "minecraft:bookshelf":{"kind":"Cube","tool":"Axe","traits":["WallConnectable"],"drop":{"item":"minecraft:book","count":3}},
   "minecraft:brain_coral":{"kind":"Cube","traits":["WallConnectable"]},
   "minecraft:brain_coral_block":{"kind":"Cube","tool":"Pickaxe","tier":"Wood","requiresTool":true,"traits":["WallConnectable"]},
+  "minecraft:brewing_stand":{"kind":"Cube","tool":"Pickaxe","tier":"Wood","requiresTool":true,"drop":{"item":"minecraft:brewing_stand"}},
   "minecraft:brick_block":{"kind":"Cube","tool":"Pickaxe","tier":"Wood","requiresTool":true,"traits":["WallConnectable"]},
   "minecraft:brick_double_slab":{"kind":"DoubleSlab","tool":"Pickaxe","tier":"Wood","requiresTool":true,"drop":{"block":"minecraft:brick_slab","count":2}},
   "minecraft:brick_slab":{"kind":"Slab","tool":"Pickaxe","tier":"Wood","requiresTool":true,"mergesInto":"minecraft:brick_double_slab"},

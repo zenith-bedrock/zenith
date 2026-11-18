@@ -34,7 +34,8 @@ sealed record ServerServices(
     BlockEditPolicies BlockPolicies,
     ContainerAccessPolicies ContainerPolicies,
     EnvironmentChangePolicies EnvironmentPolicies,
-    int ChunkResidencySweepIntervalTicks)
+    int ChunkResidencySweepIntervalTicks,
+    BrewingRecipeRegistry? Brewing = null)
 {
     /// <summary>Shared projectile owner populated by <see cref="EntityModule"/> for thrown items in <see cref="WorldModule"/>.</summary>
     public ProjectileSystem? Projectiles { get; set; }

@@ -14,6 +14,7 @@ sealed record ServerResources(
     BlockPalette Blocks,
     ItemPalette Items,
     RecipeRegistry Recipes,
+    BrewingRecipeRegistry Brewing,
     ItemDurability Durability,
     CreativeCatalog Creative)
 {
@@ -38,6 +39,7 @@ sealed record ServerResources(
             return palette;
         });
         var recipes = LoadStage("recipes", () => RecipeRegistry.CreateDefault(items));
+        var brewing = LoadStage("brewing recipes", () => BrewingRecipeRegistry.CreateDefault(items));
         var durability = LoadStage("item durability", () => ItemDurability.CreateDefault(items));
         var creative = LoadStage("creative catalog", () =>
         {
@@ -51,7 +53,7 @@ sealed record ServerResources(
             MobDefinitions.ValidateLoot(items);
             return true;
         });
-        return new ServerResources(blocks, items, recipes, durability, creative);
+        return new ServerResources(blocks, items, recipes, brewing, durability, creative);
 
         T LoadStage<T>(string name, Func<T> load)
         {

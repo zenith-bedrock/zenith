@@ -43,7 +43,10 @@ sealed class InventorySystem : IGameSystem
         // Disconnect is produced by the network lifecycle, but ChestStore opener state remains
         // gameplay-owned. Drain even when the departing player has already left Online.
         while (_players.TryConsumeDisconnectedContainerCleanup(out var disconnected))
+        {
+            _windows.ReleaseBrewingStandOpener(disconnected);
             ChestLidFanout.ReleaseOpener(online, _world, disconnected);
+        }
 
         // Same reasoning (ADR §104b Adendo): PlayerInventory has no lock, so building its save blob must
         // happen here, on the GameLoop thread that owns its mutation — not directly from the

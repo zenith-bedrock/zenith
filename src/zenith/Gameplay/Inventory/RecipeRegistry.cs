@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Zenith.Gameplay.Survival;
 using Zenith.Player;
 using Zenith.World;
 
@@ -34,7 +35,10 @@ sealed class RecipeRegistry
     {
         using var stream = typeof(RecipeRegistry).Assembly.GetManifestResourceStream(EmbeddedLogicalName)
             ?? throw new InvalidOperationException($"Embedded resource '{EmbeddedLogicalName}' not found.");
-        return FromStream(stream, itemPalette);
+        Blocks.EnsureLoaded();
+        var recipes = RecipeDataReader.Read(stream, itemPalette);
+        AppendTippedArrowRecipes(recipes, itemPalette);
+        return new RecipeRegistry(itemPalette, recipes);
     }
 
     public static RecipeRegistry FromStream(Stream gzipJson, ItemPalette itemPalette)
@@ -145,6 +149,50 @@ sealed class RecipeRegistry
     {
         if (slot.IsEmpty) return null;
         if (slot.Id.IsBlock) return new GridItem(Blocks.TryGetName(slot.Id.Value, out var b) ? b : "", 0);
-        return new GridItem(_palette.TryGetName(slot.Id.Value, out var i) ? i : "", slot.Id.Aux);
+        if (!_palette.TryGetName(slot.Id.Value, out var name)) return new GridItem("", 0);
+        var aux = slot.Id.Aux == 0 && PotionItems.TryResolveBottle(_palette, slot.Id, out _, out var potion)
+            ? potion.Id
+            : slot.Id.Aux;
+        return new GridItem(name, aux);
+    }
+
+    private static void AppendTippedArrowRecipes(List<CraftingRecipe> recipes, ItemPalette palette)
+    {
+        if (!palette.TryGet(ItemNames.Arrow, out var arrowItemId) || !palette.TryGet(ItemNames.LingeringPotion, out _))
+            return;
+
+        var existingIds = recipes.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        var nextNetId = recipes.Count == 0 ? 1u : recipes.Max(r => r.NetId) + 1u;
+        var plainArrow = (RecipeIngredient?)new RecipeIngredient(ItemNames.Arrow, null, 1, 0);
+
+        foreach (var potion in PotionTable.Default.Definitions.OrderBy(p => p.Id))
+        {
+            if (potion.Effects.Count == 0 || potion.Id < PotionTable.FirstEffectPotionId)
+                continue;
+
+            var recipeId = $"minecraft:tipped_arrow_{potion.Name}";
+            if (!existingIds.Add(recipeId))
+                continue;
+
+            var lingering = (RecipeIngredient?)new RecipeIngredient(ItemNames.LingeringPotion, null, 1, potion.Id);
+            RecipeIngredient?[] cells =
+            [
+                plainArrow, plainArrow, plainArrow,
+                plainArrow, lingering,  plainArrow,
+                plainArrow, plainArrow, plainArrow
+            ];
+            RecipeOutput[] outputs = [new RecipeOutput(StackId.FromItem(arrowItemId, potion.Id + 1), 8)];
+
+            recipes.Add(new CraftingRecipe(
+                nextNetId++,
+                recipeId,
+                Shaped: true,
+                Width: 3,
+                Height: 3,
+                AssumeSymmetry: true,
+                Station: "crafting_table",
+                Cells: cells,
+                Outputs: outputs));
+        }
     }
 }

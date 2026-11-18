@@ -12,13 +12,15 @@ readonly record struct OpenContainerSession(
     byte WindowType,
     uint Generation,
     OpenContainerSession.TargetKind Target,
-    OpenChestView? Chest)
+    OpenChestView? Chest,
+    (int X, int Y, int Z)? BrewingStandCell = null)
 {
     public enum TargetKind : byte
     {
         PlayerInventory = 1,
         Chest = 2,
-        CraftingTable = 3
+        CraftingTable = 3,
+        BrewingStand = 4
     }
 
     public static OpenContainerSession PlayerInventory(byte windowId, byte windowType, uint generation) =>
@@ -35,4 +37,7 @@ readonly record struct OpenContainerSession(
     /// </summary>
     public static OpenContainerSession CraftingTable(byte windowId, byte windowType, uint generation) =>
         new(windowId, windowType, generation, TargetKind.CraftingTable, null);
+
+    public static OpenContainerSession BrewingStand(byte windowId, byte windowType, uint generation, int x, int y, int z) =>
+        new(windowId, windowType, generation, TargetKind.BrewingStand, null, (x, y, z));
 }

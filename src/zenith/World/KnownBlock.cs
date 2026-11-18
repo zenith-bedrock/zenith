@@ -53,6 +53,7 @@ enum KnownBlock
     Wheat,
     Ice,
     SnowLayer,
+    BrewingStand,
 }
 
 static class KnownBlocks

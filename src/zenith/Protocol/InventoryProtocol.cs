@@ -38,7 +38,7 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
     }
 
     public void SendCraftingData() =>
-        _session.SendDataPacket(CraftingDataBuilder.Build(_session.Context.Recipes, _session.Context.ItemPalette));
+        _session.SendDataPacket(CraftingDataBuilder.Build(_session.Context.Recipes, _session.Context.ItemPalette, _session.Context.Brewing));
 
     /// <summary>
     /// Expose all registered grid recipes until progressive discovery is modeled (ADR §156).
@@ -62,8 +62,8 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         CreativeContentBuilder.Build(catalog, palette);
 
     /// <summary>Façade — see <see cref="CraftingDataBuilder"/>.</summary>
-    internal static CraftingDataPacket BuildCraftingData(RecipeRegistry registry, ItemPalette palette) =>
-        CraftingDataBuilder.Build(registry, palette);
+    internal static CraftingDataPacket BuildCraftingData(RecipeRegistry registry, ItemPalette palette, BrewingRecipeRegistry? brewing = null) =>
+        CraftingDataBuilder.Build(registry, palette, brewing);
 
 
     public void SendInventoryContent(PlayerInventory inventory)
@@ -174,6 +174,19 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         });
     }
 
+    public void SendBrewingStandContent(BrewingStandEntity stand)
+    {
+        var wire = new NetworkItemStack[BrewingStandEntity.SlotCount];
+        for (var i = 0; i < wire.Length; i++)
+            wire[i] = DescribeForWire(InventorySlotReference.BrewingStand(i), stand.Slots[i]);
+
+        _session.SendDataPacket(new InventoryContentPacket
+        {
+            WindowId = InventoryContainerMap.WindowBrewingStand,
+            Slots = wire
+        });
+    }
+
     /// <summary>
     /// Reconciles the player-owned inventory plus the currently visible authoritative view after
     /// a rejected wire request. Container-specific replication stays at the protocol boundary;
@@ -185,6 +198,9 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         SendUiInventoryContent(player);
         if (player.Windows.OpenContainer is { Target: OpenContainerSession.TargetKind.Chest, Chest: { } chest })
             SendChestContent(_session.Context.World.Chests, chest);
+        else if (player.Windows.OpenBrewingStand is { } bs &&
+                 _session.Context.World.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
+            SendBrewingStandContent(stand);
     }
 
     /// <summary>
@@ -281,6 +297,27 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
             BlockZ = blockZ,
             ActorUniqueId = -1
         });
+    }
+
+    public void SendBrewingStandOpen(int blockX, int blockY, int blockZ)
+    {
+        _session.SendDataPacket(new ContainerOpenPacket
+        {
+            WindowId = (byte)InventoryContainerMap.WindowBrewingStand,
+            WindowType = ContainerOpenPacket.WindowTypeBrewingStand,
+            BlockX = blockX,
+            BlockY = blockY,
+            BlockZ = blockZ,
+            ActorUniqueId = -1
+        });
+    }
+
+    public void SendBrewingStandData(short brewTime, short fuelAmount, short fuelTotal)
+    {
+        const byte windowId = (byte)InventoryContainerMap.WindowBrewingStand;
+        _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = ContainerSetDataPacket.PropertyBrewTime, Value = brewTime });
+        _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = ContainerSetDataPacket.PropertyFuelAmount, Value = fuelAmount });
+        _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = ContainerSetDataPacket.PropertyFuelTotal, Value = fuelTotal });
     }
 
     public void SendContainerClose(byte windowId, byte windowType)

@@ -11,7 +11,8 @@ readonly struct InventoryWindowIntent
         OpenInventory = 1,
         OpenChest = 2,
         Close = 3,
-        OpenCraftingTable = 4
+        OpenCraftingTable = 4,
+        OpenBrewingStand = 5
     }
 
     /// <summary>
@@ -50,6 +51,15 @@ readonly struct InventoryWindowIntent
     {
         HasValue = true,
         Action = Kind.OpenCraftingTable,
+        X = x,
+        Y = y,
+        Z = z
+    };
+
+    public static InventoryWindowIntent OpenBrewingStand(int x, int y, int z) => new()
+    {
+        HasValue = true,
+        Action = Kind.OpenBrewingStand,
         X = x,
         Y = y,
         Z = z

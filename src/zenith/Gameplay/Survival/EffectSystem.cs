@@ -83,7 +83,7 @@ sealed class EffectSystem : IGameSystem
         float potency = 1f)
     {
         if (!player.IsInGame || player.IsDead) return false;
-        amplifier = Math.Clamp(amplifier, 0, 3);
+        amplifier = Math.Clamp(amplifier, 0, 5);
         if (EffectTable.Default.Of(type).Instant is { } instant)
         {
             ApplyInstantWithPotency(player, players, instant, amplifier, currentTick, online, potency);

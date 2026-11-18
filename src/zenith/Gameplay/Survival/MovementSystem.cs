@@ -279,8 +279,10 @@ sealed class MovementSystem : IGameSystem
         IReadOnlyList<global::Zenith.Player.Player> online,
         ulong currentTick)
     {
-        // Falling into a liquid or powder snow ends the fall: it cushions the blow, and what drops further starts counting again.
-        if (SubmersionProbe.AtFeet(player) != FluidType.None || SubmersionProbe.InPowderSnow(player))
+        // Falling into a liquid or powder snow, or gliding under Slow Falling, ends the fall.
+        if (SubmersionProbe.AtFeet(player) != FluidType.None ||
+            SubmersionProbe.InPowderSnow(player) ||
+            player.Effects.Active.ContainsKey(EffectType.SlowFalling))
         {
             player.FallPeakY = player.PositionY;
             return;

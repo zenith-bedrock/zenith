@@ -24,20 +24,40 @@ sealed class ContainerSessions
     }
 
     /// <summary>
-    /// Keeps a window that is already open honest: when the player may no longer use the chest they have open, the window is closed
+    /// Keeps a window that is already open honest: when the player may no longer use the container they have open, the window is closed
     /// (lid and opener released, client told) and false is returned so the caller refuses whatever they were doing in it.
     /// </summary>
     public bool EnforceAccess(global::Zenith.Player.Player player, IReadOnlyList<global::Zenith.Player.Player> online)
     {
-        if (player.Windows.OpenChest is not { } view || _access.Check(player, view, ContainerAccessKind.Transfer).IsAllowed)
-            return true;
-        if (player.Windows.OpenContainer is not { } active) return true;
+        if (player.Windows.OpenChest is { } view && !_access.Check(player, view, ContainerAccessKind.Transfer).IsAllowed)
+        {
+            if (player.Windows.OpenContainer is not { } active) return true;
+            ChestLidFanout.ReleaseOpener(online, _world, player);
+            player.Client.Inventory.EndOpenContainerSession();
+            player.Client.Inventory.SendContainerClose(active.WindowId, active.WindowType);
+            player.Level.Logger?.Debug($"Container access withdrawn for {player.Username}; window closed.");
+            return false;
+        }
 
-        ChestLidFanout.ReleaseOpener(online, _world, player);
-        player.Client.Inventory.EndOpenContainerSession();
-        player.Client.Inventory.SendContainerClose(active.WindowId, active.WindowType);
-        player.Level.Logger?.Debug($"Container access withdrawn for {player.Username}; window closed.");
-        return false;
+        if (player.Windows.OpenBrewingStand is { } bs && !_access.Check(player, bs.X, bs.Y, bs.Z, ContainerAccessKind.Transfer).IsAllowed)
+        {
+            if (player.Windows.OpenContainer is not { } active) return true;
+            ReleaseBrewingStandOpener(player);
+            _ = player.Windows.TryClearOpenContainer(out _);
+            player.Client.Inventory.EndOpenContainerSession();
+            player.Client.Inventory.SendContainerClose(active.WindowId, active.WindowType);
+            player.Level.Logger?.Debug($"Brewing stand access withdrawn for {player.Username}; window closed.");
+            return false;
+        }
+
+        return true;
+    }
+
+    public void ReleaseBrewingStandOpener(global::Zenith.Player.Player player)
+    {
+        if (player.Windows.OpenBrewingStand is { } bs &&
+            _world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
+            stand.Openers.Remove(player.RuntimeId);
     }
 
     public void Apply(
@@ -60,6 +80,8 @@ sealed class ContainerSessions
 
                 if (player.Windows.OpenChest.HasValue)
                     ChestLidFanout.ReleaseOpener(online, _world, player);
+                if (player.Windows.OpenBrewingStand.HasValue)
+                    ReleaseBrewingStandOpener(player);
                 var inventorySession = player.Windows.OpenPlayerContainer(
                     (byte)InventoryContainerMap.WindowInventory,
                     InventoryContainerMap.WindowTypeInventory, intent.Generation);
@@ -93,6 +115,8 @@ sealed class ContainerSessions
                 if (player.Windows.OpenChest is { } previous &&
                     !previous.Contains(intent.X, intent.Y, intent.Z))
                     ChestLidFanout.ReleaseOpener(online, _world, player);
+                if (player.Windows.OpenBrewingStand.HasValue)
+                    ReleaseBrewingStandOpener(player);
 
                 var chestSession = player.Windows.OpenChestContainer(
                     (byte)InventoryContainerMap.WindowChest,
@@ -126,6 +150,8 @@ sealed class ContainerSessions
 
                 if (player.Windows.OpenChest.HasValue)
                     ChestLidFanout.ReleaseOpener(online, _world, player);
+                if (player.Windows.OpenBrewingStand.HasValue)
+                    ReleaseBrewingStandOpener(player);
 
                 var tableSession = player.Windows.OpenCraftingTableContainer(
                     (byte)InventoryContainerMap.WindowCraftingTable,
@@ -134,6 +160,38 @@ sealed class ContainerSessions
                 if (!tableAlreadyOpen)
                     inv.SendCraftingTableOpen(intent.X, intent.Y, intent.Z);
                 inv.SendUiInventoryContent(player);
+                break;
+
+            case InventoryWindowIntent.Kind.OpenBrewingStand:
+                if (!Blocks.IsBrewingStand(_world.GetBlock(intent.X, intent.Y, intent.Z)) ||
+                    !BlockEditSystem.IsWithinReach(player, intent.X, intent.Y, intent.Z))
+                    return;
+
+                var brewAccess = _access.Check(player, intent.X, intent.Y, intent.Z, ContainerAccessKind.Open);
+                if (!brewAccess.IsAllowed)
+                {
+                    player.Level.Logger?.Debug($"Brewing stand open denied for {player.Username} @ {intent.X},{intent.Y},{intent.Z}: {brewAccess.Reason}");
+                    return;
+                }
+
+                if (player.Windows.OpenChest.HasValue)
+                    ChestLidFanout.ReleaseOpener(online, _world, player);
+                if (player.Windows.OpenBrewingStand is { } prevBs &&
+                    (prevBs.X != intent.X || prevBs.Y != intent.Y || prevBs.Z != intent.Z))
+                    ReleaseBrewingStandOpener(player);
+
+                var stand = _world.BrewingStands.Ensure(intent.X, intent.Y, intent.Z);
+                var brewSession = player.Windows.OpenBrewingStandContainer(
+                    (byte)InventoryContainerMap.WindowBrewingStand,
+                    InventoryContainerMap.WindowTypeBrewingStand,
+                    intent.X, intent.Y, intent.Z, intent.Generation);
+                inv.BeginOpenContainerSession(brewSession.Generation);
+                stand.Openers.Add(player.RuntimeId);
+
+                inv.SendBrewingStandOpen(intent.X, intent.Y, intent.Z);
+                inv.SendBrewingStandContent(stand);
+                inv.SendBrewingStandData(stand.BrewTime, stand.FuelAmount, stand.FuelTotal);
+                inv.SendInventoryContent(player.Inventory);
                 break;
 
             case InventoryWindowIntent.Kind.Close:
@@ -173,7 +231,11 @@ sealed class ContainerSessions
                 if (active.Target == OpenContainerSession.TargetKind.Chest)
                     ChestLidFanout.ReleaseOpener(online, _world, player);
                 else
+                {
+                    if (active.Target == OpenContainerSession.TargetKind.BrewingStand)
+                        ReleaseBrewingStandOpener(player);
                     _ = player.Windows.TryCloseContainer(active.WindowId, active.WindowType, out _);
+                }
                 inv.EndOpenContainerSession();
                 inv.SendContainerClose(active.WindowId, active.WindowType);
                 break;

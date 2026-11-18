@@ -233,6 +233,11 @@ sealed class BlockEditSystem : IGameSystem
             _world.MarkBlockEntityDirty(edit.X, edit.Z);
             ChestActorFanout.PublishWithPartner(online, _world, edit.X, edit.Y, edit.Z);
         }
+        else if (Blocks.IsBrewingStand(edit.BlockRuntimeId))
+        {
+            _world.BrewingStands.Ensure(edit.X, edit.Y, edit.Z);
+            _world.MarkBlockEntityDirty(edit.X, edit.Z);
+        }
 
         BlockSoundFanout.Place(online, player.Client, edit.X, edit.Y, edit.Z, edit.BlockRuntimeId);
 
@@ -258,6 +263,7 @@ sealed class BlockEditSystem : IGameSystem
 
         // Resolve pair + SoftCap check while the broken cell still has its chest rid (§56 / §36).
         var wasChest = Blocks.IsChest(previous);
+        var wasBrewingStand = Blocks.IsBrewingStand(previous);
         var pairView = wasChest ? ChestPairing.ViewFor(_world, edit.X, edit.Y, edit.Z) : default;
 
         // Plan the whole edit (a door takes its other half along) without touching anything, and let the policies judge it.
@@ -269,7 +275,7 @@ sealed class BlockEditSystem : IGameSystem
             return DenyBreak(player, online, edit, decision);
 
         var shouldDrop = !creative && _world.Rules.DoTileDrops && ShouldDropBrokenBlock(previous, player);
-        if (!TryPlanDrops(player, edit, previous, wasChest, shouldDrop, out var floorDropRequests))
+        if (!TryPlanDrops(player, edit, previous, wasChest, wasBrewingStand, shouldDrop, out var floorDropRequests))
             return RejectBreak(player, online, edit);
 
         if (!_world.TrySetBlock(edit.X, edit.Y, edit.Z, edit.BlockRuntimeId))
@@ -295,6 +301,8 @@ sealed class BlockEditSystem : IGameSystem
 
         if (wasChest)
             ReleaseBrokenChest(player, edit, pairView, online);
+        else if (wasBrewingStand)
+            ReleaseBrokenBrewingStand(edit, online);
 
         if (floorDropRequests is { Count: > 0 })
         {
@@ -400,7 +408,12 @@ sealed class BlockEditSystem : IGameSystem
     /// publish ground loot before the ordinary pickup lifecycle. A chest's contents are always part of the plan.
     /// </summary>
     private bool TryPlanDrops(
-        global::Zenith.Player.Player player, in BlockEditIntent edit, int previous, bool wasChest, bool shouldDrop,
+        global::Zenith.Player.Player player,
+        in BlockEditIntent edit,
+        int previous,
+        bool wasChest,
+        bool wasBrewingStand,
+        bool shouldDrop,
         out List<FloorDropFanout.DepositRequest>? requests)
     {
         requests = null;
@@ -429,6 +442,39 @@ sealed class BlockEditSystem : IGameSystem
             {
                 player.Level.Logger?.Debug(
                     $"Break refused (no chest-loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
+                return false;
+            }
+
+            return true;
+        }
+
+        if (wasBrewingStand)
+        {
+            requests = [];
+            if (_world.BrewingStands.TryGet(edit.X, edit.Y, edit.Z, out var stand))
+            {
+                foreach (var stack in stand.Slots)
+                {
+                    if (stack.IsEmpty) continue;
+                    var id = stack.Id.IsBlock
+                        ? StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(stack.Id.Value))
+                        : stack.Id;
+                    requests.Add(new FloorDropFanout.DepositRequest(id, stack.Count));
+                }
+            }
+
+            if (shouldDrop)
+            {
+                _rolled.Clear();
+                BlockLoot.Roll(previous, _random, _rolled);
+                foreach (var drop in _rolled)
+                    requests.Add(new FloorDropFanout.DepositRequest(drop.Id, drop.Count));
+            }
+
+            if (requests.Count > 0 && !FloorDropFanout.CanDepositBatch(_world, edit.X, edit.Y, edit.Z, requests))
+            {
+                player.Level.Logger?.Debug(
+                    $"Break refused (no brewing-stand loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
                 return false;
             }
 
@@ -476,6 +522,22 @@ sealed class BlockEditSystem : IGameSystem
         // The partner is a single chest again.
         if (pairView.TryGetOther(edit.X, edit.Y, edit.Z, out partnerX, out partnerY, out partnerZ))
             ChestActorFanout.Publish(online, _world, partnerX, partnerY, partnerZ);
+    }
+
+    private void ReleaseBrokenBrewingStand(in BlockEditIntent edit, IReadOnlyList<global::Zenith.Player.Player> online)
+    {
+        foreach (var peer in online)
+        {
+            if (peer.Windows.OpenBrewingStand is { } open &&
+                open.X == edit.X && open.Y == edit.Y && open.Z == edit.Z &&
+                peer.Windows.TryClearOpenContainer(out var closed))
+            {
+                peer.Client.Inventory.EndOpenContainerSession();
+                peer.Client.Inventory.SendContainerClose(closed.WindowId, closed.WindowType);
+            }
+        }
+
+        _ = _world.BrewingStands.TryRemove(edit.X, edit.Y, edit.Z, out _);
     }
 
     /// <summary>Applies the shape writes a placement/removal produced (the other half of a door); drops those a world refuses.</summary>

@@ -41,12 +41,13 @@ sealed class InventorySlots
 
         var src = GetSlot(player, from);
         if (src.IsEmpty || count > src.Count) return false;
-        if (!CanPlaceInArmorSlot(player, to, src)) return false;
+        if (!CanPlaceInArmorSlot(player, to, src) || !CanPlaceInBrewingStandSlot(player, to, src.Id, count)) return false;
 
         var dst = GetSlot(player, to);
         if (!dst.IsEmpty && dst.Id != src.Id) return false;
 
-        var space = ItemStackLimits.For(src.Id) - (dst.IsEmpty ? 0 : dst.Count);
+        var limit = IsBrewingBottleSlot(to) ? 1 : ItemStackLimits.For(src.Id);
+        var space = limit - (dst.IsEmpty ? 0 : dst.Count);
         if (count > space) return false;
 
         var newDstCount = (dst.IsEmpty ? 0 : dst.Count) + count;
@@ -101,6 +102,9 @@ sealed class InventorySlots
         var sa = GetSlot(player, a);
         var sb = GetSlot(player, b);
         if (!CanPlaceInArmorSlot(player, a, sb) || !CanPlaceInArmorSlot(player, b, sa)) return false;
+        if (!CanPlaceInBrewingStandSlot(player, a, sb.Id, sb.Count) ||
+            !CanPlaceInBrewingStandSlot(player, b, sa.Id, sa.Count))
+            return false;
         if (!TrySetSlot(player, a, sb)) return false;
         if (!TrySetSlot(player, b, sa)) return false;
         return true;
@@ -118,6 +122,24 @@ sealed class InventorySlots
                slot == reference.Index;
     }
 
+    private static bool IsBrewingBottleSlot(in InventorySlotReference reference) =>
+        reference.Area == InventorySlotArea.BrewingStand &&
+        reference.Index is >= BrewingStandEntity.FirstBottleSlot and <= BrewingStandEntity.LastBottleSlot;
+
+    private static bool CanPlaceInBrewingStandSlot(
+        global::Zenith.Player.Player player,
+        in InventorySlotReference reference,
+        StackId id,
+        int incomingCount)
+    {
+        if (reference.Area != InventorySlotArea.BrewingStand || id.IsEmpty || incomingCount <= 0) return true;
+        if (reference.Index == BrewingStandEntity.ReagentSlot) return true;
+        if (!id.IsItem || !player.ItemPalette.TryGetName(id.Value, out var name)) return false;
+        if (reference.Index == BrewingStandEntity.FuelSlot)
+            return name == ItemNames.BlazePowder;
+        return incomingCount <= 1 && (PotionItems.IsBottleItemName(name) || name == ItemNames.GlassBottle);
+    }
+
     public bool IsValidReference(global::Zenith.Player.Player player, in InventorySlotReference reference)
     {
         return reference.Area switch
@@ -126,6 +148,11 @@ sealed class InventorySlots
                 { Target: OpenContainerSession.TargetKind.Chest, Chest: { } view } &&
                 reference.Index >= 0 && reference.Index < view.SlotCount && IsOpenChestAccessible(player, view) &&
                 _access.Check(player, view, ContainerAccessKind.Transfer).IsAllowed,
+            InventorySlotArea.BrewingStand => player.Windows.OpenBrewingStand is { } bs &&
+                reference.Index is >= 0 and < BrewingStandEntity.SlotCount &&
+                Blocks.IsBrewingStand(_world.GetBlock(bs.X, bs.Y, bs.Z)) &&
+                BlockEditSystem.IsWithinReach(player, bs.X, bs.Y, bs.Z) &&
+                _access.Check(player, bs.X, bs.Y, bs.Z, ContainerAccessKind.Transfer).IsAllowed,
             InventorySlotArea.CraftGrid => reference.Index >= 0 && reference.Index < PlayerCraftUi.GridSize,
             InventorySlotArea.TableCraftGrid => player.Windows.IsAtCraftingTable &&
                 reference.Index >= 0 && reference.Index < PlayerTableCraftUi.GridSize,

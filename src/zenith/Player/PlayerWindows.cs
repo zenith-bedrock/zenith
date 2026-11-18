@@ -103,6 +103,10 @@ sealed class PlayerWindows(Func<bool> isDead)
     /// <summary>Whether a crafting-table window is the currently active container (ADR §139).</summary>
     public bool IsAtCraftingTable => OpenContainer is { Target: OpenContainerSession.TargetKind.CraftingTable };
 
+    /// <summary>Cell of the currently open brewing stand, or null when another (or no) container is active.</summary>
+    public (int X, int Y, int Z)? OpenBrewingStand =>
+        OpenContainer is { Target: OpenContainerSession.TargetKind.BrewingStand, BrewingStandCell: { } cell } ? cell : null;
+
     public OpenContainerSession OpenPlayerContainer(byte windowId, byte windowType, uint? reservedGeneration = null) =>
         Open(generation => OpenContainerSession.PlayerInventory(windowId, windowType, generation), reservedGeneration);
 
@@ -114,6 +118,9 @@ sealed class PlayerWindows(Func<bool> isDead)
 
     public OpenContainerSession OpenCraftingTableContainer(byte windowId, byte windowType, uint? reservedGeneration = null) =>
         Open(generation => OpenContainerSession.CraftingTable(windowId, windowType, generation), reservedGeneration);
+
+    public OpenContainerSession OpenBrewingStandContainer(byte windowId, byte windowType, int x, int y, int z, uint? reservedGeneration = null) =>
+        Open(generation => OpenContainerSession.BrewingStand(windowId, windowType, generation, x, y, z), reservedGeneration);
 
     private OpenContainerSession Open(Func<uint, OpenContainerSession> create, uint? reservedGeneration)
     {
@@ -268,6 +275,9 @@ sealed class PlayerWindows(Func<bool> isDead)
                     OpenContainerSession.TargetKind.Chest, null),
             InventoryWindowIntent.Kind.OpenCraftingTable => OpenContainerSession.CraftingTable(
                     (byte)InventoryContainerMap.WindowCraftingTable, InventoryContainerMap.WindowTypeWorkbench, window.Generation),
+            InventoryWindowIntent.Kind.OpenBrewingStand => OpenContainerSession.BrewingStand(
+                    (byte)InventoryContainerMap.WindowBrewingStand, InventoryContainerMap.WindowTypeBrewingStand, window.Generation,
+                    window.X, window.Y, window.Z),
             InventoryWindowIntent.Kind.Close when projected is { } active &&
                     (window.WindowId == InventoryWindowIntent.UnknownWindowId || window.WindowId == active.WindowId) &&
                     window.Generation == active.Generation => null,

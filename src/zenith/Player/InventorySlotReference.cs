@@ -17,6 +17,7 @@ readonly record struct InventorySlotReference(InventorySlotArea Area, int Index)
     public static InventorySlotReference Offhand => new(InventorySlotArea.Offhand, 0);
     public static InventorySlotReference Armor(int index) => new(InventorySlotArea.Armor, index);
     public static InventorySlotReference TableCraftGrid(int index) => new(InventorySlotArea.TableCraftGrid, index);
+    public static InventorySlotReference BrewingStand(int index) => new(InventorySlotArea.BrewingStand, index);
 }
 
 /// <summary>Inventory storage area, independent of any wire container ID.</summary>
@@ -31,5 +32,7 @@ public enum InventorySlotArea : byte
     /// <summary>Crafting table's 3×3 grid (ADR §139) — separate wire slot range from <see cref="CraftGrid"/>, not an extension of it.</summary>
     TableCraftGrid = 7,
     /// <summary>The single offhand slot: a player-owned slot like armor, not a UI one.</summary>
-    Offhand = 8
+    Offhand = 8,
+    /// <summary>The 5 slots of an open brewing stand (0 = reagent, 1..3 = bottles, 4 = fuel).</summary>
+    BrewingStand = 9
 }

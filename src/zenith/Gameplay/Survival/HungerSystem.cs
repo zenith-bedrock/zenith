@@ -55,11 +55,13 @@ sealed class HungerSystem : IGameSystem
 
     private readonly ItemPalette _itemPalette;
     private readonly PlayerManager _players;
+    private readonly Random _random;
 
-    public HungerSystem(ItemPalette itemPalette, PlayerManager players)
+    public HungerSystem(ItemPalette itemPalette, PlayerManager players, Random? random = null)
     {
         _itemPalette = itemPalette;
         _players = players;
+        _random = random ?? new Random();
     }
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
@@ -184,6 +186,15 @@ sealed class HungerSystem : IGameSystem
         player.Saturation = MathF.Min(player.Hunger, player.Saturation + definition.Saturation);
         if (definition.ClearsEffects)
             player.Effects.SubmitEffect(EffectIntent.Clear);
+        if (definition.Effects is { Count: > 0 } effects)
+        {
+            foreach (var spec in effects)
+            {
+                if (spec.Chance < 1f && _random.NextSingle() >= spec.Chance)
+                    continue;
+                EffectSystem.Give(player, _players, spec.Type, spec.Amplifier, spec.DurationTicks, tick, online);
+            }
+        }
     }
 
     private static void SetFoodUse(Player.Player player, FoodUseState? use, IReadOnlyList<Player.Player> online)

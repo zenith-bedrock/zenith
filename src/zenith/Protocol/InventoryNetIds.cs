@@ -57,7 +57,7 @@ sealed class InventoryNetIds
         var stale = new List<InventorySlotReference>();
         foreach (var reference in _slotNetIds.Keys)
         {
-            if (reference.Area == InventorySlotArea.OpenContainer)
+            if (reference.Area is InventorySlotArea.OpenContainer or InventorySlotArea.BrewingStand)
                 stale.Add(reference);
         }
 

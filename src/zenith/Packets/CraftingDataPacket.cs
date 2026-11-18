@@ -103,10 +103,38 @@ sealed class ShapedCraftingRecipe : CraftingRecipeEntry
     }
 }
 
+/// <summary>One potion-mixing recipe on the wire (<c>PotionMixDataEntry</c>).</summary>
+readonly record struct PotionMixWireEntry(
+    int InputItemId, int InputItemAux,
+    int ReagentItemId, int ReagentItemAux,
+    int OutputItemId, int OutputItemAux)
+{
+    public void Write(ref BinaryStream writer)
+    {
+        writer.WriteVarInt(InputItemId);
+        writer.WriteVarInt(InputItemAux);
+        writer.WriteVarInt(ReagentItemId);
+        writer.WriteVarInt(ReagentItemAux);
+        writer.WriteVarInt(OutputItemId);
+        writer.WriteVarInt(OutputItemAux);
+    }
+}
+
+/// <summary>One potion container-change recipe on the wire (<c>ContainerMixDataEntry</c>).</summary>
+readonly record struct ContainerMixWireEntry(int InputItemId, int ReagentItemId, int OutputItemId)
+{
+    public void Write(ref BinaryStream writer)
+    {
+        writer.WriteVarInt(InputItemId);
+        writer.WriteVarInt(ReagentItemId);
+        writer.WriteVarInt(OutputItemId);
+    }
+}
+
 /// <summary>
-/// CraftingData (0x34), protocol 2168+ shape (ADR §86): recipes in separate per-type arrays. Zenith sends shaped
-/// and shapeless recipes; every other array is a genuine empty list. ClearRecipes=true replaces the client's
-/// built-in book with exactly this list.
+/// CraftingData (0x34), protocol 2168+ shape (ADR §86): recipes in separate per-type arrays. Zenith sends shaped,
+/// shapeless, potion-mix and potion-container recipes; every other array is a genuine empty list. ClearRecipes=true
+/// replaces the client's built-in book with exactly this list.
 /// </summary>
 sealed class CraftingDataPacket : DataPacket
 {
@@ -114,6 +142,8 @@ sealed class CraftingDataPacket : DataPacket
 
     public ShapedCraftingRecipe[] ShapedRecipes { get; set; } = [];
     public ShapelessCraftingRecipe[] Recipes { get; set; } = [];
+    public PotionMixWireEntry[] PotionMixes { get; set; } = [];
+    public ContainerMixWireEntry[] ContainerMixes { get; set; } = [];
     public bool ClearRecipes { get; set; } = true;
 
     public override Span<byte> Encode()
@@ -133,8 +163,12 @@ sealed class CraftingDataPacket : DataPacket
         writer.WriteUnsignedVarInt(0); // ShapedChemistryRecipes
         writer.WriteUnsignedVarInt(0); // SmithingTransformRecipes
         writer.WriteUnsignedVarInt(0); // SmithingTrimRecipes
-        writer.WriteUnsignedVarInt(0); // PotionRecipes (potion mixing)
-        writer.WriteUnsignedVarInt(0); // PotionContainerChangeRecipes
+        writer.WriteUnsignedVarInt(PotionMixes.Length);
+        foreach (var mix in PotionMixes)
+            mix.Write(ref writer);
+        writer.WriteUnsignedVarInt(ContainerMixes.Length);
+        foreach (var mix in ContainerMixes)
+            mix.Write(ref writer);
         writer.WriteUnsignedVarInt(0); // MaterialReducers
         writer.WriteBool(ClearRecipes);
         return writer.GetBufferDisposing();

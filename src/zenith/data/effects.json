@@ -24,6 +24,7 @@
     { "name": "health_boost",    "id": 21, "category": "beneficial", "modifiers": [ { "attribute": "minecraft:health", "operation": "add", "amount": 4 } ] },
     { "name": "absorption",      "id": 22, "category": "beneficial", "absorption": 4 },
     { "name": "saturation",      "id": 23, "category": "beneficial" },
-    { "name": "levitation",      "id": 24, "category": "harmful" }
+    { "name": "levitation",      "id": 24, "category": "harmful" },
+    { "name": "slow_falling",    "id": 27, "category": "beneficial" }
   ]
 }

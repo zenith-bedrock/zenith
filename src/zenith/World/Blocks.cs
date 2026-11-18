@@ -35,6 +35,7 @@ static class Blocks
         public BlockFamily FireFamily { get; set; } = null!;
         public BlockFamily FarmlandFamily { get; set; } = null!;
         public BlockFamily SnowLayerFamily { get; set; } = null!;
+        public BlockFamily BrewingStandFamily { get; set; } = null!;
         public int ChestNorth { get; set; }
         public int ChestSouth { get; set; }
         public int ChestEast { get; set; }
@@ -101,10 +102,24 @@ static class Blocks
     public static int Wheat => Current[KnownBlock.Wheat];
     public static int Ice => Current[KnownBlock.Ice];
     public static int SnowLayer => Current[KnownBlock.SnowLayer];
+    public static int BrewingStand => Current[KnownBlock.BrewingStand];
 
     public static bool IsCraftingTable(int runtimeId)
     {
         return runtimeId == Current[KnownBlock.CraftingTable];
+    }
+
+    public static bool IsBrewingStand(int runtimeId) =>
+        Current.Catalog.States.FamilyOf(runtimeId) == Current.BrewingStandFamily;
+
+    public static int BrewingStandWithBottles(bool slotA, bool slotB, bool slotC)
+    {
+        var id = Current[KnownBlock.BrewingStand];
+        var states = Current.Catalog.States;
+        states.TrySet(ref id, StateKeys.BrewingStandSlotA, slotA);
+        states.TrySet(ref id, StateKeys.BrewingStandSlotB, slotB);
+        states.TrySet(ref id, StateKeys.BrewingStandSlotC, slotC);
+        return id;
     }
 
     public static bool IsPowderSnow(int runtimeId) => runtimeId == Current[KnownBlock.PowderSnow];
@@ -142,6 +157,7 @@ static class Blocks
         b.FireFamily = b.Catalog.States.FamilyOf(b[KnownBlock.Fire])!;
         b.FarmlandFamily = b.Catalog.States.FamilyOf(b[KnownBlock.Farmland])!;
         b.SnowLayerFamily = b.Catalog.States.FamilyOf(b[KnownBlock.SnowLayer])!;
+        b.BrewingStandFamily = b.Catalog.States.FamilyOf(b[KnownBlock.BrewingStand])!;
         b.ChestSouth = palette.Require("minecraft:chest", CardinalDirectionKey, CardinalSouth);
         b.ChestWest = palette.Require("minecraft:chest", CardinalDirectionKey, CardinalWest);
         b.ChestNorth = palette.Require("minecraft:chest", CardinalDirectionKey, CardinalNorth);
@@ -170,7 +186,8 @@ static class Blocks
             b[KnownBlock.OakFence],
             b[KnownBlock.StoneBricks],
             b[KnownBlock.CobblestoneWall],
-            b[KnownBlock.CraftingTable]
+            b[KnownBlock.CraftingTable],
+            b[KnownBlock.BrewingStand]
         ];
         b.GravityIds = [b[KnownBlock.Sand], b[KnownBlock.Gravel]];
         b.PassableIds = [b[KnownBlock.ShortGrass], b[KnownBlock.Dandelion], b[KnownBlock.Poppy], b[KnownBlock.Torch]];

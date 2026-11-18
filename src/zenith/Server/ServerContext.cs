@@ -30,6 +30,7 @@ class ServerContext
     public IBlockRegistry BlockRegistry { get; }
     public ItemPalette ItemPalette { get; }
     public RecipeRegistry Recipes { get; }
+    public BrewingRecipeRegistry Brewing { get; }
     public BucketItems Buckets { get; }
     public ItemDurability Durability { get; }
     public CreativeCatalog Creative { get; }
@@ -60,7 +61,8 @@ class ServerContext
         BlockEditPolicies? blockPolicies = null,
         ContainerAccessPolicies? containerPolicies = null,
         EnvironmentChangePolicies? environmentPolicies = null,
-        Zenith.Modules.Protect.ProtectModule? protect = null)
+        Zenith.Modules.Protect.ProtectModule? protect = null,
+        BrewingRecipeRegistry? brewing = null)
     {
         Logger = logger;
         PlayerManager = playerManager;
@@ -72,6 +74,7 @@ class ServerContext
         BlockRegistry = new BlockRegistry();
         ItemPalette = itemPalette;
         Recipes = recipes;
+        Brewing = brewing ?? BrewingRecipeRegistry.CreateDefault(itemPalette);
         Buckets = new BucketItems(itemPalette);
         Durability = durability;
         Creative = creative;

@@ -46,6 +46,7 @@ sealed class World
     public FloorDropStore FloorDrops { get; }
     public ExperienceOrbStore ExperienceOrbs { get; }
     public ChestStore Chests { get; }
+    public BlockEntityStore<BrewingStandEntity> BrewingStands { get; }
     public GravityPendingStore GravityPending { get; }
     public FallingBlockStore FallingBlocks { get; }
 
@@ -104,6 +105,7 @@ sealed class World
         FloorDrops = new FloorDropStore(logger);
         ExperienceOrbs = new ExperienceOrbStore(logger);
         Chests = new ChestStore(this);
+        BrewingStands = new BlockEntityStore<BrewingStandEntity>(this, static () => new BrewingStandEntity());
         GravityPending = new GravityPendingStore(logger);
         FallingBlocks = new FallingBlockStore(logger);
     }
@@ -497,7 +499,8 @@ sealed class World
     private static bool HasOpenContainer(WorldColumn column)
     {
         var open = false;
-        column.ForEachEntity((_, _, _, entity) => open |= entity is ContainerEntity { Openers.Count: > 0 });
+        column.ForEachEntity((_, _, _, entity) =>
+            open |= entity is ContainerEntity { Openers.Count: > 0 } or BrewingStandEntity { Openers.Count: > 0 });
         return open;
     }
 

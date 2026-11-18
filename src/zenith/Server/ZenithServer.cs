@@ -116,7 +116,7 @@ class ZenithServer
             var gameLoop = new GameLoop(clock, players, serverLogger, diagnostics.Runtime, diagnostics.Tick, diagnostics.Pacing);
 
             var resources = ServerResources.Load(serverLogger);
-            var (blockPalette, itemPalette, recipes, durability, creative) = resources;
+            var (blockPalette, itemPalette, recipes, brewing, durability, creative) = resources;
 
             _chunkStorage = CreateChunkStorage(config, serverLogger);
             if (_chunkStorage is IDisposable storage) startupCleanup.Push(storage.Dispose);
@@ -151,12 +151,13 @@ class ZenithServer
                 blockPolicies,
                 containerPolicies,
                 environmentPolicies,
-                config.World.ChunkResidencySweepIntervalTicks);
+                config.World.ChunkResidencySweepIntervalTicks,
+                brewing);
             var compositionStarted = Stopwatch.GetTimestamp();
             var worldModule = GameplayComposition.Register(services);
             serverLogger.Info($"startup: gameplay registration validated in {Stopwatch.GetElapsedTime(compositionStarted).TotalMilliseconds:F1} ms");
 
-            Context = new ServerContext(serverLogger, players, eventBus, clock, world, config, blockPalette, itemPalette, recipes, durability, creative, diagnostics, spawner, permissions, blockPolicies, containerPolicies, environmentPolicies, protect);
+            Context = new ServerContext(serverLogger, players, eventBus, clock, world, config, blockPalette, itemPalette, recipes, durability, creative, diagnostics, spawner, permissions, blockPolicies, containerPolicies, environmentPolicies, protect, brewing);
             GameLoop = gameLoop;
             _gravity = worldModule.Gravity;
 

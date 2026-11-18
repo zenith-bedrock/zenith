@@ -75,6 +75,12 @@
     <EmbeddedResource Include="data\effects.json">
       <LogicalName>effects.json</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="data\potions.json">
+      <LogicalName>potions.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="data\brewing_recipes.json">
+      <LogicalName>brewing_recipes.json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="data\recipes.json.gz">
       <LogicalName>recipes.json.gz</LogicalName>
     </EmbeddedResource>

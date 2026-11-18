@@ -14,6 +14,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     public const int MaxPendingBlockEdits = 8;
     public const int MaxPendingInventoryStacks = 8;
     public const int MaxPendingBuckets = 4;
+    public const int MaxPendingItemUses = 8;
     public const int MaxPendingChat = 8;
 
     private readonly Lock _movementInputLock = new();
@@ -29,6 +30,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     private readonly PendingValue<long> _interact = new();
     private readonly PendingMailbox<BlockEditIntent> _blockEdits = new(MaxPendingBlockEdits);
     private readonly PendingMailbox<BucketIntent> _buckets = new(MaxPendingBuckets);
+    private readonly PendingMailbox<ItemUseIntent> _itemUses = new(MaxPendingItemUses);
     private readonly PendingMailbox<string> _chat = new(MaxPendingChat);
     private readonly PendingValue<GameModeRequest> _gameMode = new();
     private readonly PendingSignal _respawn = new();
@@ -101,6 +103,11 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     public bool SubmitBucket(in BucketIntent intent) => _buckets.Submit(intent);
 
     public bool TryConsumeBucket(out BucketIntent intent) => _buckets.TryConsume(out intent);
+
+    /// <summary>Queues a throwable or block-targeted item use (FIFO). Overflow rejects the newest.</summary>
+    public bool SubmitItemUse(in ItemUseIntent intent) => _itemUses.Submit(intent);
+
+    public bool TryConsumeItemUse(out ItemUseIntent intent) => _itemUses.TryConsume(out intent);
 
     /// <summary>Queues a rearrange ISR (FIFO). Overflow rejects the newest.</summary>
     public bool SubmitInventoryStack(in InventoryStackIntent intent) => windows.SubmitInventoryStack(intent);
