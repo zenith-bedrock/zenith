@@ -58,4 +58,20 @@ static class ArmorItems
         protectionPoints = entry.Protection;
         return true;
     }
+
+    public static bool IsLeatherArmor(ItemPalette palette, StackId id) =>
+        id.IsItem && palette.TryGetName(id.Value, out var name) &&
+        name.StartsWith("minecraft:leather_", StringComparison.Ordinal) &&
+        Table.ContainsKey(name);
+
+    public static bool WearsAnyLeather(ItemPalette palette, PlayerInventory inventory)
+    {
+        for (var slot = 0; slot < PlayerInventory.ArmorSize; slot++)
+        {
+            var piece = inventory.GetArmor(slot);
+            if (!piece.IsEmpty && IsLeatherArmor(palette, piece.Id)) return true;
+        }
+
+        return false;
+    }
 }

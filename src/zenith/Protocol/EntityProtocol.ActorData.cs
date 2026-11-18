@@ -30,6 +30,9 @@ sealed partial class EntityProtocol
     public void SendAirSupply(ulong actorRuntimeId, short air, short max) =>
         _session.SendDataPacket(new SetActorDataPacket { ActorRuntimeId = actorRuntimeId, AirSupply = air, AirSupplyMax = max, Tick = 0 });
 
+    public void SendFreezingEffect(ulong actorRuntimeId, float strength) =>
+        _session.SendDataPacket(new SetActorDataPacket { ActorRuntimeId = actorRuntimeId, FreezingStrength = strength, Tick = 0 });
+
     public void SendActorFlags(ulong actorRuntimeId, bool sneaking, bool sprinting, bool usingItem = false, bool swimming = false, bool burning = false)
     {
         _session.SendDataPacket(new SetActorDataPacket

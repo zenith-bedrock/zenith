@@ -48,6 +48,7 @@ enum KnownBlock
     CobblestoneWall,
     CraftingTable,
     Chest,
+    PowderSnow,
 }
 
 static class KnownBlocks

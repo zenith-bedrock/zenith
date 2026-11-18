@@ -27,6 +27,9 @@ sealed class SetActorDataPacket : DataPacket
 
     public short AirSupplyMax { get; set; }
 
+    /// <summary>When set, the packet carries only the powder-snow freezing strength (0..1).</summary>
+    public float? FreezingStrength { get; set; }
+
     /// <summary>
     /// Non-player FLAGS-only override (e.g. Creeper Ignited/Powered) — when set, <see cref="FlagsOnly"/>
     /// writes this raw bitmask instead of the player pose builder (<see cref="Sneaking"/>/<see cref="Sprinting"/>).
@@ -41,6 +44,8 @@ sealed class SetActorDataPacket : DataPacket
 
         if (AirSupply is { } air)
             EntityMetadataWriter.WriteAirSupply(ref writer, air, AirSupplyMax);
+        else if (FreezingStrength is { } freezing)
+            EntityMetadataWriter.WriteFreezingEffect(ref writer, freezing);
         else if (FlagsOnly)
             EntityMetadataWriter.WriteFlagsOnly(
                 ref writer,

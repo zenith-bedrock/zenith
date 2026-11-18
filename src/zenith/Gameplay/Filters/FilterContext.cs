@@ -22,16 +22,18 @@ sealed class FilterContext(World.World world, int x, int y, int z, int worldTime
 
     public Difficulty Difficulty => World.Difficulty.Value;
 
-    public BiomeInfo Biome => _biome ??= BiomeCatalog.Default.Of(World.SampleBiome(X, Z));
+    public BiomeInfo Biome => _biome ??= World.Environment.BiomeAt(X, Z);
+
+    public float Temperature => World.Environment.Temperature(X, Y, Z);
 
     /// <summary>Brightness of the cell, 0 to 15; with <paramref name="adjustForWeather"/> rain and thunder dim the sky part (the pack's <c>adjust_for_weather</c>).</summary>
     public int Light(bool adjustForWeather)
     {
-        if (adjustForWeather) return _weatherLight >= 0 ? _weatherLight : _weatherLight = LightModel.Brightness(World, X, Y, Z, WorldTime, adjustForWeather: true);
-        return _plainLight >= 0 ? _plainLight : _plainLight = LightModel.Brightness(World, X, Y, Z, WorldTime, adjustForWeather: false);
+        if (adjustForWeather) return _weatherLight >= 0 ? _weatherLight : _weatherLight = World.Environment.Light(X, Y, Z, WorldTime, adjustForWeather: true);
+        return _plainLight >= 0 ? _plainLight : _plainLight = World.Environment.Light(X, Y, Z, WorldTime, adjustForWeather: false);
     }
 
-    public bool SeesSky => (_sees >= 0 ? _sees : _sees = LightModel.SeesSky(World, X, Y, Z) ? 1 : 0) == 1;
+    public bool SeesSky => (_sees >= 0 ? _sees : _sees = World.Environment.SkyExposed(X, Y, Z) ? 1 : 0) == 1;
 
     /// <summary>The block family name (<c>minecraft:grass_block</c>) at an offset from the cell, or null when it has none.</summary>
     public string? BlockNameAt(int dy) =>

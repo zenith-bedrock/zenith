@@ -16,6 +16,10 @@ static class SubmersionProbe
     public static bool IsSwimming(Player.Player player) =>
         player.IsSprinting && AtFeet(player) == FluidType.Water && AtHead(player) == FluidType.Water;
 
+    /// <summary>True when the player's body occupies a powder snow block.</summary>
+    public static bool InPowderSnow(Player.Player player) =>
+        Freezing.InPowderSnowAt(player.Level, player.PositionX, player.PositionY, player.PositionZ);
+
     private static FluidType FluidAt(Player.Player player, float heightAboveFeet)
     {
         var x = (int)MathF.Floor(player.PositionX);

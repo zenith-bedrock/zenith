@@ -39,6 +39,7 @@ sealed class MobHazardSystem(
 
     private readonly Dictionary<EntityId, int> _air = [];
     private readonly Dictionary<EntityId, int> _burn = [];
+    private readonly Dictionary<EntityId, int> _freeze = [];
     private readonly List<EntityId> _scratch = [];
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
@@ -53,6 +54,10 @@ sealed class MobHazardSystem(
 
             var sunlit = isUndead is not null && clock.CurrentTick % SunCheckEvery == 0 && isUndead(id) && !stores.Headgear.Has(id) && InSun(pos, clock.WorldTime);
             Burn(id, pos, clock.CurrentTick, online, sunlit);
+            if (stores.Corpses.Has(id) || !stores.Entities.IsAlive(id)) continue;
+
+            Freeze(id, pos, clock.CurrentTick, online);
+            if (stores.Corpses.Has(id) || !stores.Entities.IsAlive(id)) continue;
 
             if (FluidAt(pos, FeetOffset) == FluidType.Lava && clock.CurrentTick % LavaIntervalTicks == 0)
             {
@@ -69,15 +74,16 @@ sealed class MobHazardSystem(
             else _air[id] = air;
         }
 
-        // Entities that are gone leave their breath and flames behind; sweep rarely.
+        // Entities that are gone leave their breath, flames and chill behind; sweep rarely.
         if (clock.CurrentTick % SweepEveryTicks == 0)
         {
             if (_air.Count > 0) _air.Keys.Where(k => !stores.Health.Has(k)).ToList().ForEach(k => _air.Remove(k));
             if (_burn.Count > 0) _burn.Keys.Where(k => !stores.Health.Has(k)).ToList().ForEach(k => _burn.Remove(k));
+            if (_freeze.Count > 0) _freeze.Keys.Where(k => !stores.Health.Has(k)).ToList().ForEach(k => _freeze.Remove(k));
         }
     }
 
-    /// <summary>Fire and lava light a mob, water puts it out, and flames hurt it once a second (see <see cref="Burning"/>).</summary>
+    /// <summary>Fire and lava light a mob, water and powder snow put it out, and flames hurt it once a second (see <see cref="Burning"/>).</summary>
     private void Burn(EntityId id, Position pos, ulong tick, IReadOnlyList<Player.Player> online, bool sunlit = false)
     {
         var before = _burn.GetValueOrDefault(id);
@@ -96,12 +102,40 @@ sealed class MobHazardSystem(
             if (peer.IsInGame) peer.Client.Entity.SendActorBurning(identity.ActorRuntimeId, remaining > 0);
     }
 
+    /// <summary>Powder snow builds up a mob's freeze counter and hurts it at full chill; fire and lava clear it immediately.</summary>
+    private void Freeze(EntityId id, Position pos, ulong tick, IReadOnlyList<Player.Player> online)
+    {
+        var before = _freeze.GetValueOrDefault(id);
+        int next;
+        var hurt = false;
+        if (_burn.ContainsKey(id))
+            next = 0;
+        else
+        {
+            var inSnow = Freezing.InPowderSnowAt(world, pos.X, pos.Y, pos.Z);
+            if (!inSnow && before == 0) return;
+            next = Freezing.Step(before, inSnow, immune: false, tick, out hurt);
+        }
+
+        if (next > 0) _freeze[id] = next;
+        else _freeze.Remove(id);
+        if (hurt) damage.TryApplyDamage(id, DamageSource.Freezing, Freezing.Damage, online, tick);
+
+        if (before == next || !stores.Identities.TryGet(id, out var identity)) return;
+        var strength = Freezing.StrengthOf(next);
+        foreach (var peer in online)
+            if (peer.IsInGame) peer.Client.Entity.SendFreezingEffect(identity.ActorRuntimeId, strength);
+    }
+
     /// <summary>The cell the mob stands in meets the <c>burns_in_daylight</c> rule of <c>entity_rules.json</c> (daylight, no rain, open sky).</summary>
     private bool InSun(Position pos, int worldTime) =>
         _burnsInDaylight.Matches(new FilterContext(world, (int)MathF.Floor(pos.X), (int)MathF.Floor(pos.Y + .5f), (int)MathF.Floor(pos.Z), worldTime));
 
     /// <summary>Ticks of burning left on a mob (0 when it is not alight).</summary>
     public int BurnTicksOf(EntityId id) => _burn.GetValueOrDefault(id);
+
+    /// <summary>Ticks of freezing accumulated on a mob (0 when thawed).</summary>
+    public int TicksFrozenOf(EntityId id) => _freeze.GetValueOrDefault(id);
 
     private FluidType FluidAt(Position pos, float heightAboveFeet) =>
         world.TryGetBlock((int)MathF.Floor(pos.X), (int)MathF.Floor(pos.Y + heightAboveFeet), (int)MathF.Floor(pos.Z), out var block)

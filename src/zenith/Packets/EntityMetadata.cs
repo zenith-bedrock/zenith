@@ -18,6 +18,7 @@ static class EntityMetaKey
     public const int Width = 53;
     public const int Height = 54;
     public const int AlwaysShowNameTag = 81;
+    public const int FreezingEffectStrength = 120;
 }
 
 static class EntityMetaType
@@ -132,6 +133,12 @@ sealed class EntityMetadataBuilder
         return this;
     }
 
+    public EntityMetadataBuilder Float(int key, float value)
+    {
+        _entries.Add(new Entry { Key = key, Type = EntityMetaType.Float, FloatValue = value });
+        return this;
+    }
+
     public EntityMetadataBuilder String(int key, string value)
     {
         _entries.Add(new Entry { Key = key, Type = EntityMetaType.String, StringValue = value });
@@ -214,6 +221,10 @@ static class EntityMetadataWriter
     /// <summary>The owner's air supply (ticks) and its maximum — what the bubble row is drawn from.</summary>
     public static void WriteAirSupply(ref BinaryStream writer, short air, short max) =>
         new EntityMetadataBuilder().Short(EntityMetaKey.AirSupply, air).Short(EntityMetaKey.AirSupplyMax, max).WriteTo(ref writer);
+
+    /// <summary>Powder-snow freezing intensity (0..1) for the frost vignette and shiver animation.</summary>
+    public static void WriteFreezingEffect(ref BinaryStream writer, float strength) =>
+        new EntityMetadataBuilder().Float(EntityMetaKey.FreezingEffectStrength, strength).WriteTo(ref writer);
 
     /// <summary>FLAGS(+Breathing) + visible-name entries used by peer AddPlayer and local SetActorData.</summary>
     public static void WriteVisibleNameMetadata(

@@ -201,4 +201,88 @@ public sealed class BucketTests
 
         Assert.Equal(Blocks.Obsidian, s.Fx.World.GetBlock(8, Level, 8));
     }
+
+    [Fact]
+    public async Task Cod_bucket_pours_water_spawns_a_fish_and_plain_water_scoops_back_as_water_bucket()
+    {
+        var fx = new IntentTestFixture();
+        await fx.World.GetOrCreateColumnAsync(0, 0);
+        for (var x = 0; x < 16; x++)
+            for (var z = 0; z < 16; z++)
+            {
+                fx.World.SetBlock(x, Floor, z, Blocks.Stone);
+                for (var y = Level; y < Level + 4; y++) fx.World.SetBlock(x, y, z, Blocks.Air);
+            }
+
+        var player = fx.AddInGamePlayer("angler");
+        player.PositionX = 8.5f;
+        player.PositionY = Level;
+        player.PositionZ = 6.5f;
+
+        var stores = new Zenith.Ecs.EntityRuntime();
+        var fish = new Zenith.Gameplay.Entities.FishSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette);
+        var spawner = new Zenith.Gameplay.Entities.MobSpawner();
+        spawner.Register("fish", (x, y, z) => fish.SpawnFish(x, y, z));
+
+        var buckets = new BucketItems(fx.Context.ItemPalette);
+        var system = new BucketSystem(fx.World, fx.Players, buckets, fx.Context.BlockPolicies, fx.Context.EventBus, spawner: spawner);
+        var codBucket = StackId.FromItem(fx.Context.ItemPalette.Require(ItemNames.CodBucket));
+        Assert.True(player.Inventory.TrySet(0, codBucket, 1));
+
+        Assert.True(player.Intents.SubmitBucket(new BucketIntent(8, Floor, 8, 1, 0, codBucket)));
+        system.Tick(fx.Clock, fx.Players.Online);
+        spawner.Tick(fx.Clock, fx.Players.Online);
+
+        Assert.Equal(Blocks.Water, fx.World.GetBlock(8, Level, 8));
+        Assert.Equal(buckets.Empty, player.Inventory.Get(0).Id);
+        var spawned = Assert.Single(fish.Fish);
+        Assert.True(stores.Positions.TryGet(spawned, out var pos));
+        Assert.Equal(8.5f, pos.X);
+        Assert.Equal(Level, pos.Y);
+        Assert.Equal(8.5f, pos.Z);
+
+        // Scooping plain water must yield water_bucket, never cod_bucket.
+        Assert.True(player.Intents.SubmitBucket(new BucketIntent(8, Level, 8, 1, 0, buckets.Empty)));
+        system.Tick(fx.Clock, fx.Players.Online);
+        Assert.Equal(buckets.Water.Item, player.Inventory.Get(0).Id);
+    }
+
+    [Fact]
+    public async Task Cod_bucket_denied_by_block_policy_leaves_bucket_unspent_and_spawns_no_fish()
+    {
+        var fx = new IntentTestFixture();
+        await fx.World.GetOrCreateColumnAsync(0, 0);
+        fx.World.SetBlock(8, Floor, 8, Blocks.Stone);
+        fx.World.SetBlock(8, Level, 8, Blocks.Air);
+
+        var player = fx.AddInGamePlayer("denied");
+        player.PositionX = 8.5f;
+        player.PositionY = Level;
+        player.PositionZ = 6.5f;
+
+        fx.Context.BlockPolicies.Register(new DenyAllBlockEdits());
+        var stores = new Zenith.Ecs.EntityRuntime();
+        var fish = new Zenith.Gameplay.Entities.FishSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette);
+        var spawner = new Zenith.Gameplay.Entities.MobSpawner();
+        spawner.Register("fish", (x, y, z) => fish.SpawnFish(x, y, z));
+
+        var buckets = new BucketItems(fx.Context.ItemPalette);
+        var system = new BucketSystem(fx.World, fx.Players, buckets, fx.Context.BlockPolicies, spawner: spawner);
+        var codBucket = StackId.FromItem(fx.Context.ItemPalette.Require(ItemNames.CodBucket));
+        Assert.True(player.Inventory.TrySet(0, codBucket, 1));
+
+        Assert.True(player.Intents.SubmitBucket(new BucketIntent(8, Floor, 8, 1, 0, codBucket)));
+        system.Tick(fx.Clock, fx.Players.Online);
+        spawner.Tick(fx.Clock, fx.Players.Online);
+
+        Assert.True(Blocks.IsAir(fx.World.GetBlock(8, Level, 8)));
+        Assert.Equal(codBucket, player.Inventory.Get(0).Id);
+        Assert.Empty(fish.Fish);
+    }
+
+    private sealed class DenyAllBlockEdits : Zenith.Gameplay.Policy.IBlockEditPolicy
+    {
+        public Zenith.Gameplay.Policy.PolicyDecision Evaluate(in Zenith.Gameplay.Policy.BlockEditProposal proposal) =>
+            Zenith.Gameplay.Policy.PolicyDecision.Deny("protected");
+    }
 }

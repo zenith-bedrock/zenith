@@ -37,6 +37,9 @@ sealed class World
     /// <summary>Rain and thunder of this world; restored from storage at boot.</summary>
     public WeatherState Weather { get; } = new();
 
+    /// <summary>Read-only climate, light and positional weather queries over this world.</summary>
+    public WorldEnvironment Environment { get; }
+
     /// <summary>What a player keeps between sessions: inventory, armor, offhand, pose and vitals.</summary>
     public PlayerPersistence Persistence { get; }
 
@@ -93,6 +96,7 @@ sealed class World
         _overworld = Dimension.CreateOverworld(terrain ?? FlatTerrainProvider.Instance);
         _logger = logger;
         _writes = new WriteBehind(logger);
+        Environment = new WorldEnvironment(this);
         Persistence = new PlayerPersistence(storage, _writes);
         _generationDiagnostics = generationDiagnostics;
         _generationWorkers = generationWorkers;

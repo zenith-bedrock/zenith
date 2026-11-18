@@ -242,6 +242,9 @@ class Player
     /// <summary>Ticks of burning left (0 when not alight); see <see cref="Zenith.Gameplay.Survival.Burning"/>.</summary>
     public int BurnTicks { get; set; }
 
+    /// <summary>Ticks of powder-snow freezing accumulated (0..140); see <see cref="Zenith.Gameplay.Survival.Freezing"/>.</summary>
+    public int TicksFrozen { get; set; }
+
     /// <summary>Ticks of breath left under water (<see cref="Zenith.Gameplay.Survival.AirSupplySystem.MaxAirSupply"/> when surfaced); negative while drowning.</summary>
     public int AirSupply { get; set; } = Zenith.Gameplay.Survival.AirSupplySystem.MaxAirSupply;
 
@@ -300,6 +303,7 @@ class Player
         IsSprinting = false;
         IsSwimming = false;
         BurnTicks = 0;
+        TicksFrozen = 0;
         Dig.AbortBreak();
         _ = Windows.TryClearOpenContainer(out _);
         _ = Intents.TryConsumeRespawn();
@@ -340,6 +344,7 @@ class Player
         IsSprinting = false;
         IsSwimming = false;
         BurnTicks = 0;
+        TicksFrozen = 0;
         AirSupply = Gameplay.Survival.AirSupplySystem.MaxAirSupply;
         Replicated.ForgetPoseFlags();
         FallPeakY = PositionY;

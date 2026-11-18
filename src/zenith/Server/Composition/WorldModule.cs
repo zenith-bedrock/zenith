@@ -25,7 +25,7 @@ sealed class WorldModule : IGameplayModule
         s.Register(new BlockDigSystem(s.World));
         s.Register(new BlockEditSystem(s.Players, s.World, s.Durability, s.BlockPolicies, s.Events));
         // Right after edits: a bucket is a block edit with its own item rules; the water it pours flows in block-update below.
-        s.Register(new BucketSystem(s.World, s.Players, new BucketItems(s.ItemPalette), s.BlockPolicies, s.Events, s.Durability));
+        s.Register(new BucketSystem(s.World, s.Players, new BucketItems(s.ItemPalette), s.BlockPolicies, s.Events, s.Durability, s.Spawner));
         s.Register(Gravity);
         // After edits and gravity: reacts to everything they wrote this tick (a plant whose soil was just dug, a door without ground).
         s.Register(new BlockUpdateSystem(s.World, s.Players, s.EnvironmentPolicies));
@@ -38,6 +38,7 @@ sealed class WorldModule : IGameplayModule
         // After movement and hunger: judges where the player ended up this tick (breath, lava).
         s.Register(new AirSupplySystem(s.Players));
         s.Register(new BurnSystem(s.Players, s.World));
+        s.Register(new FreezeSystem(s.Players, s.World, s.ItemPalette));
         s.Register(new EffectSystem(s.Players, s.Gate));
         // Inventory/blocks may change the selected held stack; replicate the final same-tick state.
         s.Register(new EquipmentSystem());

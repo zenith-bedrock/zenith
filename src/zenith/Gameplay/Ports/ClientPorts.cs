@@ -77,6 +77,8 @@ interface IEntityChannel
 
     /// <summary>The owning client's air supply, in ticks, out of <paramref name="max"/> (drives the bubble row).</summary>
     void SendAirSupply(ulong actorRuntimeId, short air, short max);
+    /// <summary>Powder-snow freezing intensity (0..1) driving the frost vignette and shiver animation.</summary>
+    void SendFreezingEffect(ulong actorRuntimeId, float strength);
     void SendActorBurning(ulong actorRuntimeId, bool burning);
     void SendActorIgnited(ulong actorRuntimeId, bool ignited);
 

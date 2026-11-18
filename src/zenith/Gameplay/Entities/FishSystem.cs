@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Inventory;
 using Zenith.Gameplay.Ports;
 using Zenith.Ecs;
 using Zenith.Gameplay.Runtime;
@@ -26,12 +27,17 @@ sealed class FishSystem : MobSystem<FishState>
     private const float MovePerTick = 0.06f;
     private const int MinWanderTicks = 30;
     private const int MaxWanderTicks = 80;
+    private const float InteractDistance = 4f;
 
+    private readonly StackId _waterBucket;
+    private readonly StackId _codBucket;
     private readonly Random _random;
 
     public FishSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
         : base(MobDefinitions.Fish, world, players, stores, itemPalette)
     {
+        _waterBucket = StackId.FromItem(itemPalette.Require(ItemNames.WaterBucket));
+        _codBucket = StackId.FromItem(itemPalette.Require(ItemNames.CodBucket));
         _random = random ?? new Random();
     }
 
@@ -40,11 +46,57 @@ sealed class FishSystem : MobSystem<FishState>
 
     protected override void Think(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
     {
+        if (TryHandleScoop(id, online)) return;
         Wander(id, clock, online);
     }
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>
     internal EntityId SpawnFish(float x, float y, float z) => SpawnWith(x, y, z);
+
+    /// <summary>
+    /// Interacting with a live fish while holding a water bucket captures it into a cod bucket and retires the actor
+    /// cleanly (lifecycle removal: no death animation, loot or experience).
+    /// </summary>
+    private bool TryHandleScoop(EntityId id, IReadOnlyList<Player.Player> online)
+    {
+        if (!_stores.Positions.TryGet(id, out var pos) || !_stores.Identities.TryGet(id, out var identity)) return false;
+        var reachSquared = InteractDistance * InteractDistance;
+        foreach (var player in online)
+        {
+            if (!player.IsInGame || player.IsDead) continue;
+            var dx = pos.X - player.PositionX;
+            var dy = pos.Y - player.PositionY;
+            var dz = pos.Z - player.PositionZ;
+            if (dx * dx + dy * dy + dz * dz > reachSquared) continue;
+            if (!player.Intents.TryConsumeInteractIntent(checked((long)identity.ActorRuntimeId))) continue;
+
+            var slot = player.SelectedHotbarSlot;
+            var held = player.Inventory.Get(slot);
+            if (held.IsEmpty || held.Id != _waterBucket) return false;
+
+            if (player.GameMode != GameMode.Creative)
+            {
+                var snapshot = player.Inventory.CaptureSnapshot();
+                var swapped = held.Count == 1
+                    ? player.Inventory.TrySet(slot, _codBucket, 1)
+                    : player.Inventory.TrySet(slot, held.Id, held.Count - 1) && player.Inventory.TryAdd(_codBucket);
+                if (!swapped)
+                {
+                    player.Inventory.RestoreSnapshot(snapshot);
+                    return false;
+                }
+
+                player.Client.Inventory.SendInventoryContent(player.Inventory);
+                player.Level.Persistence.PersistInventory(player);
+            }
+
+            _replication.Retire(id, online);
+            _stores.DestroyActor(identity.ActorRuntimeId, id);
+            return true;
+        }
+
+        return false;
+    }
 
     /// <summary>3D wander, structurally identical to Bat's — the difference is entirely in <see cref="TrySwim"/>'s validity rule, not in how a heading is picked or walked.</summary>
     private void Wander(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
@@ -87,7 +139,7 @@ sealed class FishSystem : MobSystem<FishState>
         var blockX = (int)MathF.Floor(x);
         var blockY = (int)MathF.Floor(y);
         var blockZ = (int)MathF.Floor(z);
-        if (_world.GetBlock(blockX, blockY, blockZ) != Blocks.Water) return false;
+        if (Blocks.FluidOf(_world.GetBlock(blockX, blockY, blockZ)) != FluidType.Water) return false;
 
         ref var p = ref _stores.Positions.GetRef(id);
         p.X = x;

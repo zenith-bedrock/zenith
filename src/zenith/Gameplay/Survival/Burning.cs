@@ -24,15 +24,19 @@ static class Burning
         if (world.TryGetBlock(bx, feet, bz, out var below))
         {
             var fluid = Blocks.FluidOf(below);
-            if (fluid == FluidType.Water) return Extinguish;
+            if (fluid == FluidType.Water || Blocks.IsPowderSnow(below)) return Extinguish;
             if (fluid == FluidType.Lava) return LavaIgniteTicks;
             if (Blocks.IsFire(below)) return FireIgniteTicks;
         }
 
-        if (world.TryGetBlock(bx, feet + 1, bz, out var above) && Blocks.IsFire(above)) return FireIgniteTicks;
+        if (world.TryGetBlock(bx, feet + 1, bz, out var above))
+        {
+            if (Blocks.IsPowderSnow(above)) return Extinguish;
+            if (Blocks.IsFire(above)) return FireIgniteTicks;
+        }
 
         // Rain falling on a body that is alight puts it out (only asked of a burning body: it scans the sky above).
-        return alight && world.Weather.Raining && LightModel.SeesSky(world, bx, feet + 1, bz) ? Extinguish : 0;
+        return alight && world.Environment.IsRainingAt(bx, feet + 1, bz) ? Extinguish : 0;
     }
 
     /// <summary>One tick for a body that has <paramref name="remaining"/> ticks of burning: the new time and whether it takes its damage now.</summary>

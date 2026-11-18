@@ -63,6 +63,9 @@ static class GroundMobMovement
         return false;
     }
 
+    /// <summary>Maximum downward sink rate while inside powder snow, blocks/tick.</summary>
+    public const float PowderSnowSinkSpeed = 0.08f;
+
     /// <summary>
     /// One tick of gravity: applies while unsupported, halts and lands the instant the fall crosses a
     /// supporting block's top face — gradual acceleration with a per-tick landing check, matching
@@ -77,9 +80,10 @@ static class GroundMobMovement
         var blockX = (int)MathF.Floor(x);
         var blockZ = (int)MathF.Floor(z);
         var feetY = (int)MathF.Floor(y);
+        var currentBlock = world.GetBlock(blockX, feetY, blockZ);
 
         // In a liquid a ground mob does not fall: it floats up until it breaks the surface, then stays there.
-        if (Blocks.IsFluid(world.GetBlock(blockX, feetY, blockZ)))
+        if (Blocks.IsFluid(currentBlock))
         {
             fallSpeed = 0f;
             grounded = true;
@@ -97,7 +101,8 @@ static class GroundMobMovement
 
         fallSpeed += Gravity;
         fallSpeed *= Drag;
-        if (fallSpeed > TerminalFallSpeed) fallSpeed = TerminalFallSpeed;
+        var cap = Blocks.IsPowderSnow(currentBlock) ? PowderSnowSinkSpeed : TerminalFallSpeed;
+        if (fallSpeed > cap) fallSpeed = cap;
 
         var candidateY = y - fallSpeed;
         var candidateFeetY = (int)MathF.Floor(candidateY);

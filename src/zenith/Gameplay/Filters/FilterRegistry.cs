@@ -71,7 +71,13 @@ sealed class FilterRegistry
             .AddBool("is_daytime", (c, _) => LightModel.SkyDarkness(c.WorldTime) <= DaytimeMaxDarkness)
             // is_underground: something solid or opaque lies over the cell (it does not see the sky).
             .AddBool("is_underground", (c, _) => !c.SeesSky)
-            .AddNumber("hourly_clock_time", (c, _) => (c.WorldTime % 24000 + 24000) % 24000);
+            .AddNumber("hourly_clock_time", (c, _) => (c.WorldTime % 24000 + 24000) % 24000)
+            .AddNumber("is_temperature_value", (c, _) => c.Temperature)
+            .AddBool("in_water_or_rain", (c, _) =>
+                Blocks.FluidOf(c.World.GetBlock(c.X, c.Y, c.Z)) == FluidType.Water ||
+                c.World.Environment.IsRainingAt(c.X, c.Y, c.Z))
+            .AddBool("is_snow_covered", (c, _) =>
+                c.BlockNameAt(0) == "minecraft:snow_layer" || c.BlockNameAt(1) == "minecraft:snow_layer");
     }
 
     /// <summary>The sun burns the undead while it takes at most this many levels off the sky.</summary>

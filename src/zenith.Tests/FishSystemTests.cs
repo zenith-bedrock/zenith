@@ -187,4 +187,39 @@ public sealed class FishSystemTests
         Assert.False(stores.Entities.IsAlive(id)); // dispatch actually applied damage, not a silent no-op
         Assert.Empty(projectiles.Projectiles);
     }
+
+    [Fact]
+    public void Interacting_with_a_water_bucket_captures_fish_into_cod_bucket_without_loot_or_xp()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("angler");
+        var client = new RecordingClientChannel();
+        player.AttachClient(client);
+        player.Chunks.Radius = 2;
+        player.Chunks.RememberMany([(0, 0)]);
+
+        var waterBucket = StackId.FromItem(fx.Context.ItemPalette.Require(Zenith.Gameplay.Inventory.ItemNames.WaterBucket));
+        var codBucket = StackId.FromItem(fx.Context.ItemPalette.Require(Zenith.Gameplay.Inventory.ItemNames.CodBucket));
+        Assert.True(player.Inventory.TrySet(0, waterBucket, 1));
+
+        var stores = new EntityRuntime();
+        var fish = new FishSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette);
+        var id = fish.SpawnFish(player.PositionX + 1f, player.PositionY, player.PositionZ);
+        Assert.True(stores.Identities.TryGet(id, out var identity));
+
+        // First tick reconciles viewers so the player sees the fish.
+        fish.Tick(fx.Clock, fx.Players.Online);
+        Assert.Single(client.Of("SendAddMob"));
+
+        player.Intents.SubmitInteractIntent(checked((long)identity.ActorRuntimeId));
+        fish.Tick(fx.Clock, fx.Players.Online);
+
+        Assert.Empty(fish.Fish);
+        Assert.False(stores.Entities.IsAlive(id));
+        Assert.Equal(codBucket, player.Inventory.Get(0).Id);
+        Assert.Empty(fx.World.FloorDrops.Snapshot());
+        Assert.Empty(fx.World.ExperienceOrbs.Active);
+        Assert.Single(client.Of("SendRemoveActor"));
+        Assert.Empty(client.Of("SendDeath"));
+    }
 }

@@ -41,7 +41,7 @@ static class LightModel
     {
         var bare = name.StartsWith("minecraft:", StringComparison.Ordinal) ? name[10..] : name;
         if (bare.Contains("leaves", StringComparison.Ordinal)) return 1;
-        if (bare is "ice" or "frosted_ice") return 1;
+        if (bare is "ice" or "frosted_ice" or "powder_snow") return 1;
         foreach (var clear in ClearNames)
             if (bare.Contains(clear, StringComparison.Ordinal)) return 0;
         return Max;

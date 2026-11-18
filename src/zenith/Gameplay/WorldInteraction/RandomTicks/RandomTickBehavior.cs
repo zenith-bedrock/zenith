@@ -27,7 +27,7 @@ sealed class RandomTickContext(
     public int WorldTime { get; set; }
 
     /// <summary>How bright the cell is right now (block light, or sky light less what the time of day takes off).</summary>
-    public int BrightnessAt(int x, int y, int z) => LightModel.Brightness(World, x, y, z, WorldTime);
+    public int BrightnessAt(int x, int y, int z) => World.Environment.Light(x, y, z, WorldTime);
 
     /// <summary>
     /// Whether the environment policies let this behaviour change the cell, under the cause it names. A behaviour asks before it

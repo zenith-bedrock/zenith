@@ -94,11 +94,14 @@ static class Blocks
     public static int StoneBricks => Current[KnownBlock.StoneBricks];
     public static int CobblestoneWall => Current[KnownBlock.CobblestoneWall];
     public static int CraftingTable => Current[KnownBlock.CraftingTable];
+    public static int PowderSnow => Current[KnownBlock.PowderSnow];
 
     public static bool IsCraftingTable(int runtimeId)
     {
         return runtimeId == Current[KnownBlock.CraftingTable];
     }
+
+    public static bool IsPowderSnow(int runtimeId) => runtimeId == Current[KnownBlock.PowderSnow];
 
     /// <summary>Overworld min Y (Bedrock). Flat + noise share this floor.</summary>
     public const int FlatMinY = -64;
@@ -267,7 +270,8 @@ static class Blocks
     /// legitimately need to diverge, but there is exactly one classification underneath until that
     /// happens.
     /// </summary>
-    private static bool IsSolid(int runtimeId) => !IsAir(runtimeId) && !IsFluid(runtimeId) && !IsFire(runtimeId) && !IsPassableDecoration(runtimeId);
+    private static bool IsSolid(int runtimeId) =>
+        !IsAir(runtimeId) && !IsFluid(runtimeId) && !IsFire(runtimeId) && !IsPowderSnow(runtimeId) && !IsPassableDecoration(runtimeId);
 
     /// <summary>Blocks body occupancy for any actor's feet/head cell. Air and fluid are both occupiable.</summary>
     public static bool BlocksMovement(int runtimeId) => IsSolid(runtimeId);

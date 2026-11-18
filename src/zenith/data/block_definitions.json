@@ -789,7 +789,7 @@
   "minecraft:poplar_trapdoor":{"kind":"Trapdoor","tool":"Axe"},
   "minecraft:poplar_wood":{"kind":"Pillar","tool":"Axe","traits":["WallConnectable","Log"]},
   "minecraft:poppy":{"kind":"Plant","traits":["NeedsSoil"]},
-  "minecraft:powder_snow":{"kind":"Cube","tool":"Shovel","traits":["WallConnectable"]},
+  "minecraft:powder_snow":{"kind":"Cube","tool":"Shovel","drop":{"count":0}},
   "minecraft:prismarine":{"kind":"Cube","tool":"Pickaxe","tier":"Wood","requiresTool":true,"traits":["WallConnectable"]},
   "minecraft:prismarine_brick_double_slab":{"kind":"DoubleSlab","tool":"Pickaxe","tier":"Wood","requiresTool":true,"drop":{"block":"minecraft:prismarine_brick_slab","count":2}},
   "minecraft:prismarine_brick_slab":{"kind":"Slab","tool":"Pickaxe","tier":"Wood","requiresTool":true,"mergesInto":"minecraft:prismarine_brick_double_slab"},

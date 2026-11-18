@@ -279,8 +279,8 @@ sealed class MovementSystem : IGameSystem
         IReadOnlyList<global::Zenith.Player.Player> online,
         ulong currentTick)
     {
-        // Falling into a liquid ends the fall: the water takes the blow, and what drops into it starts counting again.
-        if (SubmersionProbe.AtFeet(player) != FluidType.None)
+        // Falling into a liquid or powder snow ends the fall: it cushions the blow, and what drops further starts counting again.
+        if (SubmersionProbe.AtFeet(player) != FluidType.None || SubmersionProbe.InPowderSnow(player))
         {
             player.FallPeakY = player.PositionY;
             return;
@@ -326,6 +326,7 @@ sealed class MovementSystem : IGameSystem
         var eyeZ = player.PositionZ;
 
         entity.SendPlayerAttributes(player);
+        entity.SendFreezingEffect(rid, 0f);
         PlayerVisibility.RelayHealth(player, online);
         entity.SendMovePlayerTeleport(
             entityRuntimeId: rid,

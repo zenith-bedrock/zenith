@@ -7,18 +7,21 @@ using Zenith.Gameplay.Runtime;
 using Zenith.Player;
 using Zenith.World;
 
+using Zenith.Gameplay.Entities;
+
 namespace Zenith.Gameplay.WorldInteraction.Fluids;
 
 /// <summary>
 /// Buckets (ADR §171): an empty bucket scoops up the water or lava source (or powder snow block) it is used on, a full
-/// one pours its contents into the open cell it is used on. Liquid placed here flows like any other, through
+/// one pours its contents into the open cell it is used on (and spawns its live mob, if any). Liquid placed here flows like any other, through
 /// <see cref="BlockUpdateSystem"/>. Creative players keep their stack; survival players swap it. The tick that applies it
 /// also re-checks reach and that the player still holds what the client said they did, so a stale packet changes nothing.
 /// </summary>
 [GameSystem("bucket")]
 sealed class BucketSystem(
     World.World world, PlayerManager players, BucketItems buckets,
-    BlockEditPolicies? policies = null, EventBus? events = null, ItemDurability? durability = null) : IGameSystem
+    BlockEditPolicies? policies = null, EventBus? events = null, ItemDurability? durability = null,
+    MobSpawner? spawner = null) : IGameSystem
 {
     private readonly List<(int X, int Y, int Z, int BlockRuntimeId)> _updates = [];
     private readonly BlockEditPolicies _policies = policies ?? new BlockEditPolicies();
@@ -139,6 +142,8 @@ sealed class BucketSystem(
             BlockSpill.Drop(world, players, online, cell.X, cell.Y, cell.Z, before);
         if (!world.TrySetBlock(cell.X, cell.Y, cell.Z, filled.Block)) return false;
         _updates.Add((cell.X, cell.Y, cell.Z, filled.Block));
+        if (filled.SpawnSpecies is { } species)
+            spawner?.Request(species, cell.X + 0.5f, cell.Y, cell.Z + 0.5f);
         SyncInventory(player);
         Publish(player, BlockEditKind.Place, cell, before, filled.Block);
         return true;

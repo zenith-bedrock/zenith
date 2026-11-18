@@ -103,6 +103,7 @@ public class ArchitectureBoundaryTests
             ["IsSwimming"] = [Movement, PlayerType],
             ["AirSupply"] = [AirSupply, PlayerType],
             ["BurnTicks"] = ["Zenith.Gameplay.Survival.BurnSystem", PlayerType],
+            ["TicksFrozen"] = ["Zenith.Gameplay.Survival.FreezeSystem", PlayerType],
             ["FoodUse"] = [Hunger, PlayerType],
             ["FallPeakY"] = [Movement, PlayerType],
             // Vitals: HungerSystem owns the food model; mining and damage are exhaustion sources it prices.

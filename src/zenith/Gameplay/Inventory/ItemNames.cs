@@ -19,6 +19,7 @@ static class ItemNames
     public const string LavaBucket = "minecraft:lava_bucket";
     public const string PowderSnowBucket = "minecraft:powder_snow_bucket";
     public const string MilkBucket = "minecraft:milk_bucket";
+    public const string CodBucket = "minecraft:cod_bucket";
 
     /// <summary>The name without its namespace, or the name unchanged when it has none.</summary>
     public static ReadOnlySpan<char> Bare(string name) =>
