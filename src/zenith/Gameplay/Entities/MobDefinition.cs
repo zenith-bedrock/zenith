@@ -1,11 +1,23 @@
 using System.Reflection;
 using System.Text.Json;
 
+using Zenith.Gameplay.Filters;
 using Zenith.Gameplay.Loot;
 using Zenith.Gameplay.Ports;
+using Zenith.Gameplay.Survival;
 using Zenith.World;
 
 namespace Zenith.Gameplay.Entities;
+
+/// <summary>
+/// One <c>minecraft:damage_sensor</c> trigger in BDS terms: an optional cause gate (<c>"all"</c> or null matches every cause),
+/// whether the hit still deals health damage, and the <c>on_damage</c> filter and event name.
+/// </summary>
+sealed record DamageSensorTrigger(string? Cause, bool DealsDamage, Filter Filter, string? Event = null)
+{
+    public bool MatchesCause(DamageCause cause) =>
+        Cause is null or "all" || string.Equals(Cause, cause.BdsName(), StringComparison.Ordinal);
+}
 
 /// <summary>
 /// What distinguishes one ECS actor species from another as plain data: its name (used in logs and loot messages; also the
@@ -18,8 +30,16 @@ sealed record MobDefinition(
     int DeathAnimationTicks = MobDefinitions.DefaultDeathAnimationTicks,
     MeleeProfile? Melee = null,
     KnockbackProfile? Knockback = null,
-    int KillExperienceMax = -1)
+    int KillExperienceMax = -1,
+    IReadOnlySet<string>? Families = null,
+    IReadOnlyList<DamageSensorTrigger>? DamageSensors = null)
 {
+    private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
+    private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
+
+    public IReadOnlySet<string> TypeFamilies => Families ?? EmptyFamilies;
+    public IReadOnlyList<DamageSensorTrigger> Sensors => DamageSensors ?? EmptySensors;
+
     /// <summary>Points a kill gives: <see cref="KillExperience"/> alone, or a roll in [KillExperience, KillExperienceMax] (the pack rolls 1 to 3 for animals).</summary>
     public int RollKillExperience(Random random) =>
         KillExperienceMax > KillExperience ? random.Next(KillExperience, KillExperienceMax + 1) : KillExperience;
@@ -101,9 +121,10 @@ static class MobDefinitions
     public static MobDefinition Bat => Get("Bat");
     public static MobDefinition Villager => Get("Villager");
 
-    internal static IReadOnlyDictionary<string, MobDefinition> Parse(Stream json)
+    internal static IReadOnlyDictionary<string, MobDefinition> Parse(Stream json, FilterRegistry? filterRegistry = null)
     {
         using var doc = JsonDocument.Parse(json);
+        var filterParser = new FilterParser(filterRegistry ?? FilterRegistry.Default);
         var byName = new Dictionary<string, MobDefinition>(StringComparer.Ordinal);
         foreach (var entry in doc.RootElement.GetProperty("mobs").EnumerateArray())
         {
@@ -123,12 +144,65 @@ static class MobDefinitions
             if (deathTicks < 0) throw new InvalidDataException($"{ResourceName}: '{name}' has negative deathAnimationTicks {deathTicks}.");
             var melee = entry.TryGetProperty("melee", out var meleeElement) ? ParseMelee(name, meleeElement) : null;
             var knockback = entry.TryGetProperty("knockback", out var knockbackElement) ? ParseKnockback(name, knockbackElement) : null;
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax)))
+            var families = entry.TryGetProperty("families", out var familiesElement) ? ParseFamilies(name, familiesElement) : null;
+            var sensors = entry.TryGetProperty("damageSensor", out var sensorElement) ? ParseDamageSensors(name, sensorElement, filterParser) : null;
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
         return byName;
     }
+
+    private static IReadOnlySet<string> ParseFamilies(string name, JsonElement element)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in element.EnumerateArray())
+        {
+            var tag = item.GetString();
+            if (string.IsNullOrWhiteSpace(tag)) throw new InvalidDataException($"{ResourceName}: '{name}' has an empty family tag.");
+            set.Add(tag);
+        }
+
+        return set;
+    }
+
+    private static IReadOnlyList<DamageSensorTrigger> ParseDamageSensors(string name, JsonElement element, FilterParser parser)
+    {
+        var list = new List<DamageSensorTrigger>();
+        var index = 0;
+        foreach (var item in element.EnumerateArray())
+        {
+            var where = $"{ResourceName}: {name}.damageSensor[{index++}]";
+            var cause = item.TryGetProperty("cause", out var causeNode) ? causeNode.GetString() : null;
+            var dealsDamage = !item.TryGetProperty("dealsDamage", out var dealsNode) || ParseDealsDamage(where, dealsNode);
+            var filter = Filter.Always;
+            string? eventName = null;
+            if (item.TryGetProperty("onDamage", out var onDamage))
+            {
+                if (onDamage.TryGetProperty("filters", out var filtersNode))
+                    filter = parser.Parse(filtersNode, $"{where}.onDamage.filters");
+                if (onDamage.TryGetProperty("event", out var eventNode))
+                    eventName = eventNode.GetString();
+            }
+
+            list.Add(new DamageSensorTrigger(cause, dealsDamage, filter, eventName));
+        }
+
+        return list;
+    }
+
+    private static bool ParseDealsDamage(string where, JsonElement node) => node.ValueKind switch
+    {
+        JsonValueKind.True => true,
+        JsonValueKind.False => false,
+        JsonValueKind.String => node.GetString() switch
+        {
+            "yes" => true,
+            "no" => false,
+            var other => throw new InvalidDataException($"{where}: dealsDamage '{other}' must be true, false, 'yes', or 'no'.")
+        },
+        _ => throw new InvalidDataException($"{where}: dealsDamage must be a boolean or 'yes'/'no'.")
+    };
 
     private static MeleeProfile ParseMelee(string name, JsonElement element)
     {

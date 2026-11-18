@@ -62,9 +62,18 @@ sealed class EntityModule : IGameplayModule
         s.Register(villager);
         s.Register(golem);
         s.Register(fish);
-        s.Register(new MobHazardSystem(world, entities, damage, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id)));
+        var mobHazards = new MobHazardSystem(world, entities, damage, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id));
+        s.Register(mobHazards);
         var mobEffects = new MobEffectSystem(entities, damage);
         s.Register(mobEffects);
+        var transients = new TransientActorSystem(players, entities, mobEffects);
+        s.Register(transients);
+        s.Register(new LightningSystem(world, players, entities, damage, mobHazards, transients, s.EnvironmentPolicies));
+
+        s.Projectiles = projectile;
+        s.Transients = transients;
+        s.MobEffects = mobEffects;
+        s.MobHazards = mobHazards;
 
         // What a selector's type= means: the species by the name /summon uses. Commands that act on selected entities queue on the spawner's
         // queue and run here, on the loop, where the entities live.

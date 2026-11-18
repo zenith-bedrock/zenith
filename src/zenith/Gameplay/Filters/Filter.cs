@@ -43,39 +43,49 @@ sealed class FilterGroup(FilterGroupKind kind, IReadOnlyList<Filter> children) :
     }
 }
 
-/// <summary>One <c>test</c> with its operator, value and domain already checked against the registry.</summary>
-sealed class FilterLeaf(FilterTestDefinition definition, string? domain, FilterOperator op, object value) : Filter
+/// <summary>One <c>test</c> with its subject, operator, value and domain already checked against the registry.</summary>
+sealed class FilterLeaf(FilterTestDefinition definition, string subject, string? domain, FilterOperator op, object value) : Filter
 {
     public FilterTestDefinition Definition { get; } = definition;
+    public string Subject { get; } = subject;
 
     public override bool Matches(FilterContext context)
     {
-        switch (Definition.Kind)
+        var previousSubject = context.ActiveSubject;
+        context.ActiveSubject = Subject;
+        try
         {
-            case FilterValueKind.Bool:
+            switch (Definition.Kind)
             {
-                var same = Definition.Bool!(context, domain) == (bool)value;
-                return op == FilterOperator.Equals ? same : !same;
-            }
-            case FilterValueKind.Text:
-            {
-                var same = Definition.Text!(context, domain, (string)value);
-                return op == FilterOperator.Equals ? same : !same;
-            }
-            default:
-            {
-                var actual = Definition.Number!(context, domain);
-                var expected = (double)value;
-                return op switch
+                case FilterValueKind.Bool:
                 {
-                    FilterOperator.Equals => actual == expected,
-                    FilterOperator.NotEquals => actual != expected,
-                    FilterOperator.Less => actual < expected,
-                    FilterOperator.LessOrEqual => actual <= expected,
-                    FilterOperator.Greater => actual > expected,
-                    _ => actual >= expected
-                };
+                    var same = Definition.Bool!(context, domain) == (bool)value;
+                    return op == FilterOperator.Equals ? same : !same;
+                }
+                case FilterValueKind.Text:
+                {
+                    var same = Definition.Text!(context, domain, (string)value);
+                    return op == FilterOperator.Equals ? same : !same;
+                }
+                default:
+                {
+                    var actual = Definition.Number!(context, domain);
+                    var expected = (double)value;
+                    return op switch
+                    {
+                        FilterOperator.Equals => actual == expected,
+                        FilterOperator.NotEquals => actual != expected,
+                        FilterOperator.Less => actual < expected,
+                        FilterOperator.LessOrEqual => actual <= expected,
+                        FilterOperator.Greater => actual > expected,
+                        _ => actual >= expected
+                    };
+                }
             }
+        }
+        finally
+        {
+            context.ActiveSubject = previousSubject;
         }
     }
 }

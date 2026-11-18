@@ -58,6 +58,8 @@ public sealed class WorldWriterInventoryTests
         [("Zenith.Gameplay.WorldInteraction.BlockUpdateSystem", "BreakUnsupported")] = new(Kind.EnvironmentPoliced, "SupportLoss (break and drop)"),
         [("Zenith.Gameplay.WorldInteraction.BlockUpdateSystem", "Evaluate")] = new(Kind.EnvironmentPoliced, "SupportLoss (neighbour-driven reshape)"),
         [("Zenith.Gameplay.WorldInteraction.RandomTicks.RandomTickContext", "TrySet")] = new(Kind.EnvironmentPoliced, "per behaviour: see RandomTickWriters"),
+        [("Zenith.Gameplay.Entities.LightningSystem", "TryIgniteCell")] = new(Kind.EnvironmentPoliced, "Fire (lightning bolt ground ignition)"),
+        [("Zenith.Gameplay.Entities.PotionSplash", "TryExtinguishCell")] = new(Kind.EnvironmentPoliced, "FluidFlow (water bottle splash dousing fire)"),
 
         // The world itself.
         [("Zenith.World.World", "SetBlock")] = new(Kind.WorldInternals, "setup-time write API"),

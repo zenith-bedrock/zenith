@@ -90,22 +90,49 @@ sealed partial class EntityProtocol
         });
     }
 
-    /// <summary>Short-lived snowball projection for the concrete ProjectileSystem slice.</summary>
+    /// <summary>Announces a projectile actor with its Bedrock type and launch velocity.</summary>
     public void SendAddProjectile(
         long entityUniqueId, ulong entityRuntimeId,
-        float x, float y, float z, float velocityX, float velocityY, float velocityZ)
+        float x, float y, float z, float velocityX, float velocityY, float velocityZ,
+        ProjectileKind kind = ProjectileKind.Snowball)
     {
         _session.SendDataPacket(new AddActorPacket
         {
             EntityUniqueId = entityUniqueId,
             EntityRuntimeId = entityRuntimeId,
-            EntityType = "minecraft:snowball",
+            EntityType = kind switch
+            {
+                ProjectileKind.Snowball => "minecraft:snowball",
+                ProjectileKind.Arrow => "minecraft:arrow",
+                ProjectileKind.SplashPotion => "minecraft:splash_potion",
+                ProjectileKind.LingeringPotion => "minecraft:lingering_potion",
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No wire actor type for this projectile kind.")
+            },
             PositionX = x,
             PositionY = y,
             PositionZ = z,
             VelocityX = velocityX,
             VelocityY = velocityY,
             VelocityZ = velocityZ
+        });
+    }
+
+    /// <summary>Announces a stationary transient actor (lightning bolt, area-effect cloud).</summary>
+    public void SendAddTransientActor(TransientActorKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z)
+    {
+        _session.SendDataPacket(new AddActorPacket
+        {
+            EntityUniqueId = entityUniqueId,
+            EntityRuntimeId = entityRuntimeId,
+            EntityType = kind switch
+            {
+                TransientActorKind.LightningBolt => "minecraft:lightning_bolt",
+                TransientActorKind.AreaEffectCloud => "minecraft:area_effect_cloud",
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No wire actor type for this transient actor kind.")
+            },
+            PositionX = x,
+            PositionY = y,
+            PositionZ = z
         });
     }
 

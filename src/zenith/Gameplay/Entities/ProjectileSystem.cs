@@ -58,7 +58,7 @@ sealed class ProjectileSystem : IGameSystem
     /// <summary>What an arrow does this hit: the difficulty is part of the arrow's own data in the pack, not a scale applied to the victim.</summary>
     internal static int RollDamage(Difficulty difficulty, Random random) =>
         random.Next(MinDamage, (difficulty == Difficulty.Hard ? HardMaxDamage : MaxDamage) + 1);
-    private const int MaximumLifetimeTicks = 80;
+    internal const int DefaultLifetimeTicks = 80;
 
     private readonly World.World _world;
     private readonly PlayerManager _players;
@@ -85,11 +85,12 @@ sealed class ProjectileSystem : IGameSystem
         _projectiles = new ComponentStore<ProjectileState>(stores.Entities);
         _damage = damage;
         _playerSpatial = playerSpatial;
-        // A projectile is announced with its velocity and has no health; everything else about showing it is the shared replication.
+        // A projectile is announced with its velocity and wire kind, and has no health; everything else about showing it is the shared replication.
         _replication = new ActorReplication(stores, (entity, id, identity, pos) =>
         {
             if (!stores.Velocities.TryGet(id, out var vel)) throw new InvalidOperationException("A projectile without a Velocity cannot be announced.");
-            entity.SendAddProjectile(identity.ActorUniqueId, identity.ActorRuntimeId, pos.X, pos.Y, pos.Z, vel.X, vel.Y, vel.Z);
+            var kind = _projectiles.TryGet(id, out var s) ? s.Config.Kind : ProjectileKind.Snowball;
+            entity.SendAddProjectile(identity.ActorUniqueId, identity.ActorRuntimeId, pos.X, pos.Y, pos.Z, vel.X, vel.Y, vel.Z, kind);
         });
     }
 
@@ -102,17 +103,42 @@ sealed class ProjectileSystem : IGameSystem
     internal long ReplicatedRemovalCount => _replication.RemovalCount;
     internal long RemovalCount { get; private set; }
 
-    /// <summary>Concrete gameplay spawn used by a ranged actor; this system remains the projectile lifecycle owner.</summary>
-    public bool TrySpawnFromActor(long ownerRuntimeId, float x, float y, float z, float velocityX, float velocityY, float velocityZ,
+    /// <summary>Spawns a projectile driven by <paramref name="config"/>; this system owns its flight, collision, impact callback, and removal.</summary>
+    public bool TrySpawn(
+        in ProjectileConfig config,
+        long ownerRuntimeId,
+        float x,
+        float y,
+        float z,
+        float velocityX,
+        float velocityY,
+        float velocityZ,
         IReadOnlyList<Player.Player> online)
     {
         var actorUniqueId = _players.AllocateRuntimeId();
         var id = _stores.CreateActor(actorUniqueId, (ulong)actorUniqueId, x, y, z)
                  ?? throw new InvalidOperationException("Duplicate actor runtime id allocated for a new Projectile.");
         _stores.Velocities.Set(id, new Velocity { X = velocityX, Y = velocityY, Z = velocityZ });
-        _projectiles.Set(id, new ProjectileState { OwnerRuntimeId = ownerRuntimeId, AgeTicks = 0 });
+        _projectiles.Set(id, new ProjectileState { OwnerRuntimeId = ownerRuntimeId, AgeTicks = 0, Config = config });
         _replication.ReconcileAll(id, online);
         return true;
+    }
+
+    /// <summary>Concrete gameplay spawn used by a ranged actor; defaults to <see cref="ProjectileConfig.Arrow"/>.</summary>
+    public bool TrySpawnFromActor(long ownerRuntimeId, float x, float y, float z, float velocityX, float velocityY, float velocityZ,
+        IReadOnlyList<Player.Player> online) =>
+        TrySpawn(ProjectileConfig.Arrow, ownerRuntimeId, x, y, z, velocityX, velocityY, velocityZ, online);
+
+    /// <summary>Launches a configured projectile along <paramref name="player"/>'s look vector at <see cref="ProjectileConfig.Power"/>.</summary>
+    public bool LaunchFromPlayer(in ProjectileConfig config, Player.Player player, IReadOnlyList<Player.Player> online)
+    {
+        var yawRad = player.Yaw * (MathF.PI / 180f);
+        var pitchRad = player.Pitch * (MathF.PI / 180f);
+        var cosPitch = MathF.Cos(pitchRad);
+        var vx = -MathF.Sin(yawRad) * cosPitch * config.Power;
+        var vy = -MathF.Sin(pitchRad) * config.Power + LaunchUpwardVelocity;
+        var vz = MathF.Cos(yawRad) * cosPitch * config.Power;
+        return TrySpawn(config, player.RuntimeId, player.PositionX, player.PositionY + 1.52f, player.PositionZ, vx, vy, vz, online);
     }
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
@@ -165,6 +191,8 @@ sealed class ProjectileSystem : IGameSystem
         if (!_stores.Velocities.TryGet(id, out var vel)) return;
         if (!_projectiles.TryGet(id, out var state)) return;
 
+        var config = state.Config;
+        var maxLifetime = config.MaxLifetimeTicks > 0 ? config.MaxLifetimeTicks : DefaultLifetimeTicks;
         var nextX = pos.X + vel.X;
         var nextY = pos.Y + vel.Y;
         var nextZ = pos.Z + vel.Z;
@@ -172,7 +200,9 @@ sealed class ProjectileSystem : IGameSystem
         var hitActor = FindHitDamageableActor(nextX, nextY, nextZ, state.OwnerRuntimeId);
         if (hitActor is { } actorId)
         {
-            TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), RollDamage(_world.Difficulty.Value, _random), online, currentTick);
+            if (config.ImpactDamage is { } range)
+                TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), online, currentTick);
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online));
             Remove(id, online);
             return;
         }
@@ -180,16 +210,28 @@ sealed class ProjectileSystem : IGameSystem
         var player = FindHitPlayer(state.OwnerRuntimeId, nextX, nextY, nextZ);
         if (player is not null)
         {
-            // Knockback direction follows the arrow's own flight, not the shooter's position —
-            // matches vanilla (an arrow that curved under gravity still knocks the target the way
-            // it was actually travelling at impact).
-            PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), RollDamage(_world.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
+            if (config.ImpactDamage is { } range)
+            {
+                // Knockback direction follows the arrow's own flight, not the shooter's position —
+                // matches vanilla (an arrow that curved under gravity still knocks the target the way
+                // it was actually travelling at impact).
+                PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
+            }
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online));
+            Remove(id, online);
+            return;
+        }
+
+        if (HitsWorld(nextX, nextY, nextZ))
+        {
+            var hitBlock = ((int)MathF.Floor(nextX), (int)MathF.Floor(nextY), (int)MathF.Floor(nextZ));
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, null, hitBlock, currentTick, online));
             Remove(id, online);
             return;
         }
 
         ref var trackedState = ref _projectiles.GetRef(id);
-        if (HitsWorld(nextX, nextY, nextZ) || ++trackedState.AgeTicks >= MaximumLifetimeTicks)
+        if (++trackedState.AgeTicks >= (ulong)maxLifetime)
         {
             Remove(id, online);
             return;
@@ -200,8 +242,26 @@ sealed class ProjectileSystem : IGameSystem
         p.Y = nextY;
         p.Z = nextZ;
         ref var v = ref _stores.Velocities.GetRef(id);
-        v.Y -= GravityPerTick;
+        if (config.Drag > 0f)
+        {
+            var keep = 1f - config.Drag;
+            v.X *= keep;
+            v.Y *= keep;
+            v.Z *= keep;
+        }
+        v.Y -= config.Gravity;
         _replication.Reconcile(id, online);
+    }
+
+    private static void ConcludeImpact(in ProjectileConfig config, in ProjectileHit hit)
+    {
+        if (config.HitSound is { } cue)
+        {
+            foreach (var peer in hit.Online)
+                if (peer.IsInGame) peer.Client.World.SendSoundCue(cue, hit.X, hit.Y, hit.Z);
+        }
+
+        config.OnHit?.Invoke(hit);
     }
 
     /// <summary>

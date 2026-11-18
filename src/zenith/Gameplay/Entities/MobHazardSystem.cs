@@ -137,6 +137,27 @@ sealed class MobHazardSystem(
     /// <summary>Ticks of freezing accumulated on a mob (0 when thawed).</summary>
     public int TicksFrozenOf(EntityId id) => _freeze.GetValueOrDefault(id);
 
+    /// <summary>Sets a mob alight for at least <paramref name="ticks"/> (for example from lightning).</summary>
+    public void Ignite(EntityId id, int ticks, IReadOnlyList<Player.Player> online)
+    {
+        if (ticks <= 0 || !stores.Health.Has(id) || stores.Corpses.Has(id) || isAquatic(id)) return;
+        if (stores.Bodies.TryGet(id, out var bodyComponent) && EffectRules.ImmuneToFire(bodyComponent.Body)) return;
+        var before = _burn.GetValueOrDefault(id);
+        if (ticks <= before) return;
+        _burn[id] = ticks;
+        if (before > 0 || !stores.Identities.TryGet(id, out var identity)) return;
+        foreach (var peer in online)
+            if (peer.IsInGame) peer.Client.Entity.SendActorBurning(identity.ActorRuntimeId, true);
+    }
+
+    /// <summary>Puts out a burning mob (for example from a splashed water bottle).</summary>
+    public void Extinguish(EntityId id, IReadOnlyList<Player.Player> online)
+    {
+        if (!_burn.Remove(id) || !stores.Identities.TryGet(id, out var identity)) return;
+        foreach (var peer in online)
+            if (peer.IsInGame) peer.Client.Entity.SendActorBurning(identity.ActorRuntimeId, false);
+    }
+
     private FluidType FluidAt(Position pos, float heightAboveFeet) =>
         world.TryGetBlock((int)MathF.Floor(pos.X), (int)MathF.Floor(pos.Y + heightAboveFeet), (int)MathF.Floor(pos.Z), out var block)
             ? Blocks.FluidOf(block)

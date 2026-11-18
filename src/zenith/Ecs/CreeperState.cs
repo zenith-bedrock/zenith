@@ -9,5 +9,6 @@ struct CreeperState
 {
     public long? TargetPlayerRuntimeId;
     public bool IsFusing;
+    public bool IsCharged;
     public ulong FuseStartedTick;
 }

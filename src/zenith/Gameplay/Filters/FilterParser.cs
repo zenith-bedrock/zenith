@@ -62,8 +62,10 @@ sealed class FilterParser(FilterRegistry registry)
         if (!registry.TryGet(name, out var definition))
             throw Invalid(where, $"unknown test '{name}' (known: {string.Join(", ", registry.Names.Order())})");
 
-        if (node.TryGetProperty("subject", out var subject) && subject.GetString() is not ("self" or null))
-            throw Invalid(where, $"subject '{subject.GetString()}' is not supported (only 'self')");
+        var subjectName = node.TryGetProperty("subject", out var subject) ? subject.GetString() : "self";
+        subjectName ??= "self";
+        if (!definition.Subjects.Contains(subjectName))
+            throw Invalid(where, $"subject '{subjectName}' is not supported (only {string.Join(", ", definition.Subjects.Order().Select(s => $"'{s}'"))})");
 
         string? domain = null;
         if (node.TryGetProperty("domain", out var domainNode))
@@ -110,7 +112,7 @@ sealed class FilterParser(FilterRegistry registry)
                 break;
         }
 
-        return new FilterLeaf(definition, domain, op, value);
+        return new FilterLeaf(definition, subjectName, domain, op, value);
     }
 
     private static InvalidDataException Invalid(string where, string message) => new($"{where}: {message}.");

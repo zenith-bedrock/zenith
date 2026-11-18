@@ -36,6 +36,18 @@ sealed record ServerServices(
     EnvironmentChangePolicies EnvironmentPolicies,
     int ChunkResidencySweepIntervalTicks)
 {
+    /// <summary>Shared projectile owner populated by <see cref="EntityModule"/> for thrown items in <see cref="WorldModule"/>.</summary>
+    public ProjectileSystem? Projectiles { get; set; }
+
+    /// <summary>Shared transient-actor port populated by <see cref="EntityModule"/> for lingering clouds and lightning.</summary>
+    public ITransientActorSpawner? Transients { get; set; }
+
+    /// <summary>Shared mob-effect owner populated by <see cref="EntityModule"/> for splashed/lingering potions and tipped arrows.</summary>
+    public MobEffectSystem? MobEffects { get; set; }
+
+    /// <summary>Shared mob-hazard owner populated by <see cref="EntityModule"/> for splashed water bottles extinguishing mobs.</summary>
+    public MobHazardSystem? MobHazards { get; set; }
+
     /// <summary>Registers <paramref name="system"/> on the loop under the timing name its class declares with <see cref="GameSystemAttribute"/>.</summary>
     public void Register(IGameSystem system) =>
         Loop.Register(system, Diagnostics.System(GameSystemAttribute.NameOf(system.GetType())

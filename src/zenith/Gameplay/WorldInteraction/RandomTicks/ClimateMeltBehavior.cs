@@ -113,7 +113,7 @@ static class ClimateSurfacePass
     private static bool IsNonWater(RandomTickContext context, int x, int y, int z) =>
         context.TryGetBlock(x, y, z, out var id) && Blocks.FluidOf(id) != FluidType.Water;
 
-    private static bool TryFindSurface(WorldColumn column, int lx, int lz, out int surfaceY, out int surfaceId)
+    internal static bool TryFindSurface(WorldColumn column, int lx, int lz, out int surfaceY, out int surfaceId)
     {
         for (var s = WorldColumn.SectionCount - 1; s >= 0; s--)
         {

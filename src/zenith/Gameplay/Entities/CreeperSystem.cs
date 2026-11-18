@@ -42,8 +42,9 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     /// <summary>Damage a player's weapon deals per hit — unrelated to the blast.</summary>
     private const float MovePerTick = 0.08f;
     private const int FuseDurationTicks = 30; // 1.5s @ 20 TPS, vanilla-parity.
-    /// <summary>The pack's <c>minecraft:explode</c> power for a creeper; the blast, its damage radius (twice this) and its drops all follow from it.</summary>
+    /// <summary>The pack's <c>minecraft:explode</c> power for a creeper; <c>minecraft:charged_exploding</c> doubles it to 6.</summary>
     private const float ExplosionPower = 3f;
+    private const float ChargedExplosionPower = 6f;
 
     private readonly GroundMobBody _body;
     /// <summary>The blast routine; its <see cref="Explosion.Mobs"/> is wired at composition so a creeper hurts other species too.</summary>
@@ -60,6 +61,20 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     internal ComponentStore<CreeperState> CreeperStates => States;
 
     internal long ExplosionCount { get; private set; }
+
+    protected override void OnDamageEvent(EntityId id, string eventName, IReadOnlyList<Player.Player> online)
+    {
+        if (eventName != "minecraft:become_charged" || !States.Has(id)) return;
+        ref var state = ref States.GetRef(id);
+        if (state.IsCharged) return;
+        state.IsCharged = true;
+        var fusing = state.IsFusing;
+
+        if (!_stores.Identities.TryGet(id, out var identity)) return;
+        foreach (var peer in online)
+            if (_replication.Viewers.Contains((identity.ActorUniqueId, peer.RuntimeId)))
+                peer.Client.Entity.SendActorPowered(identity.ActorRuntimeId, powered: true, ignited: fusing);
+    }
 
     protected override void Think(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
     {
@@ -87,11 +102,14 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>
     internal EntityId SpawnCreeper(float x, float y, float z) => SpawnWith(x, y, z);
 
-    /// <summary>A viewer that arrives while the fuse is lit must see it lit. (A fusing creeper is never despawned: it needs a player within 3 to fuse, well inside the despawn radius.)</summary>
+    /// <summary>A viewer that arrives while the fuse is lit or the creeper is charged must see those flags.</summary>
     protected override void ReconcileViewers(EntityId id, IReadOnlyList<Player.Player> online) =>
         _replication.Reconcile(id, online, (peer, identity) =>
         {
-            if (States.TryGet(id, out var state) && state.IsFusing)
+            if (!States.TryGet(id, out var state)) return;
+            if (state.IsCharged)
+                peer.Client.Entity.SendActorPowered(identity.ActorRuntimeId, powered: true, ignited: state.IsFusing);
+            else if (state.IsFusing)
                 peer.Client.Entity.SendActorIgnited(identity.ActorRuntimeId, true);
         });
 
@@ -107,11 +125,15 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         ref var state = ref States.GetRef(id);
         if (state.IsFusing == ignited) return;
         state.IsFusing = ignited;
+        var charged = state.IsCharged;
 
         if (!_stores.Identities.TryGet(id, out var identity)) return;
         foreach (var peer in online)
-            if (_replication.Viewers.Contains((identity.ActorUniqueId, peer.RuntimeId)))
-                peer.Client.Entity.SendActorIgnited(identity.ActorRuntimeId, ignited);
+        {
+            if (!_replication.Viewers.Contains((identity.ActorUniqueId, peer.RuntimeId))) continue;
+            if (charged) peer.Client.Entity.SendActorPowered(identity.ActorRuntimeId, powered: true, ignited: ignited);
+            else peer.Client.Entity.SendActorIgnited(identity.ActorRuntimeId, ignited);
+        }
     }
 
     private void Defuse(EntityId id, IReadOnlyList<Player.Player> online) => SetIgnited(id, false, online);
@@ -145,6 +167,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         var explosionZ = pos.Z;
         if (!_stores.Health.TryGet(id, out var healthComponent)) return;
         var maxHealth = healthComponent.State.Maximum;
+        var power = States.TryGet(id, out var state) && state.IsCharged ? ChargedExplosionPower : ExplosionPower;
 
         if (!_mob.TryApplyDamage(id, DamageSource.Generic, maxHealth, online, currentTick))
         {
@@ -153,7 +176,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
 
         ExplosionCount++;
 
-        Explosion.Detonate(explosionX, explosionY, explosionZ, ExplosionPower, online, currentTick, excluding: id);
+        Explosion.Detonate(explosionX, explosionY, explosionZ, power, online, currentTick, excluding: id);
 
         var blockUpdates = Explosion.Destroyed;
         foreach (var peer in online)

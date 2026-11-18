@@ -1,7 +1,9 @@
+using Zenith.Gameplay.Entities;
+
 namespace Zenith.Ecs;
 
 /// <summary>
-/// Phase XXI — Projectile's feature-specific ECS state: owner attribution and pure-age lifetime.
+/// Phase XXI — Projectile's feature-specific ECS state: owner attribution, pure-age lifetime, and behaviour config.
 /// Deliberately NOT sharing <see cref="DespawnTracking"/> (that family is visibility-reset;
 /// Projectile's age is unconditional — see docs/entities.md §7, "Do NOT create fake universal
 /// components"). Projectile also has no <see cref="HealthComponent"/> at all — it deals damage,
@@ -12,4 +14,5 @@ struct ProjectileState
 {
     public long OwnerRuntimeId;
     public ulong AgeTicks;
+    public ProjectileConfig Config;
 }

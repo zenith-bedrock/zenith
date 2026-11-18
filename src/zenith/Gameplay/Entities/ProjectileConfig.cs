@@ -1,0 +1,257 @@
+using Zenith.Ecs;
+using Zenith.Gameplay.Policy;
+using Zenith.Gameplay.Ports;
+using Zenith.Gameplay.Survival;
+using Zenith.Player;
+using Zenith.Rulebook;
+using Zenith.World;
+
+namespace Zenith.Gameplay.Entities;
+
+/// <summary>BDS <c>impact_damage</c> range on a projectile, with an optional <c>hard_arrow</c>-style ceiling on Hard difficulty.</summary>
+readonly record struct ImpactDamageRange(int Min, int Max, int? HardMax = null)
+{
+    public static ImpactDamageRange Arrow => new(ProjectileSystem.MinDamage, ProjectileSystem.MaxDamage, ProjectileSystem.HardMaxDamage);
+
+    public int Roll(Difficulty difficulty, Random random) =>
+        random.Next(Min, (difficulty == Difficulty.Hard && HardMax is { } hard ? hard : Max) + 1);
+}
+
+/// <summary>Impact context handed to <see cref="ProjectileConfig.OnHit"/> when a projectile strikes an actor, a player, or a solid block.</summary>
+readonly record struct ProjectileHit(
+    long OwnerRuntimeId,
+    float X,
+    float Y,
+    float Z,
+    float VelocityX,
+    float VelocityY,
+    float VelocityZ,
+    EntityId? HitActor,
+    Player.Player? HitPlayer,
+    (int X, int Y, int Z)? HitBlock,
+    ulong CurrentTick,
+    IReadOnlyList<Player.Player> Online);
+
+/// <summary>
+/// Copyable projectile behaviour definition (plan 005 phase G, after Dragonfly's <c>ProjectileBehaviourConfig</c> and BDS's
+/// <c>minecraft:projectile</c> fields: <c>power</c>, <c>gravity</c>, <c>impact_damage</c>, <c>hit_sound</c>, <c>on_hit</c>).
+/// </summary>
+readonly record struct ProjectileConfig
+{
+    public ProjectileKind Kind { get; init; }
+    public float Power { get; init; }
+    public float Gravity { get; init; }
+    public float Drag { get; init; }
+    public int MaxLifetimeTicks { get; init; }
+    public ImpactDamageRange? ImpactDamage { get; init; }
+    public SoundCue? HitSound { get; init; }
+    public Action<ProjectileHit>? OnHit { get; init; }
+
+    public static ProjectileConfig Arrow => new()
+    {
+        Kind = ProjectileKind.Arrow,
+        Power = 0.5f,
+        Gravity = ProjectileSystem.GravityPerTick,
+        MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
+        ImpactDamage = ImpactDamageRange.Arrow,
+    };
+
+    public static ProjectileConfig Snowball => new()
+    {
+        Kind = ProjectileKind.Snowball,
+        Power = 0.5f,
+        Gravity = 0.03f,
+        MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
+    };
+
+    public static ProjectileConfig TippedArrow(
+        IReadOnlyList<EffectSpec> effects,
+        PlayerManager players,
+        MobEffectSystem? mobEffects) =>
+        Arrow with
+        {
+            OnHit = effects.Count == 0
+                ? null
+                : hit =>
+                {
+                    foreach (var spec in effects)
+                    {
+                        var ticks = EffectTable.Default.Of(spec.Type).Instant is not null
+                            ? 0
+                            : Math.Max(1, spec.DurationTicks / 8);
+                        if (hit.HitPlayer is { } targetPlayer)
+                            EffectSystem.Give(targetPlayer, players, spec.Type, spec.Amplifier, ticks, hit.CurrentTick, hit.Online);
+                        else if (hit.HitActor is { } targetActor)
+                            mobEffects?.Give(targetActor, spec.Type, spec.Amplifier, ticks, hit.CurrentTick, hit.Online);
+                    }
+                }
+        };
+
+    public static ProjectileConfig SplashPotion(Action<ProjectileHit> onHit) => new()
+    {
+        Kind = ProjectileKind.SplashPotion,
+        Power = 0.5f,
+        Gravity = 0.05f,
+        MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
+        HitSound = SoundCue.GlassBreak,
+        OnHit = onHit,
+    };
+
+    public static ProjectileConfig LingeringPotion(Action<ProjectileHit> onHit) => new()
+    {
+        Kind = ProjectileKind.LingeringPotion,
+        Power = 0.5f,
+        Gravity = 0.05f,
+        MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
+        HitSound = SoundCue.GlassBreak,
+        OnHit = onHit,
+    };
+}
+
+/// <summary>
+/// Shared <c>on_hit</c> helpers for thrown potions (<c>thrown_potion_effect</c> and <c>douse_fire</c> in BDS <c>splash_potion.json</c> /
+/// <c>lingering_potion.json</c>, matching Dragonfly's <c>splashable.go</c> 8.25×4.25×8.25 box and <c>1 - dist/4</c> falloff).
+/// </summary>
+static class PotionSplash
+{
+    public const float MaxDistance = 4f;
+    private const float BoxHorizontal = 4.125f;
+    private const float BoxVertical = 2.125f;
+    private const int MinimumSplashDurationTicks = 20;
+
+    public static void ApplyEffects(
+        in ProjectileHit hit,
+        IReadOnlyList<EffectSpec> effects,
+        PlayerManager players,
+        EntityRuntime stores,
+        MobEffectSystem? mobEffects,
+        float durationMultiplier = 1f)
+    {
+        if (effects.Count == 0) return;
+
+        foreach (var player in hit.Online)
+        {
+            if (!player.IsInGame || player.IsDead) continue;
+            if (!TryMeasurePotency(hit.X, hit.Y, hit.Z, player.PositionX, player.PositionY, player.PositionZ, hit.HitPlayer == player, out var potency))
+                continue;
+
+            foreach (var spec in effects)
+            {
+                if (EffectTable.Default.Of(spec.Type).Instant is not null)
+                {
+                    EffectSystem.Give(player, players, spec.Type, spec.Amplifier, 0, hit.CurrentTick, hit.Online, potency);
+                    continue;
+                }
+
+                var duration = (int)(spec.DurationTicks * durationMultiplier * potency);
+                if (duration >= MinimumSplashDurationTicks)
+                    EffectSystem.Give(player, players, spec.Type, spec.Amplifier, duration, hit.CurrentTick, hit.Online);
+            }
+        }
+
+        if (mobEffects is null) return;
+        foreach (var id in Query.With(stores.Health, stores.Positions))
+        {
+            if (stores.Corpses.Has(id) || !stores.Positions.TryGet(id, out var pos)) continue;
+            var direct = hit.HitActor is { } hitId && hitId.Equals(id);
+            if (!TryMeasurePotency(hit.X, hit.Y, hit.Z, pos.X, pos.Y, pos.Z, direct, out var potency))
+                continue;
+
+            foreach (var spec in effects)
+            {
+                if (EffectTable.Default.Of(spec.Type).Instant is not null)
+                {
+                    mobEffects.Give(id, spec.Type, spec.Amplifier, 0, hit.CurrentTick, hit.Online, potency);
+                    continue;
+                }
+
+                var duration = (int)(spec.DurationTicks * durationMultiplier * potency);
+                if (duration >= MinimumSplashDurationTicks)
+                    mobEffects.Give(id, spec.Type, spec.Amplifier, duration, hit.CurrentTick, hit.Online);
+            }
+        }
+    }
+
+    public static void DouseFire(
+        in ProjectileHit hit,
+        World.World world,
+        EnvironmentChangePolicies policies,
+        EntityRuntime stores,
+        MobHazardSystem? mobHazards)
+    {
+        var center = hit.HitBlock ?? ((int)MathF.Floor(hit.X), (int)MathF.Floor(hit.Y), (int)MathF.Floor(hit.Z));
+        List<(int X, int Y, int Z, int BlockRuntimeId)>? extinguished = null;
+
+        TryExtinguishCell(world, policies, hit.CurrentTick, center.X, center.Y, center.Z, ref extinguished);
+        TryExtinguishCell(world, policies, hit.CurrentTick, center.X, center.Y + 1, center.Z, ref extinguished);
+        foreach (var (dx, dy, dz) in BlockFaces.Neighbours)
+        {
+            if (dy != 0) continue;
+            TryExtinguishCell(world, policies, hit.CurrentTick, center.X + dx, center.Y, center.Z + dz, ref extinguished);
+            TryExtinguishCell(world, policies, hit.CurrentTick, center.X + dx, center.Y + 1, center.Z + dz, ref extinguished);
+        }
+
+        if (extinguished is { Count: > 0 })
+        {
+            foreach (var peer in hit.Online)
+                if (peer.IsInGame) peer.Client.World.PublishUpdateBlocks(extinguished);
+        }
+
+        foreach (var player in hit.Online)
+        {
+            if (!player.IsInGame || player.IsDead) continue;
+            if (WithinSplashBox(hit.X, hit.Y, hit.Z, player.PositionX, player.PositionY, player.PositionZ))
+                BurnSystem.Extinguish(player, hit.Online);
+        }
+
+        if (mobHazards is null) return;
+        foreach (var id in Query.With(stores.Health, stores.Positions))
+        {
+            if (stores.Corpses.Has(id) || !stores.Positions.TryGet(id, out var pos)) continue;
+            if (WithinSplashBox(hit.X, hit.Y, hit.Z, pos.X, pos.Y, pos.Z))
+                mobHazards.Extinguish(id, hit.Online);
+        }
+    }
+
+    private static void TryExtinguishCell(
+        World.World world,
+        EnvironmentChangePolicies policies,
+        ulong tick,
+        int x,
+        int y,
+        int z,
+        ref List<(int X, int Y, int Z, int BlockRuntimeId)>? changes)
+    {
+        if (!world.TryGetBlock(x, y, z, out var id) || !Blocks.IsFire(id)) return;
+        if (!policies.Allows(EnvironmentCause.FluidFlow, tick, x, y, z, id, Blocks.Air)) return;
+        if (world.TrySetBlock(x, y, z, Blocks.Air))
+            (changes ??= []).Add((x, y, z, Blocks.Air));
+    }
+
+    private static bool WithinSplashBox(float sx, float sy, float sz, float ex, float ey, float ez) =>
+        MathF.Abs(ex - sx) <= BoxHorizontal &&
+        MathF.Abs(ez - sz) <= BoxHorizontal &&
+        ey - sy >= -BoxVertical - 1.8f &&
+        ey - sy <= BoxVertical;
+
+    private static bool TryMeasurePotency(
+        float sx, float sy, float sz, float ex, float ey, float ez, bool directHit, out float potency)
+    {
+        potency = 0f;
+        if (directHit)
+        {
+            potency = 1f;
+            return true;
+        }
+
+        if (!WithinSplashBox(sx, sy, sz, ex, ey, ez)) return false;
+        var dx = ex - sx;
+        var dy = ey - sy;
+        var dz = ez - sz;
+        var distance = MathF.Sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance > MaxDistance) return false;
+
+        potency = 1f - distance / MaxDistance;
+        return potency > 0f;
+    }
+}

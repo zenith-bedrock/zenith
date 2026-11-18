@@ -1,4 +1,5 @@
 using Zenith.Ecs;
+using Zenith.Gameplay.Filters;
 using Zenith.Gameplay.Loot;
 using Zenith.Gameplay.Survival;
 using Zenith.Player;
@@ -39,6 +40,9 @@ sealed class MobCore
     public ItemPalette ItemPalette { get; }
 
     public ActorReplication Replication { get; }
+
+    /// <summary>Invoked when a matching <c>damage_sensor</c> trigger names an <c>on_damage.event</c> (for example <c>minecraft:become_charged</c>).</summary>
+    public Action<EntityId, string, IReadOnlyList<Player.Player>>? OnSensorEvent { get; set; }
 
     /// <summary>Creates the actor with the components every species has; the caller adds its own state component.</summary>
     public EntityId Spawn(float x, float y, float z)
@@ -129,6 +133,20 @@ sealed class MobCore
         EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick,
         Action<Player.Player>? onPeerRemoved = null)
     {
+        if (Definition.Sensors.Count > 0 && !_stores.Corpses.Has(id) && _stores.Positions.TryGet(id, out var sensorPos))
+        {
+            var context = new FilterContext(
+                _world, (int)MathF.Floor(sensorPos.X), (int)MathF.Floor(sensorPos.Y), (int)MathF.Floor(sensorPos.Z),
+                worldTime: 0, Definition.TypeFamilies, source.AttackerFamilies);
+            foreach (var trigger in Definition.Sensors)
+            {
+                if (!trigger.MatchesCause(source.Cause) || !trigger.Filter.Matches(context)) continue;
+                if (trigger.Event is { } eventName) OnSensorEvent?.Invoke(id, eventName, online);
+                if (!trigger.DealsDamage) return false;
+                break;
+            }
+        }
+
         // Read before combat destroys the actor: the pose cache is cleared by unique id even after the identity is gone.
         var hasIdentity = _stores.Identities.TryGet(id, out var identity);
         long? actorUniqueId = hasIdentity ? identity.ActorUniqueId : null;

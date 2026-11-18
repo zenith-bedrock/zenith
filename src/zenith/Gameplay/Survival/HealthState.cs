@@ -36,6 +36,27 @@ static class DamageCauseTraits
 
     /// <summary>Fire Resistance spares it.</summary>
     public static bool IsFire(this DamageCause cause) => cause is DamageCause.Fire or DamageCause.Lava;
+
+    /// <summary>The BDS <c>ActorDamageCause</c> spelling used in <c>minecraft:damage_sensor</c> triggers.</summary>
+    public static string BdsName(this DamageCause cause) => cause switch
+    {
+        DamageCause.Generic => "all",
+        DamageCause.Fall => "fall",
+        DamageCause.Void => "void",
+        DamageCause.Melee => "entity_attack",
+        DamageCause.Projectile => "projectile",
+        DamageCause.Starve => "starve",
+        DamageCause.Magic => "magic",
+        DamageCause.Drown => "drowning",
+        DamageCause.Lava => "lava",
+        DamageCause.Explosion => "entity_explosion",
+        DamageCause.Fire => "fire",
+        DamageCause.Wither => "wither",
+        DamageCause.Lightning => "lightning",
+        DamageCause.Freezing => "freezing",
+        DamageCause.Contact => "contact",
+        _ => "all"
+    };
 }
 
 /// <summary>
@@ -43,8 +64,10 @@ static class DamageCauseTraits
 /// a concrete feature needs attribution; a cause is enough for validation, death messaging, and
 /// the first melee-capable actor.
 /// </summary>
-readonly record struct DamageSource(DamageCause Cause, long? OwnerRuntimeId = null)
+readonly record struct DamageSource(DamageCause Cause, long? OwnerRuntimeId = null, IReadOnlySet<string>? AttackerFamilies = null)
 {
+    public static readonly IReadOnlySet<string> LightningFamilies = new HashSet<string>(StringComparer.Ordinal) { "lightning" };
+
     public static DamageSource Generic => new(DamageCause.Generic);
     public static DamageSource Fall => new(DamageCause.Fall);
     public static DamageSource Void => new(DamageCause.Void);
@@ -54,7 +77,7 @@ readonly record struct DamageSource(DamageCause Cause, long? OwnerRuntimeId = nu
     public static DamageSource Lava => new(DamageCause.Lava);
     public static DamageSource Fire => new(DamageCause.Fire);
     public static DamageSource Wither => new(DamageCause.Wither);
-    public static DamageSource Lightning => new(DamageCause.Lightning);
+    public static DamageSource Lightning => new(DamageCause.Lightning, AttackerFamilies: LightningFamilies);
     public static DamageSource Freezing => new(DamageCause.Freezing);
     public static DamageSource Contact => new(DamageCause.Contact);
     public static DamageSource Explosion => new(DamageCause.Explosion);

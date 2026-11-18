@@ -29,21 +29,27 @@ sealed class MobEffectSystem(EntityRuntime stores, DamageDispatch damage) : IGam
     private readonly List<EffectType> _expired = [];
 
     /// <summary>Gives an effect to a mob now (an instant kind acts at once; the others last <paramref name="durationTicks"/>). False when the mob has no health or a stronger one runs.</summary>
-    public bool Give(EntityId id, EffectType type, int amplifier, int durationTicks, GameClock clock, IReadOnlyList<Player.Player> online)
+    public bool Give(EntityId id, EffectType type, int amplifier, int durationTicks, GameClock clock, IReadOnlyList<Player.Player> online, float potency = 1f) =>
+        Give(id, type, amplifier, durationTicks, clock.CurrentTick, online, potency);
+
+    /// <summary>Tick-stamped overload for systems that only hold <paramref name="currentTick"/> (projectiles, area clouds).</summary>
+    public bool Give(EntityId id, EffectType type, int amplifier, int durationTicks, ulong currentTick, IReadOnlyList<Player.Player> online, float potency = 1f)
     {
         if (!stores.TryGetBody(id, out var body) || body.Health.IsDead) return false;
         amplifier = Math.Clamp(amplifier, 0, 3);
         var definition = EffectTable.Default.Of(type);
         if (definition.Instant is { } instant)
         {
-            if (instant.Heals) body.Health.Heal(instant.InstantAmount(amplifier));
-            else damage.TryApplyDamage(id, new DamageSource(instant.Cause), instant.InstantAmount(amplifier), online, clock.CurrentTick);
+            var amount = instant.InstantAmount(amplifier) * MathF.Max(0f, potency);
+            if (amount <= 0f) return false;
+            if (instant.Heals) body.Health.Heal(amount);
+            else damage.TryApplyDamage(id, new DamageSource(instant.Cause), amount, online, currentTick);
             return true;
         }
 
         var duration = Math.Max(1, durationTicks);
         var wasActive = body.Effects.Active.ContainsKey(type);
-        if (!body.Give(type, amplifier, clock.CurrentTick + (ulong)duration, clock.CurrentTick)) return false;
+        if (!body.Give(type, amplifier, currentTick + (ulong)duration, currentTick)) return false;
         Tell(id, wasActive ? EffectChange.Update : EffectChange.Add, type, amplifier, duration, online);
         return true;
     }

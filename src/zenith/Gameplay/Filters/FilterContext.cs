@@ -7,7 +7,9 @@ namespace Zenith.Gameplay.Filters;
 /// The subject a filter is asked about: a block cell of the world (where a mob would stand or stands), the time of day, and what the world
 /// itself says (weather, difficulty). Costly facts (light, biome, the sky above) are read when a test asks for them, once per context.
 /// </summary>
-sealed class FilterContext(World.World world, int x, int y, int z, int worldTime)
+sealed class FilterContext(
+    World.World world, int x, int y, int z, int worldTime,
+    IReadOnlySet<string>? selfFamilies = null, IReadOnlySet<string>? otherFamilies = null)
 {
     private int _weatherLight = -1;
     private int _plainLight = -1;
@@ -19,12 +21,19 @@ sealed class FilterContext(World.World world, int x, int y, int z, int worldTime
     public int Y { get; } = y;
     public int Z { get; } = z;
     public int WorldTime { get; } = worldTime;
+    public IReadOnlySet<string>? SelfFamilies { get; } = selfFamilies;
+    public IReadOnlySet<string>? OtherFamilies { get; } = otherFamilies;
+
+    internal string ActiveSubject { get; set; } = "self";
 
     public Difficulty Difficulty => World.Difficulty.Value;
 
     public BiomeInfo Biome => _biome ??= World.Environment.BiomeAt(X, Z);
 
     public float Temperature => World.Environment.Temperature(X, Y, Z);
+
+    public bool HasFamily(string family) =>
+        (ActiveSubject == "other" ? OtherFamilies : SelfFamilies)?.Contains(family) == true;
 
     /// <summary>Brightness of the cell, 0 to 15; with <paramref name="adjustForWeather"/> rain and thunder dim the sky part (the pack's <c>adjust_for_weather</c>).</summary>
     public int Light(bool adjustForWeather)

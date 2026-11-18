@@ -74,6 +74,21 @@ sealed partial class EntityProtocol
         });
     }
 
+    /// <summary>Creeper charged-by-lightning state (<see cref="EntityFlag.Powered"/>), preserving fuse ignition when set.</summary>
+    public void SendActorPowered(ulong actorRuntimeId, bool powered, bool ignited = false)
+    {
+        var flags = EntityMetadataWriter.BuildMobFlags();
+        if (powered) flags |= EntityFlag.Bit(EntityFlag.Powered);
+        if (ignited) flags |= EntityFlag.Bit(EntityFlag.Ignited);
+        _session.SendDataPacket(new SetActorDataPacket
+        {
+            ActorRuntimeId = actorRuntimeId,
+            FlagsOnly = true,
+            RawFlags = flags,
+            Tick = 0
+        });
+    }
+
     /// <summary>Attributes from Player vitals (ADR §40) plus level/experience (Phase XI.4).</summary>
     public void SendDefaultAttributes(
         ulong actorRuntimeId, float health, float hunger, int experienceLevel = 0, float experienceProgress = 0f,

@@ -22,6 +22,24 @@ enum SoundCue : byte
     EndermanTeleport,
     IronGolemAttack,
     ExperienceOrbPickup,
+    Thunder,
+    GlassBreak,
+}
+
+/// <summary>The wire actor kind a projectile spawns as.</summary>
+enum ProjectileKind : byte
+{
+    Snowball,
+    Arrow,
+    SplashPotion,
+    LingeringPotion,
+}
+
+/// <summary>Short-lived non-AI actors announced by <c>TransientActorSystem</c>.</summary>
+enum TransientActorKind : byte
+{
+    LightningBolt,
+    AreaEffectCloud,
 }
 
 /// <summary>The other half of a double chest, as the client needs to be told: where it is, and whether this cell leads the pair.</summary>

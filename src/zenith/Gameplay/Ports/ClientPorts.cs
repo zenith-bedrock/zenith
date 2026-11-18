@@ -61,7 +61,8 @@ readonly struct RawActorPose
 interface IEntityChannel
 {
     void SendAddMob(MobKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float yaw);
-    void SendAddProjectile(long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float velocityX, float velocityY, float velocityZ);
+    void SendAddProjectile(long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float velocityX, float velocityY, float velocityZ, ProjectileKind kind = ProjectileKind.Snowball);
+    void SendAddTransientActor(TransientActorKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z);
     void SendAddFallingBlock(long entityUniqueId, ulong entityRuntimeId, int blockRuntimeId, float x, float y, float z);
     /// <summary>An experience orb worth <paramref name="points"/>; the client draws its size from the value.</summary>
     void SendAddExperienceOrb(long entityId, int points, float x, float y, float z, float velocityX, float velocityY, float velocityZ);
@@ -81,6 +82,7 @@ interface IEntityChannel
     void SendFreezingEffect(ulong actorRuntimeId, float strength);
     void SendActorBurning(ulong actorRuntimeId, bool burning);
     void SendActorIgnited(ulong actorRuntimeId, bool ignited);
+    void SendActorPowered(ulong actorRuntimeId, bool powered, bool ignited = false);
 
     void SendHealth(ulong actorRuntimeId, float health, float maximum);
     void SendHurt(ulong actorRuntimeId);

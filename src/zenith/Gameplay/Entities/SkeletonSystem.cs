@@ -165,7 +165,7 @@ sealed class SkeletonSystem : IGameSystem
         var travelTicks = MathF.Max(distance / ShotSpeed, 1f);
         var verticalVelocity = (targetY - launchY) / travelTicks + 0.5f * ProjectileSystem.GravityPerTick * travelTicks;
 
-        if (_projectiles.TrySpawnFromActor(identity.ActorUniqueId, pos.X, launchY, pos.Z,
+        if (_projectiles.TrySpawn(ProjectileConfig.Arrow, identity.ActorUniqueId, pos.X, launchY, pos.Z,
                 dx / distance * ShotSpeed, verticalVelocity, dz / distance * ShotSpeed, online))
         {
             ref var trackedState = ref _skeletons.GetRef(id);

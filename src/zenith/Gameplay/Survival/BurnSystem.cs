@@ -7,6 +7,26 @@ namespace Zenith.Gameplay.Survival;
 [GameSystem("burning")]
 sealed class BurnSystem(PlayerManager players, World.World world) : IGameSystem
 {
+    /// <summary>Sets a player alight for at least <paramref name="ticks"/> (for example from a lightning strike), keeping single-writer ownership here.</summary>
+    public static void Ignite(Player.Player player, int ticks, IReadOnlyList<Player.Player> online)
+    {
+        if (!player.IsInGame || player.IsDead || ticks <= 0) return;
+        if (player.GameMode == GameMode.Creative || EffectRules.ImmuneToFire(player)) return;
+        var before = player.BurnTicks;
+        if (ticks <= before) return;
+        player.BurnTicks = ticks;
+        if (before > 0) return;
+        RelayBurning(player, online);
+    }
+
+    /// <summary>Extinguishes a burning player (for example from a splashed water bottle).</summary>
+    public static void Extinguish(Player.Player player, IReadOnlyList<Player.Player> online)
+    {
+        if (player.BurnTicks <= 0) return;
+        player.BurnTicks = 0;
+        RelayBurning(player, online);
+    }
+
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {
         foreach (var player in online)
@@ -23,10 +43,15 @@ sealed class BurnSystem(PlayerManager players, World.World world) : IGameSystem
             }
 
             if ((before > 0) == (player.BurnTicks > 0)) continue;
-            foreach (var peer in online)
-                if (peer.IsInGame)
-                    peer.Client.Entity.SendActorFlags(
-                        (ulong)player.RuntimeId, player.IsSneaking, player.IsSprinting, player.FoodUse.HasValue, player.IsSwimming, player.BurnTicks > 0);
+            RelayBurning(player, online);
         }
+    }
+
+    private static void RelayBurning(Player.Player player, IReadOnlyList<Player.Player> online)
+    {
+        foreach (var peer in online)
+            if (peer.IsInGame)
+                peer.Client.Entity.SendActorFlags(
+                    (ulong)player.RuntimeId, player.IsSneaking, player.IsSprinting, player.FoodUse.HasValue, player.IsSwimming, player.BurnTicks > 0);
     }
 }

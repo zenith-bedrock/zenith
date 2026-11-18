@@ -274,6 +274,8 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
                 SoundCue.Explosion => "explode",
                 SoundCue.EndermanTeleport => "mob.endermen.portal",
                 SoundCue.IronGolemAttack => "mob.irongolem.attack",
+                SoundCue.Thunder => "ambient.weather.thunder",
+                SoundCue.GlassBreak => "glass",
                 _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "No wire sound for this cue."),
             },
             x, y, z);

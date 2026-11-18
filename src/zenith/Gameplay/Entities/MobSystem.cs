@@ -45,10 +45,16 @@ abstract class MobSystem<TState> : IGameSystem, IDamageableSpecies where TState 
         _world = world;
         _players = players;
         _stores = stores;
-        _mob = new MobCore(definition, world, players, stores, itemPalette, trackPoses, withVelocity, random);
+        _mob = new MobCore(definition, world, players, stores, itemPalette, trackPoses, withVelocity, random)
+        {
+            OnSensorEvent = OnDamageEvent
+        };
         _replication = _mob.Replication;
         States = new ComponentStore<TState>(stores.Entities);
     }
+
+    /// <summary>Called when a <c>damage_sensor</c> trigger fires a named BDS event on this entity.</summary>
+    protected virtual void OnDamageEvent(EntityId id, string eventName, IReadOnlyList<Player.Player> online) { }
 
     /// <summary>How far from every player an actor may be before it is despawned (a lifecycle removal: no loot, no experience).</summary>
     protected virtual float DespawnRadius => DefaultDespawnRadius;

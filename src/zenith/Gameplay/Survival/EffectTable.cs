@@ -24,6 +24,9 @@ sealed record EffectDefinition(
     IReadOnlyList<(string Attribute, AttributeOperation Operation, float Amount)> Modifiers,
     float Absorption, EffectAction? Periodic, EffectAction? Instant);
 
+/// <summary>A configured status effect application (used by food, potions, tipped arrows, and area effect clouds).</summary>
+readonly record struct EffectSpec(EffectType Type, int Amplifier, int DurationTicks, float Chance = 1f);
+
 /// <summary>
 /// The status effects as data, from the embedded <c>data/effects.json</c>. Validated at load: every <see cref="EffectType"/> has exactly one row
 /// (and no row names an unknown id), names and ids are unique, and a modifier names an attribute and an operation that exist.

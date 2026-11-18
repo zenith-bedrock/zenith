@@ -65,27 +65,47 @@ sealed class EffectSystem : IGameSystem
             return;
         }
 
-        var amplifier = Math.Clamp(intent.Amplifier, 0, 3);
-        if (EffectTable.Default.Of(intent.Type).Instant is { } instant)
+        Give(player, _players, intent.Type, intent.Amplifier, intent.DurationTicks, clock.CurrentTick, _players.Online);
+    }
+
+    /// <summary>
+    /// Applies or refreshes an effect on <paramref name="player"/> (instant kinds act immediately, scaled by <paramref name="potency"/>).
+    /// Keeps <see cref="EffectSystem"/> as the sole writer of <c>Player.Effects.Active</c>.
+    /// </summary>
+    public static bool Give(
+        Player.Player player,
+        PlayerManager players,
+        EffectType type,
+        int amplifier,
+        int durationTicks,
+        ulong currentTick,
+        IReadOnlyList<Player.Player> online,
+        float potency = 1f)
+    {
+        if (!player.IsInGame || player.IsDead) return false;
+        amplifier = Math.Clamp(amplifier, 0, 3);
+        if (EffectTable.Default.Of(type).Instant is { } instant)
         {
-            ApplyInstant(player, instant, amplifier, clock);
-            return;
+            ApplyInstantWithPotency(player, players, instant, amplifier, currentTick, online, potency);
+            return true;
         }
 
-        var durationTicks = Math.Max(1, intent.DurationTicks);
-        var expiresAtTick = clock.CurrentTick + (ulong)durationTicks;
-        var wasActive = player.Effects.Active.ContainsKey(intent.Type);
-        if (!player.Effects.ApplyOrRefreshEffect(intent.Type, amplifier, expiresAtTick, clock.CurrentTick))
-            return; // a stronger or longer instance is already active - vanilla ignores the weaker one.
+        var duration = Math.Max(1, durationTicks);
+        var expiresAtTick = currentTick + (ulong)duration;
+        var wasActive = player.Effects.Active.ContainsKey(type);
+        if (!player.Effects.ApplyOrRefreshEffect(type, amplifier, expiresAtTick, currentTick))
+            return false; // a stronger or longer instance is already active - vanilla ignores the weaker one.
 
-        entity.SendMobEffect(
-            rid,
+        player.Client.Entity.SendMobEffect(
+            (ulong)player.RuntimeId,
             wasActive ? EffectChange.Update : EffectChange.Add,
-            (int)intent.Type,
+            (int)type,
             amplifier,
             showParticles: true,
-            durationTicks);
-        ShowBody(player);
+            duration);
+        player.Client.Entity.SendPlayerAttributes(player);
+        PlayerVisibility.RelayHealth(player, online);
+        return true;
     }
 
     /// <summary>The maximum health and the absorption an effect changed are attributes: the client's hearts follow them.</summary>
@@ -144,18 +164,26 @@ sealed class EffectSystem : IGameSystem
         PlayerDamage.ApplyCore(player, _players, new DamageSource(action.Cause), amount, clock.CurrentTick).Conclude(online);
     }
 
-    /// <summary>Instant Health mends 4 a level (doubling each level); Instant Damage hurts 6 a level. Nothing stays active.</summary>
-    private void ApplyInstant(Player.Player player, EffectAction action, int amplifier, GameClock clock)
+    /// <summary>Instant Health mends 4 a level (doubling each level); Instant Damage hurts 6 a level, scaled by splash potency.</summary>
+    private static void ApplyInstantWithPotency(
+        Player.Player player,
+        PlayerManager players,
+        EffectAction action,
+        int amplifier,
+        ulong currentTick,
+        IReadOnlyList<Player.Player> online,
+        float potency)
     {
-        var amount = action.InstantAmount(amplifier);
+        var amount = action.InstantAmount(amplifier) * MathF.Max(0f, potency);
+        if (amount <= 0f) return;
         if (action.Heals)
         {
             player.Heal(amount);
             player.Client.Entity.SendPlayerAttributes(player);
-            PlayerVisibility.RelayHealth(player, _players.Online);
+            PlayerVisibility.RelayHealth(player, online);
             return;
         }
 
-        PlayerDamage.ApplyCore(player, _players, new DamageSource(action.Cause), amount, clock.CurrentTick).Conclude(_players.Online);
+        PlayerDamage.ApplyCore(player, players, new DamageSource(action.Cause), amount, currentTick).Conclude(online);
     }
 }

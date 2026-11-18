@@ -5,11 +5,15 @@ namespace Zenith.Gameplay.Filters;
 
 enum FilterValueKind { Bool, Number, Text }
 
-/// <summary>What a filter test is: its name, the kind of value it compares, the domains it accepts and how to read the fact from a context.</summary>
+/// <summary>What a filter test is: its name, the kind of value it compares, the subjects and domains it accepts and how to read the fact from a context.</summary>
 sealed class FilterTestDefinition
 {
+    internal static readonly IReadOnlySet<string> SelfOnly = new HashSet<string>(StringComparer.Ordinal) { "self" };
+    internal static readonly IReadOnlySet<string> ActorSubjects = new HashSet<string>(StringComparer.Ordinal) { "self", "other" };
+
     public required string Name { get; init; }
     public required FilterValueKind Kind { get; init; }
+    public IReadOnlySet<string> Subjects { get; init; } = SelfOnly;
     public IReadOnlySet<string> Domains { get; init; } = new HashSet<string>();
     public Func<FilterContext, string?, bool>? Bool { get; init; }
     public Func<FilterContext, string?, double>? Number { get; init; }
@@ -50,6 +54,9 @@ sealed class FilterRegistry
     public FilterRegistry AddText(string name, Func<FilterContext, string?, string, bool> matches, Func<string, bool>? valid = null, params string[] domains) =>
         Add(new FilterTestDefinition { Name = name, Kind = FilterValueKind.Text, Text = matches, ValidText = valid, Domains = domains.ToHashSet() });
 
+    public FilterRegistry AddActorText(string name, Func<FilterContext, string?, string, bool> matches, Func<string, bool>? valid = null, params string[] domains) =>
+        Add(new FilterTestDefinition { Name = name, Kind = FilterValueKind.Text, Subjects = FilterTestDefinition.ActorSubjects, Text = matches, ValidText = valid, Domains = domains.ToHashSet() });
+
     /// <summary>The tests of the shipped rules, named as the BDS packs name them.</summary>
     public static FilterRegistry CreateDefault()
     {
@@ -77,7 +84,8 @@ sealed class FilterRegistry
                 Blocks.FluidOf(c.World.GetBlock(c.X, c.Y, c.Z)) == FluidType.Water ||
                 c.World.Environment.IsRainingAt(c.X, c.Y, c.Z))
             .AddBool("is_snow_covered", (c, _) =>
-                c.BlockNameAt(0) == "minecraft:snow_layer" || c.BlockNameAt(1) == "minecraft:snow_layer");
+                c.BlockNameAt(0) == "minecraft:snow_layer" || c.BlockNameAt(1) == "minecraft:snow_layer")
+            .AddActorText("is_family", (c, _, v) => c.HasFamily(v));
     }
 
     /// <summary>The sun burns the undead while it takes at most this many levels off the sky.</summary>
