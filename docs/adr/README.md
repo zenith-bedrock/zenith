@@ -188,5 +188,13 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 171 | [Liquids flow on scheduled ticks, buckets, drowning](0171-water-flow-on-scheduled-ticks.md) |
 | 172 | [Fire spreads on scheduled ticks; lava lights it](0172-fire-and-lava-ignition.md) |
 | 173 | [One life cycle for every ECS mob species](0173-mob-system-base.md) |
+| 174 | [One body model with BDS attributes and a data-driven effect table](0174-body-attributes-and-effect-table.md) |
+| 175 | [Rules are BDS filters, validated at load](0175-bds-filter-grammar.md) |
+| 176 | [Systems name themselves; world settings are bindings](0176-self-named-systems-and-world-state-bindings.md) |
+| 177 | [One environment facade; every environment change asks the policies](0177-environment-facade-and-change-policies.md) |
+| 178 | [Block entities share one resident and persisted store](0178-generic-block-entity-store.md) |
+| 179 | [Projectiles are configurations; short-lived actors have one owner](0179-projectile-configs-and-transient-actors.md) |
+| 180 | [Item uses are capabilities that return plans](0180-item-capabilities.md) |
+| 181 | [An opt-in horizontal movement allowance](0181-opt-in-movement-allowance.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).
