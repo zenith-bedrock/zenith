@@ -49,6 +49,10 @@ enum KnownBlock
     CraftingTable,
     Chest,
     PowderSnow,
+    Farmland,
+    Wheat,
+    Ice,
+    SnowLayer,
 }
 
 static class KnownBlocks

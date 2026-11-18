@@ -8,7 +8,8 @@ enum ToolKind : byte
     None = 0,
     Pickaxe = 1,
     Axe = 2,
-    Shovel = 3
+    Shovel = 3,
+    Hoe = 4
 }
 
 enum ToolTier : byte
@@ -60,15 +61,21 @@ static class Tools
         "minecraft:wooden_pickaxe",
         "minecraft:wooden_axe",
         "minecraft:wooden_shovel",
+        "minecraft:wooden_hoe",
         "minecraft:stone_pickaxe",
         "minecraft:stone_axe",
         "minecraft:stone_shovel",
+        "minecraft:stone_hoe",
         "minecraft:iron_pickaxe",
         "minecraft:iron_axe",
         "minecraft:iron_shovel",
+        "minecraft:iron_hoe",
         "minecraft:diamond_pickaxe",
         "minecraft:diamond_axe",
-        "minecraft:diamond_shovel"
+        "minecraft:diamond_shovel",
+        "minecraft:diamond_hoe",
+        "minecraft:golden_hoe",
+        "minecraft:netherite_hoe"
     ];
 
     public static void EnsureLoaded() => _ = Current;
@@ -100,15 +107,21 @@ static class Tools
         Register(palette, "minecraft:wooden_pickaxe", ToolKind.Pickaxe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:wooden_axe", ToolKind.Axe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:wooden_shovel", ToolKind.Shovel, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
+        Register(palette, "minecraft:wooden_hoe", ToolKind.Hoe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:stone_pickaxe", ToolKind.Pickaxe, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:stone_axe", ToolKind.Axe, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:stone_shovel", ToolKind.Shovel, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
+        Register(palette, "minecraft:stone_hoe", ToolKind.Hoe, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:iron_pickaxe", ToolKind.Pickaxe, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:iron_axe", ToolKind.Axe, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:iron_shovel", ToolKind.Shovel, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
+        Register(palette, "minecraft:iron_hoe", ToolKind.Hoe, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:diamond_pickaxe", ToolKind.Pickaxe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:diamond_axe", ToolKind.Axe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
         Register(palette, "minecraft:diamond_shovel", ToolKind.Shovel, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
+        Register(palette, "minecraft:diamond_hoe", ToolKind.Hoe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
+        Register(palette, "minecraft:golden_hoe", ToolKind.Hoe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
+        Register(palette, "minecraft:netherite_hoe", ToolKind.Hoe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
         return new Table(byNetworkId.ToFrozenDictionary(), nameByNetworkId.ToFrozenDictionary(), networkIdByName.ToFrozenDictionary(StringComparer.Ordinal));
     }
 
@@ -145,6 +158,9 @@ static class Tools
     }
 
     public static bool IsTool(int stackTypeId) => TryAsTool(stackTypeId, out _);
+
+    public static bool IsHoe(StackId stack) =>
+        stack.IsItem && TryAsTool(stack.Value, out var tool) && tool.Kind == ToolKind.Hoe;
 
     public static int Require(string name)
     {

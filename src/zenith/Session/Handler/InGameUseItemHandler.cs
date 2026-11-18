@@ -177,14 +177,32 @@ partial class InGameSessionHandler
             return;
         }
 
+        // Hoe on dirt or grass (any face except the underside) tills it into farmland when air sits above.
+        if (Tools.IsHoe(stack.Id) && (clicked == Blocks.Dirt || clicked == Blocks.GrassBlock) && blockFace != 0)
+        {
+            var till = BlockEditIntent.Till(blockX, blockY, blockZ, hotbarSlot, stack.Id);
+            if (!till.IsInWorldBounds()) return;
+            if (!player.Intents.SubmitBlockEdit(till))
+                session.Context.Logger.Debug($"Dropped hoe till from {player.Username}: block-edit queue full.");
+            else
+                PlayerVisibility.RelaySwingArm(player, session.Context.PlayerManager.SnapshotOnline(), swingSource: "build");
+            return;
+        }
+
         int runtimeId;
         if (stack.Id.IsBlock)
             runtimeId = stack.Id.Value;
         else if (stack.Id.IsItem &&
-                 session.Context.ItemPalette.TryGetName(stack.Id.Value, out var heldItemName) &&
-                 Blocks.TryGetDefaultRuntimeId(heldItemName, out var blockOfItem) &&
-                 Blocks.Catalog.KindOf(blockOfItem) == BlockKind.Door)
-            runtimeId = blockOfItem; // doors are items in the catalogue; their block form is placed
+                 session.Context.ItemPalette.TryGetName(stack.Id.Value, out var heldItemName))
+        {
+            if (heldItemName == Gameplay.Inventory.ItemNames.WheatSeeds)
+                runtimeId = Blocks.Wheat;
+            else if (Blocks.TryGetDefaultRuntimeId(heldItemName, out var blockOfItem) &&
+                     Blocks.Catalog.KindOf(blockOfItem) == BlockKind.Door)
+                runtimeId = blockOfItem; // doors are items in the catalogue; their block form is placed
+            else
+                return;
+        }
         else
             return;
         if (runtimeId == World.World.AirRuntimeId) return;

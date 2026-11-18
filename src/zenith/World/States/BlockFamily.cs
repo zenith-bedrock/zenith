@@ -2,7 +2,7 @@ namespace Zenith.World;
 
 /// <summary>Facts about a block type that never depend on its state, decided once when the catalog is built.</summary>
 [Flags]
-enum BlockTraits : byte
+enum BlockTraits : ushort
 {
     None = 0,
 
@@ -28,7 +28,10 @@ enum BlockTraits : byte
     Water = 64,
 
     /// <summary>Lava: a fluid that flows, burns and sets with water (ADR §171).</summary>
-    Lava = 128
+    Lava = 128,
+
+    /// <summary>Cultivated crop (wheat…): stands only on farmland and prevents dry farmland from reverting to dirt.</summary>
+    Crop = 256
 }
 
 /// <summary>One property of a block type: its legal values and the mixed-radix stride of the state ordinal.</summary>

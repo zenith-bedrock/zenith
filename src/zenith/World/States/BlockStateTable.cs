@@ -29,6 +29,9 @@ sealed class BlockStateTable
     /// <summary>The bit's value; false when the block has no such property.</summary>
     public bool Bit(int runtimeId, BitKey key) => TryGet(runtimeId, key, out var value) && value;
 
+    /// <summary>The integer's value; 0 when the block has no such property.</summary>
+    public int Int(int runtimeId, IntKey key) => TryGet(runtimeId, key, out var value) ? value : 0;
+
     public bool TryGet(int runtimeId, IntKey key, out int value)
     {
         value = 0;

@@ -33,6 +33,8 @@ static class Blocks
         public int this[KnownBlock block] => Ids[(int)block];
 
         public BlockFamily FireFamily { get; set; } = null!;
+        public BlockFamily FarmlandFamily { get; set; } = null!;
+        public BlockFamily SnowLayerFamily { get; set; } = null!;
         public int ChestNorth { get; set; }
         public int ChestSouth { get; set; }
         public int ChestEast { get; set; }
@@ -95,6 +97,10 @@ static class Blocks
     public static int CobblestoneWall => Current[KnownBlock.CobblestoneWall];
     public static int CraftingTable => Current[KnownBlock.CraftingTable];
     public static int PowderSnow => Current[KnownBlock.PowderSnow];
+    public static int Farmland => Current[KnownBlock.Farmland];
+    public static int Wheat => Current[KnownBlock.Wheat];
+    public static int Ice => Current[KnownBlock.Ice];
+    public static int SnowLayer => Current[KnownBlock.SnowLayer];
 
     public static bool IsCraftingTable(int runtimeId)
     {
@@ -102,6 +108,15 @@ static class Blocks
     }
 
     public static bool IsPowderSnow(int runtimeId) => runtimeId == Current[KnownBlock.PowderSnow];
+
+    public static bool IsFarmland(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId) == Current.FarmlandFamily;
+
+    public static bool IsCrop(int runtimeId) =>
+        Current.Catalog.States.FamilyOf(runtimeId) is { } family && (family.Traits & BlockTraits.Crop) != 0;
+
+    public static bool IsIce(int runtimeId) => runtimeId == Current[KnownBlock.Ice];
+
+    public static bool IsSnowLayer(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId) == Current.SnowLayerFamily;
 
     /// <summary>Overworld min Y (Bedrock). Flat + noise share this floor.</summary>
     public const int FlatMinY = -64;
@@ -125,6 +140,8 @@ static class Blocks
         b.Catalog = new BlockCatalog(palette, DefaultProperties.Value, DefaultDefinitions.Value);
         b.Ids = KnownBlocks.Resolve(palette);
         b.FireFamily = b.Catalog.States.FamilyOf(b[KnownBlock.Fire])!;
+        b.FarmlandFamily = b.Catalog.States.FamilyOf(b[KnownBlock.Farmland])!;
+        b.SnowLayerFamily = b.Catalog.States.FamilyOf(b[KnownBlock.SnowLayer])!;
         b.ChestSouth = palette.Require("minecraft:chest", CardinalDirectionKey, CardinalSouth);
         b.ChestWest = palette.Require("minecraft:chest", CardinalDirectionKey, CardinalWest);
         b.ChestNorth = palette.Require("minecraft:chest", CardinalDirectionKey, CardinalNorth);

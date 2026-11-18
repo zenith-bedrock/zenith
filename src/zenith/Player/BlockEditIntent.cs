@@ -34,6 +34,12 @@ readonly struct BlockEditIntent
     /// <summary>Right-click on a door/trapdoor/fence gate: flips its open state, consumes nothing.</summary>
     public bool IsToggle { get; init; }
 
+    /// <summary>Right-click with a hoe on dirt/grass: turns it into farmland and wears the tool by 1.</summary>
+    public bool IsTill { get; init; }
+
+    /// <summary>Landing on farmland after a fall: turns it back into dirt.</summary>
+    public bool IsTrample { get; init; }
+
     public static BlockEditIntent Toggle(int x, int y, int z) => new()
     {
         HasValue = true,
@@ -44,6 +50,31 @@ readonly struct BlockEditIntent
         HotbarSlot = -1,
         IsToggle = true
     };
+
+    public static BlockEditIntent Till(int x, int y, int z, int hotbarSlot, StackId expectedHoeStackId) => new()
+    {
+        HasValue = true,
+        X = x,
+        Y = y,
+        Z = z,
+        BlockRuntimeId = Blocks.Farmland,
+        HotbarSlot = hotbarSlot,
+        ExpectedPlacementStackId = expectedHoeStackId,
+        HasExpectedPlacementStackId = !expectedHoeStackId.IsEmpty,
+        IsTill = true
+    };
+
+    public static BlockEditIntent Trample(int x, int y, int z) => new()
+    {
+        HasValue = true,
+        X = x,
+        Y = y,
+        Z = z,
+        BlockRuntimeId = Blocks.Dirt,
+        HotbarSlot = -1,
+        IsTrample = true
+    };
+
     public int DigRequiredTicks { get; init; }
 
     public static BlockEditIntent Set(

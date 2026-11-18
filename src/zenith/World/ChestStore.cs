@@ -13,12 +13,14 @@ sealed class ChestStore
     public const int SingleSize = ContainerEntity.SlotCount;
     public const int DoubleSize = SingleSize * 2;
 
-    private readonly World _world;
+    private readonly BlockEntityStore<ContainerEntity> _store;
 
-    public ChestStore(World world) => _world = world;
+    public ChestStore(World world) => _store = new BlockEntityStore<ContainerEntity>(world, static () => new ContainerEntity());
+
+    internal BlockEntityStore<ContainerEntity> Entities => _store;
 
     private bool TryGet(int x, int y, int z, out ContainerEntity container) =>
-        _world.TryGetBlockEntity(x, y, z, out container);
+        _store.TryGet(x, y, z, out container);
 
     public int OpenerCount(int x, int y, int z) => TryGet(x, y, z, out var container) ? container.Openers.Count : 0;
 
@@ -45,11 +47,7 @@ sealed class ChestStore
     }
 
     /// <summary>Makes sure the chest cell has its 27 slots; existing contents are untouched.</summary>
-    public void Ensure(int x, int y, int z)
-    {
-        if (!TryGet(x, y, z, out _))
-            _world.SetBlockEntity(x, y, z, new ContainerEntity());
-    }
+    public void Ensure(int x, int y, int z) => _ = _store.Ensure(x, y, z);
 
     public bool TryGetSlots(int x, int y, int z, out InventorySlot[] slots)
     {
@@ -75,7 +73,7 @@ sealed class ChestStore
         if (!TryGet(x, y, z, out var container)) return false;
         if (!ItemStackLimits.CanReplace(container.Slots[slot], value)) return false;
         container.Slots[slot] = value.IsEmpty ? InventorySlot.Empty : value;
-        _world.MarkBlockEntityDirty(x, z);
+        _store.MarkDirty(x, z);
         return true;
     }
 
@@ -124,16 +122,16 @@ sealed class ChestStore
                 partner[i - SingleSize] = snapshot[i];
         }
 
-        _world.MarkBlockEntityDirty(view.PrimaryX, view.PrimaryZ);
+        _store.MarkDirty(view.PrimaryX, view.PrimaryZ);
         if (view.TryGetPartner(out var partnerX, out _, out var partnerZ))
-            _world.MarkBlockEntityDirty(partnerX, partnerZ);
+            _store.MarkDirty(partnerX, partnerZ);
     }
 
     /// <summary>Removes the chest and returns what was inside as (StackId, count) pairs.</summary>
     public List<(StackId Id, int Count)> RemoveAndDump(int x, int y, int z)
     {
         var list = new List<(StackId, int)>();
-        if (!_world.RemoveBlockEntity(x, y, z, out var removed) || removed is not ContainerEntity container)
+        if (!_store.TryRemove(x, y, z, out var container))
             return list;
 
         foreach (var slot in container.Slots)

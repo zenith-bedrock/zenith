@@ -46,7 +46,16 @@ enum BlockKind : byte
     Wall,
 
     /// <summary>Leaves: placed by a player they are persistent (never decay); grown by world-gen they are not.</summary>
-    Leaves
+    Leaves,
+
+    /// <summary>Tilled soil with moisture 0..7; reverts to dirt when covered by a solid block.</summary>
+    Farmland,
+
+    /// <summary>Cultivated crop (wheat): growth 0..7, passable, stands only on farmland.</summary>
+    Crop,
+
+    /// <summary>Snow cover (height 0..7); needs solid non-ice ground underneath and is passable at 1 layer.</summary>
+    SnowLayer
 }
 
 /// <summary>
@@ -127,11 +136,12 @@ sealed class BlockCatalog
     public bool IsPlaceable(int runtimeId) =>
         KindOf(runtimeId) is not (BlockKind.Unsupported or BlockKind.DoubleSlab);
 
-    /// <summary>Blocks that must not obstruct movement or placement checks (flowers, grass, torches, open doors/gates/trapdoors).</summary>
+    /// <summary>Blocks that must not obstruct movement or placement checks (flowers, grass, crops, torches, thin snow, open doors/gates/trapdoors).</summary>
     public bool IsPassable(int runtimeId)
     {
         var kind = KindOf(runtimeId);
-        if (kind is BlockKind.Plant or BlockKind.Torch) return true;
+        if (kind is BlockKind.Plant or BlockKind.Crop or BlockKind.Torch) return true;
+        if (kind == BlockKind.SnowLayer) return States.Int(runtimeId, StateKeys.SnowHeight) == 0;
         return kind is BlockKind.Door or BlockKind.Trapdoor or BlockKind.FenceGate && States.Bit(runtimeId, StateKeys.Open);
     }
 

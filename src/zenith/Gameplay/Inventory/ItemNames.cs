@@ -11,6 +11,8 @@ static class ItemNames
 
     public const string Air = "minecraft:air";
     public const string Wheat = "minecraft:wheat";
+    public const string WheatSeeds = "minecraft:wheat_seeds";
+    public const string Snowball = "minecraft:snowball";
     public const string Emerald = "minecraft:emerald";
     public const string Trident = "minecraft:trident";
 

@@ -291,6 +291,15 @@ sealed class MovementSystem : IGameSystem
             var fallDistance = player.FallPeakY - player.PositionY;
             player.FallPeakY = player.PositionY;
 
+            if (fallDistance > 1f)
+            {
+                var bx = (int)MathF.Floor(player.PositionX);
+                var by = (int)MathF.Floor(player.PositionY - 0.2f);
+                var bz = (int)MathF.Floor(player.PositionZ);
+                if (Blocks.IsFarmland(player.Level.GetBlock(bx, by, bz)))
+                    _ = player.Intents.SubmitBlockEdit(BlockEditIntent.Trample(bx, by, bz));
+            }
+
             if (fallDistance <= SafeFallDistance || player.GameMode == GameMode.Creative ||
                 !player.Level.Rules.FallDamage)
                 return;

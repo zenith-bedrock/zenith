@@ -50,8 +50,12 @@ sealed class RandomTickSystem : IGameSystem
 
     private void VisitColumn(WorldColumn column)
     {
+        if (!_world.ChunkResidency.HasViewers(column.Coord.X, column.Coord.Z)) return;
+
+        ClimateSurfacePass.SampleColumn(column, _context, Math.Max(1, (_speed + 2) / 3));
+
         var mask = column.RandomTickMask;
-        if (mask == 0 || !_world.ChunkResidency.HasViewers(column.Coord.X, column.Coord.Z)) return;
+        if (mask == 0) return;
 
         var originX = ChunkMath.ChunkOrigin(column.Coord.X);
         var originZ = ChunkMath.ChunkOrigin(column.Coord.Z);

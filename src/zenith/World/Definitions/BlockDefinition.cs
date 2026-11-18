@@ -28,7 +28,8 @@ sealed record BlockDefinition(
     bool RequiresTool = false,
     BlockTraits Traits = BlockTraits.None,
     DropSpec? Drop = null,
-    string? MergesInto = null);
+    string? MergesInto = null,
+    DropSpec? MatureDrop = null);
 
 /// <summary>Reads <c>block_definitions.json</c>: name → <see cref="BlockDefinition"/>.</summary>
 static class BlockDefinitionLoader
@@ -67,6 +68,7 @@ static class BlockDefinitionLoader
                 traits |= ParseEnum<BlockTraits>(name, "traits", trait.GetString());
 
         DropSpec? drop = row.TryGetProperty("drop", out var d) ? ParseDrop(name, d) : null;
+        DropSpec? matureDrop = row.TryGetProperty("matureDrop", out var md) ? ParseDrop(name, md) : null;
 
         return new BlockDefinition(
             kind,
@@ -75,7 +77,8 @@ static class BlockDefinitionLoader
             row.TryGetProperty("requiresTool", out var requires) && requires.GetBoolean(),
             traits,
             drop,
-            row.TryGetProperty("mergesInto", out var merges) ? merges.GetString() : null);
+            row.TryGetProperty("mergesInto", out var merges) ? merges.GetString() : null,
+            matureDrop);
     }
 
     private static DropSpec ParseDrop(string name, JsonElement d)

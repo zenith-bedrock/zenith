@@ -41,6 +41,8 @@ public sealed class WorldWriterInventoryTests
         [("Zenith.Gameplay.WorldInteraction.BlockEditSystem", "TryPlace")] = new(Kind.PlayerEditPoliced, "place"),
         [("Zenith.Gameplay.WorldInteraction.BlockEditSystem", "TryBreak")] = new(Kind.PlayerEditPoliced, "break"),
         [("Zenith.Gameplay.WorldInteraction.BlockEditSystem", "CommitExtraWrites")] = new(Kind.PlayerEditPoliced, "coupled cells of a place, break or door use, planned and judged first"),
+        [("Zenith.Gameplay.WorldInteraction.BlockEditSystem", "ApplyTill")] = new(Kind.PlayerEditPoliced, "hoe tilling dirt/grass into farmland, judged as interact"),
+        [("Zenith.Gameplay.WorldInteraction.BlockEditSystem", "ApplyTrample")] = new(Kind.PlayerEditPoliced, "fall trampling farmland into dirt, judged as interact"),
         [("Zenith.Gameplay.WorldInteraction.Fluids.BucketSystem", "TryScoop")] = new(Kind.PlayerEditPoliced, "bucket scoop, judged as a break"),
         [("Zenith.Gameplay.WorldInteraction.Fluids.BucketSystem", "TryPour")] = new(Kind.PlayerEditPoliced, "bucket pour, judged as a place"),
         [("Zenith.Gameplay.WorldInteraction.Fluids.BucketSystem", "TryIgnite")] = new(Kind.PlayerEditPoliced, "flint and steel, judged as a place"),
@@ -75,6 +77,11 @@ public sealed class WorldWriterInventoryTests
         ["Zenith.Gameplay.WorldInteraction.RandomTicks.LeavesDecayBehavior"] = "Decay",
         ["Zenith.Gameplay.WorldInteraction.RandomTicks.GrassSpreadBehavior"] = "Spread",
         ["Zenith.Gameplay.WorldInteraction.RandomTicks.LavaIgnitionBehavior"] = "Fire",
+        ["Zenith.Gameplay.WorldInteraction.RandomTicks.FarmlandBehavior"] = "Spread (hydration) and Decay (drying and reverting to dirt)",
+        ["Zenith.Gameplay.WorldInteraction.RandomTicks.CropGrowthBehavior"] = "Growth",
+        ["Zenith.Gameplay.WorldInteraction.RandomTicks.IceMeltBehavior"] = "Decay",
+        ["Zenith.Gameplay.WorldInteraction.RandomTicks.SnowMeltBehavior"] = "Decay",
+        ["Zenith.Gameplay.WorldInteraction.RandomTicks.ClimateSurfacePass"] = "Spread (cold water freezing and snow layer accumulation)",
     };
 
     private static bool IsCellMutator(MethodBase method) =>

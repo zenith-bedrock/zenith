@@ -11,11 +11,11 @@ static class BlockLoot
     private static readonly Lock LoadGate = new();
 
     /// <summary>Immutable table published by one reference write (see <c>Tools</c>): a reload never exposes a half-filled map.</summary>
-    private static volatile FrozenDictionary<string, ResolvedDrop>? _drops;
+    private static volatile FrozenDictionary<string, FamilyDrops>? _drops;
 
     public static void EnsureLoaded() => _ = Drops;
 
-    private static FrozenDictionary<string, ResolvedDrop> Drops
+    private static FrozenDictionary<string, FamilyDrops> Drops
     {
         get
         {
@@ -33,13 +33,15 @@ static class BlockLoot
             _drops = table;
     }
 
-    private static FrozenDictionary<string, ResolvedDrop> Build(ItemPalette items)
+    private static FrozenDictionary<string, FamilyDrops> Build(ItemPalette items)
     {
-        var drops = new Dictionary<string, ResolvedDrop>(StringComparer.Ordinal);
+        var drops = new Dictionary<string, FamilyDrops>(StringComparer.Ordinal);
         foreach (var family in Blocks.Catalog.States.Families)
         {
             if (family.Definition?.Drop is not { } spec) continue;
-            drops[family.Name] = ResolveAll(family.Name, spec, items);
+            var regular = ResolveAll(family.Name, spec, items);
+            var mature = family.Definition.MatureDrop is { } mspec ? (ResolvedDrop?)ResolveAll(family.Name, mspec, items) : null;
+            drops[family.Name] = new FamilyDrops(regular, mature);
         }
         return drops.ToFrozenDictionary(StringComparer.Ordinal);
     }
@@ -67,14 +69,20 @@ static class BlockLoot
             : throw new InvalidOperationException($"{block} drops unknown block '{target}'.");
     }
 
+    private static ResolvedDrop Select(BlockFamily family, int blockRuntimeId, FamilyDrops drops) =>
+        drops.Mature is { } mature && family.Has(StateKeys.CropGrowth) &&
+        Blocks.Catalog.States.Int(blockRuntimeId, StateKeys.CropGrowth) >= StateKeys.CropGrowth.WireCount - 1
+            ? mature
+            : drops.Regular;
+
     /// <summary>
     /// What breaking <paramref name="blockRuntimeId"/> yields: its data-defined drop, otherwise the block itself in its
     /// default state. <see cref="BlockDrop.Count"/> 0 means "drops nothing".
     /// </summary>
     public static BlockDrop DropOf(int blockRuntimeId)
     {
-        if (Blocks.Catalog.States.FamilyOf(blockRuntimeId) is { } family && Drops.TryGetValue(family.Name, out var drop))
-            return drop.Main;
+        if (Blocks.Catalog.States.FamilyOf(blockRuntimeId) is { } family && Drops.TryGetValue(family.Name, out var drops))
+            return Select(family, blockRuntimeId, drops).Main;
         return new BlockDrop(StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(blockRuntimeId)), 1);
     }
 
@@ -84,12 +92,13 @@ static class BlockLoot
     /// </summary>
     public static void Roll(int blockRuntimeId, Random random, List<BlockDrop> into)
     {
-        if (Blocks.Catalog.States.FamilyOf(blockRuntimeId) is not { } family || !Drops.TryGetValue(family.Name, out var drop))
+        if (Blocks.Catalog.States.FamilyOf(blockRuntimeId) is not { } family || !Drops.TryGetValue(family.Name, out var drops))
         {
             into.Add(new BlockDrop(StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(blockRuntimeId)), 1));
             return;
         }
 
+        var drop = Select(family, blockRuntimeId, drops);
         var replaced = false;
         foreach (var entry in drop.Instead)
             if (entry.Rolls(random))
@@ -119,6 +128,8 @@ readonly record struct ChancedDrop(BlockDrop Drop, int MaxCount, float Chance)
     public BlockDrop Draw(Random random) =>
         new(Drop.Id, MaxCount > Drop.Count ? random.Next(Drop.Count, MaxCount + 1) : Drop.Count);
 }
+
+readonly record struct FamilyDrops(ResolvedDrop Regular, ResolvedDrop? Mature);
 
 /// <summary>One block family's whole drop rule: the main drop and its highest count, what can replace it, what can come with it.</summary>
 readonly record struct ResolvedDrop(BlockDrop Main, int MainMax, ChancedDrop[] Instead, ChancedDrop[] Bonus);

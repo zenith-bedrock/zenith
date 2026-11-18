@@ -26,6 +26,9 @@ static class BlockShapes
         table[(int)BlockKind.FenceGate] = new FenceGateShape();
         table[(int)BlockKind.Wall] = new WallShape();
         table[(int)BlockKind.Leaves] = new LeavesShape();
+        table[(int)BlockKind.Farmland] = new FarmlandShape();
+        table[(int)BlockKind.Crop] = new CropShape();
+        table[(int)BlockKind.SnowLayer] = new SnowLayerShape();
         return table;
     }
 

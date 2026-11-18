@@ -93,3 +93,36 @@ sealed class LeavesShape : BlockShape
     public override bool TryResolve(ref int runtimeId, in PlaceContext context) =>
         States.TrySet(ref runtimeId, StateKeys.Persistent, true);
 }
+
+/// <summary>Tilled soil: turns back into dirt as soon as a solid block rests on top of it.</summary>
+sealed class FarmlandShape : BlockShape
+{
+    public override IReadOnlyList<StateKey> RequiredKeys => [StateKeys.MoisturizedAmount];
+
+    public override int UpdateShape(World world, int x, int y, int z, int runtimeId) =>
+        Blocks.BlocksMovement(world.GetBlock(x, y + 1, z)) ? Blocks.Dirt : runtimeId;
+}
+
+/// <summary>Cultivated crop: begins at growth 0 and requires farmland underneath.</summary>
+sealed class CropShape : BlockShape
+{
+    public override IReadOnlyList<StateKey> RequiredKeys => [StateKeys.CropGrowth];
+
+    public override bool TryResolve(ref int runtimeId, in PlaceContext context) =>
+        States.TrySet(ref runtimeId, StateKeys.CropGrowth, 0);
+
+    public override bool CanExist(World world, int x, int y, int z, int runtimeId) =>
+        Blocks.IsFarmland(world.GetBlock(x, y - 1, z));
+}
+
+/// <summary>Snow layer: needs solid non-ice ground underneath (ice does not hold snow layers in vanilla).</summary>
+sealed class SnowLayerShape : BlockShape
+{
+    public override IReadOnlyList<StateKey> RequiredKeys => [StateKeys.SnowHeight, StateKeys.SnowCovered];
+
+    public override bool CanExist(World world, int x, int y, int z, int runtimeId)
+    {
+        var below = world.GetBlock(x, y - 1, z);
+        return IsSolid(below) && !Blocks.IsIce(below);
+    }
+}

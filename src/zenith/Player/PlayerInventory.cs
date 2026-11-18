@@ -171,12 +171,12 @@ sealed class PlayerInventory
         return s.IsEmpty ? StackId.FromBlock(Blocks.Air) : s.Id;
     }
 
-    /// <summary>Consome 1 do slot de hotbar no tick (place). Só stacks Block placeable.</summary>
+    /// <summary>Consumes 1 from a hotbar slot on placement tick (block stacks and item-backed placeables such as seeds or doors).</summary>
     public bool TryConsumeOne(int slot)
     {
         if (!IsValidHotbarSlot(slot)) return false;
         var s = _slots[slot];
-        if (s.IsEmpty || !s.Id.IsBlock) return false;
+        if (s.IsEmpty || s.Id.IsAirBlock) return false;
         if (s.Count == 1)
             _slots[slot] = InventorySlot.Empty;
         else

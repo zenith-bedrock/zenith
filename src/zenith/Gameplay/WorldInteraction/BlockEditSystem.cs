@@ -69,6 +69,20 @@ sealed class BlockEditSystem : IGameSystem
                     continue;
                 }
 
+                if (edit.IsTill)
+                {
+                    if (ApplyTill(player, edit, online))
+                        updates.Add((edit.X, edit.Y, edit.Z, _appliedId));
+                    continue;
+                }
+
+                if (edit.IsTrample)
+                {
+                    if (ApplyTrample(player, edit))
+                        updates.Add((edit.X, edit.Y, edit.Z, _appliedId));
+                    continue;
+                }
+
                 if (ApplyEdit(player, edit, clock, online))
                 {
                     updates.Add((edit.X, edit.Y, edit.Z, _appliedId));
@@ -159,6 +173,9 @@ sealed class BlockEditSystem : IGameSystem
 
         var existing = _world.GetBlock(edit.X, edit.Y, edit.Z);
         if (!BlockShapes.CanPlace(_world, edit.X, edit.Y, edit.Z, edit.BlockRuntimeId, existing))
+            return RejectPlace(player, edit);
+        if (!Blocks.IsChest(edit.BlockRuntimeId) &&
+            !BlockShapes.CanExist(_world, edit.X, edit.Y, edit.Z, edit.BlockRuntimeId))
             return RejectPlace(player, edit);
 
         // Body / peer obstruction before consume — avoid self-trap and hotbar steal (§15).
@@ -496,6 +513,87 @@ sealed class BlockEditSystem : IGameSystem
         return true;
     }
 
+    /// <summary>Hoe right-click on dirt or grass: requires open space above, checks BlockEditPolicies as Interact, wears hoe by 1 in Survival.</summary>
+    private bool ApplyTill(global::Zenith.Player.Player player, in BlockEditIntent edit, IReadOnlyList<global::Zenith.Player.Player> online)
+    {
+        if (!edit.IsInWorldBounds() || !IsWithinReach(player, edit.X, edit.Y, edit.Z))
+        {
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        var before = _world.GetBlock(edit.X, edit.Y, edit.Z);
+        if ((before != Blocks.Dirt && before != Blocks.GrassBlock) ||
+            (edit.Y < World.WorldColumn.MaxY && !Blocks.IsAir(_world.GetBlock(edit.X, edit.Y + 1, edit.Z))))
+        {
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        var slot = edit.HotbarSlot;
+        if (!PlayerInventory.IsValidHotbarSlot(slot))
+        {
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        var held = player.Inventory.Get(slot);
+        if (held.IsEmpty || !Tools.IsHoe(held.Id) || (edit.HasExpectedPlacementStackId && held.Id != edit.ExpectedPlacementStackId))
+        {
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        var after = Blocks.Farmland;
+        _cells.Clear();
+        _cells.Add(new BlockCellChange(edit.X, edit.Y, edit.Z, before, after));
+        var decision = _policies.Evaluate(new BlockEditProposal(player.Principal, BlockEditKind.Interact, _tick, CollectionsMarshal.AsSpan(_cells)));
+        if (!decision.IsAllowed)
+        {
+            player.Level.Logger?.Debug($"Till denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        if (!_world.TrySetBlock(edit.X, edit.Y, edit.Z, after))
+        {
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        _appliedId = after;
+        if (player.GameMode != GameMode.Creative)
+            WearToolSlot(player, slot);
+
+        BlockSoundFanout.Place(online, player.Client, edit.X, edit.Y, edit.Z, after);
+        PublishApplied(player, BlockEditKind.Interact);
+        return true;
+    }
+
+    /// <summary>Landing on farmland after a fall reverts it to dirt (policed as Interact); BlockUpdateSystem then breaks any crop above.</summary>
+    private bool ApplyTrample(global::Zenith.Player.Player player, in BlockEditIntent edit)
+    {
+        if (!edit.IsInWorldBounds()) return false;
+        var before = _world.GetBlock(edit.X, edit.Y, edit.Z);
+        if (!Blocks.IsFarmland(before)) return false;
+
+        var after = Blocks.Dirt;
+        _cells.Clear();
+        _cells.Add(new BlockCellChange(edit.X, edit.Y, edit.Z, before, after));
+        var decision = _policies.Evaluate(new BlockEditProposal(player.Principal, BlockEditKind.Interact, _tick, CollectionsMarshal.AsSpan(_cells)));
+        if (!decision.IsAllowed)
+        {
+            player.Level.Logger?.Debug($"Trample denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        if (!_world.TrySetBlock(edit.X, edit.Y, edit.Z, after)) return false;
+        _appliedId = after;
+        PublishApplied(player, BlockEditKind.Interact);
+        return true;
+    }
+
     /// <summary>Self UpdateBlock with server truth — kills client ghost after reject (§27).</summary>
     private void ResyncCellToBreaker(global::Zenith.Player.Player player, int x, int y, int z)
     {
@@ -526,9 +624,11 @@ sealed class BlockEditSystem : IGameSystem
     /// maximum. Approximation, not yet checked against BDS: vanilla charges swords 2 and spares blocks that break
     /// instantly; here every dig-profiled block costs 1 and non-tools never reach this (they are not durable).
     /// </summary>
-    private void WearHeldTool(global::Zenith.Player.Player player)
+    private void WearHeldTool(global::Zenith.Player.Player player) =>
+        WearToolSlot(player, player.SelectedHotbarSlot);
+
+    private void WearToolSlot(global::Zenith.Player.Player player, int slot)
     {
-        var slot = player.SelectedHotbarSlot;
         if (!PlayerInventory.IsValidHotbarSlot(slot)) return;
 
         var outcome = ItemWear.Apply(_durability, player.Inventory.Get(slot), 1, out var after);

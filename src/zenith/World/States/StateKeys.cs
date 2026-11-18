@@ -43,6 +43,13 @@ static class StateKeys
     /// <summary>Fire's age, 0..15: it burns out as it ages.</summary>
     public static readonly IntKey FireAge = new("age", 16);
     public static readonly BitKey Persistent = new("persistent_bit");
+    /// <summary>Farmland moisture, 0 (dry) to 7 (saturated).</summary>
+    public static readonly IntKey MoisturizedAmount = new("moisturized_amount", 8);
+    /// <summary>Crop growth stage, 0 (freshly planted) to 7 (mature).</summary>
+    public static readonly IntKey CropGrowth = new("growth", 8);
+    /// <summary>Snow layer thickness, 0 (1 layer) to 7 (full 8 layers).</summary>
+    public static readonly IntKey SnowHeight = new("height", 8);
+    public static readonly BitKey SnowCovered = new("covered_bit");
 
     // Recognised for classification only.
     public static readonly PresenceKey StairCorner = new("minecraft:corner");
