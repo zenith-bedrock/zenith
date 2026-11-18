@@ -51,6 +51,43 @@ public sealed class FireTests
     }
 
     [Fact]
+    public async Task With_doFireTick_off_fire_neither_burns_out_nor_spreads()
+    {
+        var fx = await Ground();
+        Assert.True(fx.World.Rules.TrySet(Zenith.Rulebook.GameRules.DoFireTickName, "false", out _));
+        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies);
+        fx.World.SetBlock(5, Level, 6, Blocks.OakPlanks);
+        fx.World.SetBlock(5, Level, 5, FireBlocks.WithAge(0));
+
+        Run(fx, system, 2000);
+
+        Assert.True(Blocks.IsFire(fx.World.GetBlock(5, Level, 5)));
+        Assert.Equal(Blocks.OakPlanks, fx.World.GetBlock(5, Level, 6));
+    }
+
+    [Fact]
+    public async Task With_doFireTick_off_lava_lights_nothing()
+    {
+        var fx = await Ground();
+        Assert.True(fx.World.Rules.TrySet(Zenith.Rulebook.GameRules.DoFireTickName, "false", out _));
+        var tick = new RandomTickContext(fx.World, new Random(7), [], fx.Context.EnvironmentPolicies);
+        fx.World.SetBlock(5, Level, 5, Blocks.Lava);
+        fx.World.SetBlock(6, Level, 5, Blocks.OakPlanks);
+        var behavior = new LavaIgnitionBehavior();
+
+        for (var i = 0; i < 200; i++)
+        {
+            tick.Aim(5, Level, 5, Blocks.Lava);
+            behavior.OnRandomTick(tick);
+        }
+
+        for (var x = 4; x <= 7; x++)
+            for (var y = Level; y <= Level + 2; y++)
+                for (var z = 4; z <= 6; z++)
+                    Assert.False(Blocks.IsFire(fx.World.GetBlock(x, y, z)));
+    }
+
+    [Fact]
     public async Task Fire_next_to_planks_spreads_and_eats_them()
     {
         var fx = await Ground();

@@ -137,7 +137,7 @@ class ZenithServer
             var gate = new AuthorityGate(permissions, players);
             var blockPolicies = PermissionsComposition.CreateBlockPolicies(permissions, serverLogger);
             var containerPolicies = PermissionsComposition.CreateContainerPolicies(permissions, serverLogger);
-            var environmentPolicies = PermissionsComposition.CreateEnvironmentPolicies(serverLogger);
+            var environmentPolicies = PermissionsComposition.CreateEnvironmentPolicies(world.Rules, serverLogger);
             // Modules add their vetoes now: the world composition below freezes the policy sets.
             var protect = Zenith.Modules.Protect.ProtectModule.Compose(
                 permissions, blockPolicies, containerPolicies, environmentPolicies,

@@ -42,14 +42,6 @@ static class MovementAllowance
     private const float FloatMargin = 0.03f;
     private const ulong MaxCoalescedTicks = 4UL;
 
-    private enum SurfaceKind
-    {
-        Normal = 0,
-        SoulSand = 1,
-        Ice = 2,
-        BlueIce = 3,
-    }
-
     public static float MaxHorizontalStep(
         global::Zenith.Player.Player player,
         in MovementInputState input,
@@ -79,15 +71,15 @@ static class MovementAllowance
 
         var originSurface = ProbeSurface(world, fromX, fromY, fromZ);
         var destSurface = ProbeSurface(world, input.X, input.Y, input.Z);
-        if (originSurface == SurfaceKind.BlueIce || destSurface == SurfaceKind.BlueIce)
+        if (originSurface == BlockSurface.BlueIce || destSurface == BlockSurface.BlueIce)
         {
             perTick = perTick * BlueIceMultiplier + BlueIceSlideBonus;
         }
-        else if (originSurface == SurfaceKind.Ice || destSurface == SurfaceKind.Ice)
+        else if (originSurface == BlockSurface.Ice || destSurface == BlockSurface.Ice)
         {
             perTick = perTick * IceMultiplier + IceSlideBonus;
         }
-        else if (groundedBothEnds && originSurface == SurfaceKind.SoulSand && destSurface == SurfaceKind.SoulSand)
+        else if (groundedBothEnds && originSurface == BlockSurface.SoulSand && destSurface == BlockSurface.SoulSand)
         {
             perTick *= SoulSandMultiplier;
         }
@@ -114,7 +106,7 @@ static class MovementAllowance
         return perTick * elapsedTicks * tolerance + FloatMargin;
     }
 
-    private static SurfaceKind ProbeSurface(World.World world, float x, float y, float z)
+    private static BlockSurface ProbeSurface(World.World world, float x, float y, float z)
     {
         var bx = (int)MathF.Floor(x);
         var bz = (int)MathF.Floor(z);
@@ -123,28 +115,16 @@ static class MovementAllowance
         best = MergeSurface(best, ClassifySurfaceBlock(world, bx, (int)MathF.Floor(y - 0.2f), bz));
 
         var deeper = ClassifySurfaceBlock(world, bx, (int)MathF.Floor(y - 0.6f), bz);
-        if (deeper >= SurfaceKind.Ice)
+        if (deeper >= BlockSurface.Ice)
             best = MergeSurface(best, deeper);
 
         return best;
     }
 
-    private static SurfaceKind MergeSurface(SurfaceKind a, SurfaceKind b) =>
-        (SurfaceKind)Math.Max((int)a, (int)b);
+    private static BlockSurface MergeSurface(BlockSurface a, BlockSurface b) => a >= b ? a : b;
 
-    private static SurfaceKind ClassifySurfaceBlock(World.World world, int x, int y, int z)
-    {
-        if (!world.TryGetBlock(x, y, z, out var id) || !Blocks.TryGetName(id, out var name))
-            return SurfaceKind.Normal;
-
-        return name switch
-        {
-            "minecraft:blue_ice" => SurfaceKind.BlueIce,
-            "minecraft:ice" or "minecraft:packed_ice" or "minecraft:frosted_ice" => SurfaceKind.Ice,
-            "minecraft:soul_sand" => SurfaceKind.SoulSand,
-            _ => SurfaceKind.Normal,
-        };
-    }
+    private static BlockSurface ClassifySurfaceBlock(World.World world, int x, int y, int z) =>
+        world.TryGetBlock(x, y, z, out var id) ? Blocks.SurfaceOf(id) : BlockSurface.Normal;
 
     private static FluidType ProbeFluid(World.World world, float x, float y, float z)
     {

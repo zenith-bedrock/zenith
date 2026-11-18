@@ -121,7 +121,8 @@ sealed class BrewingStandSystem : IGameSystem
         stand.BrewTime--;
         if (stand.BrewTime > 0)
         {
-            // Keep open viewers' progress arrow advancing smoothly without marking unmarked columns dirty every tick unless needed.
+            // Marking is a flag, not a write: the residency sweep (every 1200 ticks) and eviction encode the column at most once,
+            // and the flag is what lets an evicted column keep its brew progress instead of restarting from the last transition.
             _world.MarkBlockEntityDirty(x, z);
             BroadcastViewers(stand, online, sendContent: false, sendData: true);
             return;

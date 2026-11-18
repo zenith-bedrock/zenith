@@ -104,10 +104,11 @@ sealed partial class EntityProtocol
         float pitch,
         float yaw,
         float headYaw,
-        ulong tick = 0)
+        ulong tick = 0,
+        bool onGround = true)
     {
         _session.SendDataPacket(MovePlayerPacket.CreateTeleport(
-            entityRuntimeId, x, EntityHitboxes.AbsoluteWireY(y), z, pitch, yaw, headYaw, tick));
+            entityRuntimeId, x, EntityHitboxes.AbsoluteWireY(y), z, pitch, yaw, headYaw, tick, onGround));
     }
 
     /// <summary>One transport submission for several raw non-player actor movements.</summary>

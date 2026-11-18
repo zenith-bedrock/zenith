@@ -164,7 +164,8 @@ sealed class MovementSystem : IGameSystem
                             pitch: player.Pitch,
                             yaw: player.Yaw,
                             headYaw: player.HeadYaw,
-                            tick: input.InputTick);
+                            tick: input.InputTick,
+                            onGround: existing.AnchorOnGround);
 
                         if (IsPoseDirty(player))
                             _dirtyPose.Add(player);

@@ -11,6 +11,6 @@
     { "name": "Fish",     "maxHealth": 6,   "lootTable": "fish",       "killExperience": 1,  "killExperienceMax": 3, "families": ["cod", "fish"] },
     { "name": "Minecart", "maxHealth": 6,   "lootTable": "minecart",   "killExperience": 0,  "deathAnimationTicks": 0, "families": ["minecart", "inanimate"] },
     { "name": "Bat",      "maxHealth": 6,   "lootTable": "bat",        "killExperience": 0,  "families": ["bat", "mob"] },
-    { "name": "Villager", "maxHealth": 20,  "lootTable": "villager",   "killExperience": 0,  "families": ["villager", "mob"], "knockback": { "strength": 0.3, "decayPerTick": 0.5, "resistance": 0 }, "damageSensor": [{ "dealsDamage": "no", "onDamage": { "event": "become_witch", "filters": [{ "subject": "other", "test": "is_family", "value": "lightning" }, { "test": "is_difficulty", "operator": "!=", "value": "peaceful" }] } }] }
+    { "name": "Villager", "maxHealth": 20,  "lootTable": "villager",   "killExperience": 0,  "families": ["villager", "mob"], "knockback": { "strength": 0.3, "decayPerTick": 0.5, "resistance": 0 } }
   ]
 }

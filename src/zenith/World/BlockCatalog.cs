@@ -68,6 +68,16 @@ sealed class BlockCatalog
 {
     private readonly FrozenDictionary<string, BlockProperty> _properties;
 
+    /// <summary>Blocks whose top face changes walking speed; every other family is <see cref="BlockSurface.Normal"/>.</summary>
+    private static readonly FrozenDictionary<string, BlockSurface> Surfaces = new Dictionary<string, BlockSurface>(StringComparer.Ordinal)
+    {
+        ["minecraft:blue_ice"] = BlockSurface.BlueIce,
+        ["minecraft:ice"] = BlockSurface.Ice,
+        ["minecraft:packed_ice"] = BlockSurface.Ice,
+        ["minecraft:frosted_ice"] = BlockSurface.Ice,
+        ["minecraft:soul_sand"] = BlockSurface.SoulSand,
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
     public BlockCatalog(
         BlockPalette palette,
         FrozenDictionary<string, BlockProperty> properties,
@@ -80,6 +90,7 @@ sealed class BlockCatalog
         var problems = new List<string>();
         foreach (var family in States.Families)
         {
+            family.Surface = Surfaces.GetValueOrDefault(family.Name, BlockSurface.Normal);
             if (properties.TryGetValue(family.Name, out var property))
             {
                 family.BlastResistance = property.BlastResistance;

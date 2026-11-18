@@ -43,6 +43,21 @@ public class MobDefinitionTests
     }
 
     [Fact]
+    public void A_damage_sensor_event_no_system_handles_fails_at_boot()
+    {
+        var fx = new IntentTestFixture();
+        var json = """{"mobs":[{"name":"Zombie","maxHealth":20,"lootTable":"zombie","killExperience":5,"damageSensor":[{"dealsDamage":"no","onDamage":{"event":"become_witch"}}]}]}""";
+        var definition = MobDefinitions.Parse(Json(json))["Zombie"];
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new MobCore(definition, fx.World, fx.Players, new Zenith.Ecs.EntityRuntime(), fx.Context.ItemPalette));
+        Assert.Contains("become_witch", error.Message);
+
+        _ = new MobCore(definition, fx.World, fx.Players, new Zenith.Ecs.EntityRuntime(), fx.Context.ItemPalette,
+            handledEvents: new HashSet<string> { "become_witch" });
+    }
+
+    [Fact]
     public void An_unknown_species_name_is_an_error_not_a_default()
     {
         Assert.Throws<KeyNotFoundException>(() => MobDefinitions.Get("Dragon"));

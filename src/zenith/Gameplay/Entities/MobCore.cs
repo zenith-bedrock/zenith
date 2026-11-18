@@ -23,8 +23,15 @@ sealed class MobCore
 
     public MobCore(
         MobDefinition definition, World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette,
-        bool trackPoses = true, bool withVelocity = true, Random? random = null)
+        bool trackPoses = true, bool withVelocity = true, Random? random = null, IReadOnlySet<string>? handledEvents = null)
     {
+        foreach (var trigger in definition.Sensors)
+        {
+            if (trigger.Event is { } eventName && (handledEvents is null || !handledEvents.Contains(eventName)))
+                throw new InvalidDataException(
+                    $"{MobDefinitions.ResourceName}: '{definition.Name}' declares damageSensor event '{eventName}', which its system does not handle.");
+        }
+
         Definition = definition;
         ItemPalette = itemPalette;
         _world = world;

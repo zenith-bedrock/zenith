@@ -19,6 +19,7 @@ sealed class GameRules
     public const string DoMobSpawningName = "doMobSpawning";
     public const string RandomTickSpeedName = "randomTickSpeed";
     public const string DoWeatherCycleName = "doWeatherCycle";
+    public const string DoFireTickName = "doFireTick";
 
     private sealed record State(long Version, GameRule[] Rules);
 
@@ -36,7 +37,7 @@ sealed class GameRules
         _state = new State(0, rules);
 
         // Fail at composition, not at the first tick: every rule a typed accessor reads must exist with its type.
-        _ = (KeepInventory, FallDamage, NaturalRegeneration, DoTileDrops, DoMobSpawning, RandomTickSpeed, DoWeatherCycle);
+        _ = (KeepInventory, FallDamage, NaturalRegeneration, DoTileDrops, DoMobSpawning, RandomTickSpeed, DoWeatherCycle, DoFireTick);
     }
 
     /// <summary>Every rule in wire order (the order BDS sends them).</summary>
@@ -55,6 +56,9 @@ sealed class GameRules
     public bool DoMobSpawning => Get(DoMobSpawningName).AsBool;
 
     public bool DoWeatherCycle => Get(DoWeatherCycleName).AsBool;
+
+    /// <summary>Whether fire spreads, burns out and starts on its own; enforced by <c>FireTickRulePolicy</c> as an environment veto.</summary>
+    public bool DoFireTick => Get(DoFireTickName).AsBool;
 
     /// <summary>Random ticks per section per game tick (Bedrock default 1).</summary>
     public int RandomTickSpeed => Get(RandomTickSpeedName).AsInt;

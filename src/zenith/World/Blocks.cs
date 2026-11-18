@@ -251,6 +251,9 @@ static class Blocks
     public static int LightFilterOf(int runtimeId) => LightModel.FilterOf(runtimeId);
 
     /// <summary>How readily the block burns away (block_properties.json), 0 when it does not.</summary>
+    /// <summary>The walking surface of a block state (<see cref="BlockFamily.Surface"/>); <see cref="BlockSurface.Normal"/> for an unknown id.</summary>
+    public static BlockSurface SurfaceOf(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId)?.Surface ?? BlockSurface.Normal;
+
     public static int FlammabilityOf(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId)?.Flammability ?? 0;
 
     /// <summary>How strongly the block invites fire to spread next to it (block_properties.json), 0 when it does not.</summary>

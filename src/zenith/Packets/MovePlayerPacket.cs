@@ -45,7 +45,8 @@ sealed class MovePlayerPacket : DataPacket
         float pitch,
         float yaw,
         float headYaw,
-        ulong tick = 0) =>
+        ulong tick = 0,
+        bool onGround = true) =>
         new()
         {
             EntityRuntimeId = entityRuntimeId,
@@ -56,7 +57,7 @@ sealed class MovePlayerPacket : DataPacket
             Yaw = yaw,
             HeadYaw = headYaw,
             Mode = ModeTeleport,
-            OnGround = true,
+            OnGround = onGround,
             TeleportCause = TeleportCauseCommand,
             TeleportSourceEntityType = TeleportSourceEntityTypeNone,
             Tick = tick

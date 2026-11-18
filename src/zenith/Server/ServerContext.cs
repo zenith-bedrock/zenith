@@ -83,7 +83,7 @@ class ServerContext
         Gate = new AuthorityGate(Permissions, playerManager);
         BlockPolicies = blockPolicies ?? PermissionsComposition.CreateBlockPolicies(Permissions, logger);
         ContainerPolicies = containerPolicies ?? PermissionsComposition.CreateContainerPolicies(Permissions, logger);
-        EnvironmentPolicies = environmentPolicies ?? PermissionsComposition.CreateEnvironmentPolicies(logger);
+        EnvironmentPolicies = environmentPolicies ?? PermissionsComposition.CreateEnvironmentPolicies(world.Rules, logger);
         // Internal modules compose here, before the policy sets and the command catalog freeze.
         Protect = protect ?? Zenith.Modules.Protect.ProtectModule.Compose(Permissions, BlockPolicies, ContainerPolicies, EnvironmentPolicies);
         Commands = new CommandRuntime(

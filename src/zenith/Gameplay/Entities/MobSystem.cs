@@ -40,12 +40,12 @@ abstract class MobSystem<TState> : IGameSystem, IDamageableSpecies where TState 
 
     protected MobSystem(
         MobDefinition definition, World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette,
-        bool trackPoses = true, bool withVelocity = true, Random? random = null)
+        bool trackPoses = true, bool withVelocity = true, Random? random = null, IReadOnlySet<string>? handledEvents = null)
     {
         _world = world;
         _players = players;
         _stores = stores;
-        _mob = new MobCore(definition, world, players, stores, itemPalette, trackPoses, withVelocity, random)
+        _mob = new MobCore(definition, world, players, stores, itemPalette, trackPoses, withVelocity, random, handledEvents)
         {
             OnSensorEvent = OnDamageEvent
         };

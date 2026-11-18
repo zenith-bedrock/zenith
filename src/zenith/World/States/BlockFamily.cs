@@ -34,6 +34,18 @@ enum BlockTraits : ushort
     Crop = 256
 }
 
+/// <summary>
+/// How a block's top face changes walking speed, ordered from least to most permissive so the strongest of several probed cells
+/// wins with a plain max. Decided once per family when the catalog is built.
+/// </summary>
+enum BlockSurface : byte
+{
+    Normal = 0,
+    SoulSand = 1,
+    Ice = 2,
+    BlueIce = 3
+}
+
 /// <summary>One property of a block type: its legal values and the mixed-radix stride of the state ordinal.</summary>
 sealed class StateProperty
 {
@@ -108,6 +120,9 @@ sealed class BlockFamily
     public BlockKind Kind { get; internal set; }
 
     public BlockTraits Traits { get; internal set; }
+
+    /// <summary>The walking surface this block offers (ice slides, soul sand slows); <see cref="BlockSurface.Normal"/> for most.</summary>
+    public BlockSurface Surface { get; internal set; }
 
     /// <summary>Chance weight that the block burns away next to fire (block_properties.json); 0 for a block that does not burn.</summary>
     public int Flammability { get; internal set; }

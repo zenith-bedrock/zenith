@@ -35,6 +35,17 @@ public sealed class MovementAllowanceTests
     }
 
     [Fact]
+    public void Walking_surfaces_are_decided_once_per_block_family()
+    {
+        Assert.Equal(BlockSurface.Ice, Blocks.SurfaceOf(Blocks.Ice));
+        Assert.True(Blocks.TryGetDefaultRuntimeId("minecraft:blue_ice", out var blueIce));
+        Assert.Equal(BlockSurface.BlueIce, Blocks.SurfaceOf(blueIce));
+        Assert.True(Blocks.TryGetDefaultRuntimeId("minecraft:soul_sand", out var soulSand));
+        Assert.Equal(BlockSurface.SoulSand, Blocks.SurfaceOf(soulSand));
+        Assert.Equal(BlockSurface.Normal, Blocks.SurfaceOf(Blocks.Stone));
+    }
+
+    [Fact]
     public async Task Movement_allowance_is_disabled_by_default()
     {
         var fx = await Stage();

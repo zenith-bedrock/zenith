@@ -46,9 +46,10 @@ checks in the golden tests; it does not compare every field.
 ### What the game rules do (honestly)
 
 All 39 rules are replicated, so the client sees BDS's defaults and reads the ones it handles itself (`showCoordinates`, ...).
-Server side, **only five are enforced**: `keepInventory` (death keeps the items), `fallDamage`, `naturalRegeneration`,
-`doTileDrops` (a broken block gives no item; a broken chest still drops its contents) and `doMobSpawning` (stops natural spawning). `/gamerule <rule> [value]` shows or sets any
-of the 39; the other 34 change the replicated value and nothing else: `doDayLightCycle` (world time is `tick % 24000` with no
+Server side, **only eight are enforced**: `keepInventory` (death keeps the items), `fallDamage`, `naturalRegeneration`,
+`doTileDrops` (a broken block gives no item; a broken chest still drops its contents), `doMobSpawning` (stops natural spawning),
+`randomTickSpeed`, `doWeatherCycle` and `doFireTick` (an environment veto: fire neither spreads, burns out nor starts from lava or
+lightning). `/gamerule <rule> [value]` shows or sets any of the 39; the other 31 change the replicated value and nothing else: `doDayLightCycle` (world time is `tick % 24000` with no
 pause), `mobGriefing`, `pvp`, `drowningDamage`, `fireDamage`, `doImmediateRespawn`, ... have no server behaviour
 behind them. Rules persist across restarts (stored in the wire encoding under key `gr:`); a stored rule this build does not know,
 or whose type changed, is dropped with a warning that names it.
