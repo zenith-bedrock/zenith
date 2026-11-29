@@ -269,16 +269,32 @@ sealed class World
     /// </summary>
     public bool TryTakeColumnWithSavedFalls(out WorldColumn column) => _columnsWithSavedFalls.TryDequeue(out column!);
 
-    /// <summary>The column holding block (x, z); loaded on the calling thread if nobody streamed it yet.</summary>
-    private WorldColumn ColumnAt(int x, int z)
+    /// <summary>
+    /// The column holding block (x, z). Off the game loop a missing column is loaded on the calling thread (see
+    /// <see cref="SyncLoadCount"/>). On the game loop it is not: null means the column is not resident, the edge of what is known
+    /// (ADR §183), so a tick never waits on storage or terrain generation.
+    /// </summary>
+    private WorldColumn? ColumnAt(int x, int z)
     {
         var coord = new ChunkCoord(ToChunk(x), ToChunk(z));
         if (_columns.TryGetValue(coord, out var column)) return column;
+        if (WorldThread.IsGameLoop) return null;
 
         Interlocked.Increment(ref _syncLoads);
         var stored = _storage.GetColumnAsync(coord).AsTask().GetAwaiter().GetResult();
         return Publish(BuildColumn(coord, stored));
     }
+
+    /// <summary>A column that must be resident because the caller already acted on a cell of it this tick; anything else is a bug.</summary>
+    private WorldColumn ResidentColumnAt(int x, int z) =>
+        ColumnAt(x, z) ?? throw new InvalidOperationException(
+            $"Column of block ({x}, {z}) is not resident on the game loop; only cells of resident columns can be changed (ADR §183).");
+
+    /// <summary>
+    /// What a game-loop read of a non-resident column sees: an unbreakable solid block. Collision stops at it, support holds, a placement
+    /// or interaction against it is refused, and nothing flows or falls into it (ADR §183).
+    /// </summary>
+    public static int UnknownEdgeRuntimeId => Blocks.Bedrock;
 
     public async ValueTask<IReadOnlyList<WorldColumn>> GetRadiusAsync(int centerX, int centerZ, int radius, CancellationToken ct = default)
     {
@@ -348,9 +364,12 @@ sealed class World
 
     // ---- blocks ----
 
-    /// <summary>The block at a cell; air outside the world's height. Loads the column when it is not resident (see <see cref="SyncLoadCount"/>).</summary>
+    /// <summary>
+    /// The block at a cell; air outside the world's height. Off the game loop a column that is not resident is loaded; on the game loop
+    /// it reads as <see cref="UnknownEdgeRuntimeId"/> (ADR §183).
+    /// </summary>
     public int GetBlock(int x, int y, int z) =>
-        WorldColumn.InRange(y) ? ColumnAt(x, z).Get(x, y, z) : Blocks.Air;
+        !WorldColumn.InRange(y) ? Blocks.Air : ColumnAt(x, z) is { } column ? column.Get(x, y, z) : UnknownEdgeRuntimeId;
 
     /// <summary>The block at a cell only if its column is resident — what ticking systems use so they never wake a sleeping chunk.</summary>
     public bool TryGetBlock(int x, int y, int z, out int runtimeId)
@@ -365,15 +384,15 @@ sealed class World
     /// <summary>Whether the column holding block (x, z) is resident.</summary>
     public bool IsLoaded(int x, int z) => _columns.ContainsKey(new ChunkCoord(ToChunk(x), ToChunk(z)));
 
-    /// <summary>Writes a block and queues its neighbours for re-evaluation. False only outside the world's height.</summary>
+    /// <summary>Writes a block and queues its neighbours for re-evaluation. False outside the world's height, or on the game loop for a column that is not resident.</summary>
     public bool TrySetBlock(int x, int y, int z, int blockRuntimeId) =>
         TrySetBlock(x, y, z, blockRuntimeId, SetBlockFlags.Default);
 
     /// <summary>As above; <paramref name="flags"/> says what the write sets in motion (see <see cref="SetBlockFlags"/>).</summary>
     public bool TrySetBlock(int x, int y, int z, int blockRuntimeId, SetBlockFlags flags)
     {
-        if (!WorldColumn.InRange(y)) return false;
-        ColumnAt(x, z).Set(x, y, z, blockRuntimeId);
+        if (!WorldColumn.InRange(y) || ColumnAt(x, z) is not { } column) return false;
+        column.Set(x, y, z, blockRuntimeId);
         if ((flags & SetBlockFlags.NotifyNeighbors) != 0)
         {
             _ = BlockUpdates.Enqueue(x, y, z);
@@ -401,14 +420,15 @@ sealed class World
     public void SetBlock(int x, int y, int z, int blockRuntimeId)
     {
         if (!TrySetBlock(x, y, z, blockRuntimeId))
-            throw new InvalidOperationException($"Block {x},{y},{z} is outside the world's height ({WorldColumn.MinY}..{WorldColumn.MaxY}).");
+            throw new InvalidOperationException(
+                $"Block {x},{y},{z} is outside the world's height ({WorldColumn.MinY}..{WorldColumn.MaxY}) or its column is not resident on the game loop.");
     }
 
     // ---- block entities ----
 
-    /// <summary>The block entity of a cell, or null. Loads the column when it is not resident.</summary>
+    /// <summary>The block entity of a cell, or null. Off the game loop a missing column is loaded; on the loop it has no entity.</summary>
     public BlockEntity? GetBlockEntity(int x, int y, int z) =>
-        WorldColumn.InRange(y) && ColumnAt(x, z).TryGetEntity(x, y, z, out var entity) ? entity : null;
+        WorldColumn.InRange(y) && ColumnAt(x, z) is { } column && column.TryGetEntity(x, y, z, out var entity) ? entity : null;
 
     public bool TryGetBlockEntity<T>(int x, int y, int z, out T entity) where T : BlockEntity
     {
@@ -423,13 +443,17 @@ sealed class World
     }
 
     /// <summary>Attaches an entity to a cell (replacing any), and marks its column for saving.</summary>
-    public void SetBlockEntity(int x, int y, int z, BlockEntity entity) => ColumnAt(x, z).SetEntity(x, y, z, entity);
+    public void SetBlockEntity(int x, int y, int z, BlockEntity entity) => ResidentColumnAt(x, z).SetEntity(x, y, z, entity);
 
-    public bool RemoveBlockEntity(int x, int y, int z, out BlockEntity entity) =>
-        ColumnAt(x, z).RemoveEntity(x, y, z, out entity);
+    public bool RemoveBlockEntity(int x, int y, int z, out BlockEntity entity)
+    {
+        if (ColumnAt(x, z) is { } column) return column.RemoveEntity(x, y, z, out entity);
+        entity = null!;
+        return false;
+    }
 
-    /// <summary>Tells the world a block entity's contents changed, so its column is saved at the next sweep.</summary>
-    public void MarkBlockEntityDirty(int x, int z) => ColumnAt(x, z).MarkDirty();
+    /// <summary>Tells the world a block entity's contents changed, so its column is saved at the next sweep. A column that is not resident has nothing to save.</summary>
+    public void MarkBlockEntityDirty(int x, int z) => ColumnAt(x, z)?.MarkDirty();
 
     // ---- persistence and residency ----
 
@@ -461,10 +485,10 @@ sealed class World
     /// cell are in one column, so every image of that column either has both the block and no record, or the empty cell and the record.
     /// </summary>
     public PendingFall RecordFall(int x, int y, int z, int blockRuntimeId) =>
-        ColumnAt(x, z).AddPendingFall(ChunkMath.ToLocal(x), ChunkMath.ToLocal(z), y, blockRuntimeId);
+        ResidentColumnAt(x, z).AddPendingFall(ChunkMath.ToLocal(x), ChunkMath.ToLocal(z), y, blockRuntimeId);
 
     /// <summary>Drops a fall's record once it has landed (in the same step that wrote the landing block) or left through the void.</summary>
-    public void ClearFall(int x, int z, PendingFall fall) => ColumnAt(x, z).RemovePendingFall(fall);
+    public void ClearFall(int x, int z, PendingFall fall) => ResidentColumnAt(x, z).RemovePendingFall(fall);
 
     /// <summary>Snapshot of resident chunk coords — the eviction sweep's candidate set.</summary>
     public List<(int X, int Z)> CopyLoadedColumns()

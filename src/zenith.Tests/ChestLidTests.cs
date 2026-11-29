@@ -47,7 +47,7 @@ public class ChestLidTests
         var player = fx.AddInGamePlayer("opener");
         fx.World.Chests.Ensure(4, 64, 4);
 
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
+        Assert.True(ChestInReach(fx, player, 4, 64, 4).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.NotNull(player.Windows.OpenChest);
         Assert.Equal(OpenChestView.Single(4, 64, 4), player.Windows.OpenChest);
@@ -70,11 +70,11 @@ public class ChestLidTests
         var b = fx.AddInGamePlayer("bob");
         fx.World.Chests.Ensure(2, 70, 2);
 
-        Assert.True(a.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(2, 70, 2)));
+        Assert.True(ChestInReach(fx, a, 2, 70, 2).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(2, 70, 2)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(1, fx.World.Chests.OpenerCount(2, 70, 2));
 
-        Assert.True(b.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(2, 70, 2)));
+        Assert.True(ChestInReach(fx, b, 2, 70, 2).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(2, 70, 2)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(2, fx.World.Chests.OpenerCount(2, 70, 2));
 
@@ -104,7 +104,7 @@ public class ChestLidTests
         var player = fx.AddInGamePlayer("reopener");
         fx.World.Chests.Ensure(4, 64, 4);
 
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
+        Assert.True(ChestInReach(fx, player, 4, 64, 4).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.NotNull(player.Windows.OpenChest);
 
@@ -113,7 +113,7 @@ public class ChestLidTests
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Null(player.Windows.OpenChest);
 
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
+        Assert.True(ChestInReach(fx, player, 4, 64, 4).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.NotNull(player.Windows.OpenChest);
         Assert.Equal(OpenChestView.Single(4, 64, 4), player.Windows.OpenChest);
@@ -127,7 +127,7 @@ public class ChestLidTests
         var player = fx.AddInGamePlayer("quirky-close");
         fx.World.Chests.Ensure(4, 64, 4);
 
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
+        Assert.True(ChestInReach(fx, player, 4, 64, 4).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.NotNull(player.Windows.OpenChest);
 
@@ -138,7 +138,7 @@ public class ChestLidTests
         Assert.Equal(0, fx.World.Chests.OpenerCount(4, 64, 4));
 
         // Must still be able to reopen afterward — the actual reported symptom.
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
+        Assert.True(ChestInReach(fx, player, 4, 64, 4).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(4, 64, 4)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.NotNull(player.Windows.OpenChest);
     }
@@ -160,7 +160,7 @@ public class ChestLidTests
         var player = fx.AddInGamePlayer("stale-window-type");
         fx.World.Chests.Ensure(7, 73, 33);
 
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(7, 73, 33)));
+        Assert.True(ChestInReach(fx, player, 7, 73, 33).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(7, 73, 33)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.NotNull(player.Windows.OpenChest);
 
@@ -171,7 +171,7 @@ public class ChestLidTests
         Assert.Equal(0, fx.World.Chests.OpenerCount(7, 73, 33));
 
         // Must still be able to reopen cleanly afterward — the actual observed symptom.
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(7, 73, 33)));
+        Assert.True(ChestInReach(fx, player, 7, 73, 33).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(7, 73, 33)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.NotNull(player.Windows.OpenChest);
         Assert.Equal(1, fx.World.Chests.OpenerCount(7, 73, 33));
@@ -205,7 +205,7 @@ public class ChestLidTests
         fx.World.Chests.Ensure(6, 64, 6);
         var inventory = fx.CreateInventorySystem();
 
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(6, 64, 6)));
+        Assert.True(ChestInReach(fx, player, 6, 64, 6).Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(6, 64, 6)));
         inventory.Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(1, fx.World.Chests.OpenerCount(6, 64, 6));
 
@@ -281,6 +281,38 @@ public class ChestLidTests
         Flush(fx);
 
         Assert.Single(fx.Transport.Captured);
+    }
+
+    /// <summary>ADR §183: the tick creates chest storage only for a chest the player can reach; anything else opens nothing.</summary>
+    [Fact]
+    public void Opening_a_far_chest_or_a_cell_that_is_not_a_chest_creates_nothing()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("far-opener");
+        player.PositionX = 0.5f;
+        player.PositionY = 64;
+        player.PositionZ = 0.5f;
+        fx.World.SetBlock(40, 64, 40, Blocks.Chest);
+        fx.World.SetBlock(1, 64, 1, Blocks.Stone);
+
+        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(40, 64, 40)));
+        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(1, 64, 1)));
+        fx.TickInventory();
+
+        Assert.Null(player.Windows.OpenChest);
+        Assert.False(fx.World.Chests.TryGetSlots(40, 64, 40, out _));
+        Assert.False(fx.World.Chests.TryGetSlots(1, 64, 1, out _));
+    }
+
+    /// <summary>The tick re-checks that the cell is a chest within reach (ADR §183): put one there and stand the player next to it.</summary>
+    private static Player.Player ChestInReach(IntentTestFixture fx, Player.Player player, int x, int y, int z)
+    {
+        if (!Blocks.IsChest(fx.World.GetBlock(x, y, z)))
+            fx.World.SetBlock(x, y, z, Blocks.Chest);
+        player.PositionX = x + 0.5f;
+        player.PositionY = y;
+        player.PositionZ = z + 2.5f;
+        return player;
     }
 
     private static void Flush(IntentTestFixture fx)

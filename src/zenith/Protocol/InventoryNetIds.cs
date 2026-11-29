@@ -22,8 +22,11 @@ sealed class InventoryNetIds
     public int Peek(in InventorySlotReference reference) =>
         _slotNetIds.GetValueOrDefault(reference);
 
-    public void Set(in InventorySlotReference reference, int netId) =>
+    public void Set(in InventorySlotReference reference, int netId)
+    {
+        WorldThread.AssertOwnedByLoop("The per-session stack network ids");
         _slotNetIds[reference] = netId;
+    }
 
     /// <summary>
     /// Remint when empty→air or (StackId, count) changes — Protocol-side identity until
@@ -31,6 +34,7 @@ sealed class InventoryNetIds
     /// </summary>
     public int Refresh(in InventorySlotReference reference, InventorySlot slot)
     {
+        WorldThread.AssertOwnedByLoop("The per-session stack network ids");
         if (slot.IsEmpty)
         {
             Set(reference, 0);

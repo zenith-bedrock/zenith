@@ -56,7 +56,7 @@ Frozen: Scheduler, VisibilitySystem, DI and plugin API — unless a concrete fea
 2. Who owns the authoritative state?
 3. Does it require tick execution (continuous evaluation, ordering against other gameplay this tick)?
 4. Does ordering against other gameplay matter?
-5. Does it need temporary/pending state — or can it call a runtime API directly (see `Player.SelectedHotbarSlot`, ADR §80, for the existing direct-call template)?
+5. Does it need temporary/pending state — or can it call a runtime API directly? A handler may answer its own client directly when no authoritative state is read or written (`RequestAbility` refreshing the sender's abilities, ADR §97). Anything that reads the inventory or the world, or fans out to peers, is decided on the game loop (ADR §183; the selected hotbar slot moved there because it depends on a claim only the loop can check).
 6. Does it need cross-thread synchronization — and is that concurrency inherent to the problem (real-time network arrival, async I/O) or created by the mechanism you're about to add?
 7. Can it execute directly inside the gameplay runtime, synchronously, from the handler?
 8. Is a new abstraction (Command/Event/Scheduler/Dispatcher) justified by ≥2 real, current use cases — not a hypothetical future one?

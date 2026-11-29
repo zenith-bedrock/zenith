@@ -100,6 +100,13 @@ sealed class GameLoop
 
     private void Run(ITickWaiter waiter, CancellationToken cancellationToken)
     {
+        World.WorldThread.LoopRunning = true;
+        try { RunTicks(waiter, cancellationToken); }
+        finally { World.WorldThread.LoopRunning = false; }
+    }
+
+    private void RunTicks(ITickWaiter waiter, CancellationToken cancellationToken)
+    {
         var interval = Stopwatch.Frequency / GameClock.TicksPerSecond;
         var schedule = new TickSchedule(Stopwatch.GetTimestamp(), interval, maxLagTimestampTicks: interval * MaxCatchUpTicks);
 
@@ -128,6 +135,8 @@ sealed class GameLoop
     /// </summary>
     internal void TickOnce()
     {
+        // The world reads only resident columns on the loop: a tick never loads or generates terrain (ADR §183).
+        using var worldThread = World.WorldThread.EnterGameLoop();
         var started = Stopwatch.GetTimestamp();
         var tickScope = _diagnostics is null ? default : _diagnostics.Begin(_tickTiming);
         try

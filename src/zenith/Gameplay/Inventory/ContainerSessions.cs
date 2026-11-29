@@ -95,6 +95,12 @@ sealed class ContainerSessions
                 break;
 
             case InventoryWindowIntent.Kind.OpenChest:
+                // Re-checked on the tick, as the brewing stand is: the cell must still be a chest within reach. Without this a client
+                // could have the tick create chest storage on any cell, including one whose column is not resident (ADR §183).
+                if (!Blocks.IsChest(_world.GetBlock(intent.X, intent.Y, intent.Z)) ||
+                    !BlockEditSystem.IsWithinReach(player, intent.X, intent.Y, intent.Z))
+                    return;
+
                 var view = ChestPairing.ViewFor(_world, intent.X, intent.Y, intent.Z);
                 // Judged before anything opens: no storage created, no opener registered, no lid, no contents sent.
                 var access = _access.Check(player, view, ContainerAccessKind.Open);
@@ -143,6 +149,11 @@ sealed class ContainerSessions
                 break;
 
             case InventoryWindowIntent.Kind.OpenCraftingTable:
+                // The cell must still be a crafting table within reach (re-checked on the tick, ADR §183).
+                if (!Blocks.IsCraftingTable(_world.GetBlock(intent.X, intent.Y, intent.Z)) ||
+                    !BlockEditSystem.IsWithinReach(player, intent.X, intent.Y, intent.Z))
+                    return;
+
                 // Same re-transmit-crash risk OpenInventory's dedup guard above exists for.
                 var tableAlreadyOpen = player.Windows.IsAtCraftingTable;
                 if (tableAlreadyOpen && player.Windows.OpenContainer?.Generation == intent.Generation)

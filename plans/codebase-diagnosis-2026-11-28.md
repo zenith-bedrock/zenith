@@ -1,6 +1,7 @@
 # Codebase diagnosis — what stops Zenith growing healthily (2026-11-28)
 
-- Status: DIAGNOSIS. Nothing in this document has been fixed yet. It is the first step of the clean-up the user asked for; the fixes start only after the user has agreed on the order in "Execution order".
+- Status: IN PROGRESS. Phase 1 (S1, S6, S7) done under ADR §183, approved by the user on 2026-11-28; see "Progress". The other phases start only after the user agrees on each.
+- Line numbers below describe the base commit; phase 1 moved several of the cited lines (handlers, `NetworkSession`, `World`).
 - Base commit: `b59590d` (plan 006 step 1, ADR §182), on `develop`. Every `file:line` below was re-read at that commit. A second session was editing the tree while this was written, so treat line numbers as approximate once later commits land.
 - References used (read-only): `falcon-reference` (`7c52bda3`, LGPL-3.0, studied, not copied), `bds-reference` (BDS 1.26.63.1 install plus decoded captures in `out/`), `essential-reference` (PocketMine), `dragonfly-reference`, `mojang-protocol-docs`.
 - Scope of the claim: these are the problems I could confirm by reading code and data. Zenith was **not** run against a real client for this document, and passing tests are not taken as proof that anything works.
@@ -248,6 +249,18 @@ Each phase opens with its ADR (`docs/adr/TEMPLATE.md`), keeps commits around 800
 Phases 1 and 2 come first because every later fix needs an honest harness and a clear owner for each piece of state. Phase 3 comes before 4 and 5 because the tables and containers should be built on the 2225 data, not on the 2193 data.
 
 ---
+
+## Progress
+
+**Phase 1 — done (ADR §183).** Commits `7716188` (arrival/departure on the loop, inbound exception boundary, atomic RakNet close, pre-spawn residency), then the inventory/use-item/dig commit and the resident-reads commit that follow it on `develop`. Every "done when" of phase 1 holds:
+- No in-game handler touches the inventory protocol, the inventory, the world or peer fan-out (`SessionHandlerOwnershipTests`). Rejections are queued in the request FIFO and answered on the loop in order; held-stack claims, the legacy drop, use-item interpretation and dig timing are checked on the loop (`HeldActionSystem`, `UseItemResolver`, `StackRequestApplier`, `BlockDigSystem`).
+- `InventoryNetIds` asserts the loop thread in debug builds while a real loop runs. `PlayerInventory` has no such assertion: its readers on the loop are many and its network-thread readers are gone, so the source test is the guard for it.
+- `SetHandler` is an atomic swap with no hooks; `IsInGame`/`IsSpawning`, the leave announcement and the skin/emote relays run on the loop.
+- One inbound exception boundary disconnects with context. An aborted pre-spawn releases every column it acquired. `RakNetSession.Close` is atomic and the close listener runs outside the lock.
+- On the loop, a column that is not resident is never loaded or generated: it reads as the unknown edge (bedrock) and refuses writes (`WorldThread`, `ResidentOnlyLoopReadsTests`).
+- Pulled forward from phase 5 because S7 needed it: opening a chest or a crafting table is re-checked on the tick (block and reach), so a client can no longer make the tick create chest storage on an arbitrary cell.
+
+Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands still run on the network thread and return feedback (ADR §100).
 
 ## What was read and what was not
 
