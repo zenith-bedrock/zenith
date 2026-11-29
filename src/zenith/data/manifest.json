@@ -32,8 +32,8 @@
    "source": "BDS 1.26.63.1 pack recipes brew_*.json (bds-reference/out/recipes), normalized by hand (speckled_melon -> glistering_melon_slice, duplicate turtleMaster files deduplicated); validated at load against potions.json and the item palette."
   },
   "creative_items.json": {
-   "sha256": "5640d8a80315d3d0a24d35d8018928470c3470da9ac5987248cacd697e0b73e3",
-   "bytes": 415400,
+   "sha256": "1a1acc558825835abf9fabc43705bd38fa4d8ce57d8eb7a35ab8240b1c0a6377",
+   "bytes": 403135,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data catalogs` from bds-reference/out/join (BDS 1.26.63.1 join capture) 039_creative_content.bin (sha256 3a1daef717fca2a507dd74074eccb6d5e35942ad7382b830179ff8c10f704f0a); block states resolved by hash against block_palette.nbt."
@@ -55,8 +55,8 @@
    "source": "`bedrock-data durability` from PrismarineJS/minecraft-data data/bedrock/1.26.60/items.json (MIT); classic tools are native items, so this is not in the BDS packs."
   },
   "item_palette.json": {
-   "sha256": "5cbec8326c66df4394bcda49cf81cd153750419dafa2bf43b5505fb6a3c1e988",
-   "bytes": 334153,
+   "sha256": "4a8d67e92593711cd97ddf43be7b47fa62b62015d7831d0a427aa4ebbb5b79f3",
+   "bytes": 321591,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data catalogs` from bds-reference/out/join (BDS 1.26.63.1 join capture) 023_item_registry.bin (sha256 fe1db2e3fda96a46db4c29c5fb08b91f7744cdd2058b4a09545da9a16bc01fff)."
@@ -75,22 +75,22 @@
    "source": "JigsawStructureData body (network NBT) copied from bds-reference/out/join (BDS 1.26.63.1 join capture) 007_jigsaw_structure_data.bin (sha256 61b1f6a0f292f9f618f72f91e971cedf959eb8c414f37ac80328fd09c8b78e61); written by `bedrock-data join-data` and re-encoded equal to the capture (JoinDataGoldenTests)."
   },
   "join/biome_definitions.json": {
-   "sha256": "d6b4279ef9ed834b0a1c8700849e5337703135dd275df36f213d220dac203968",
-   "bytes": 37704,
+   "sha256": "e097abe660539b4a4a30b35accd6f237020bdb0a3078a32a6d9c478e125fd03c",
+   "bytes": 35721,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 033_biome_definition_list.bin (sha256 6c444ef1401a2a7f0dcd1de4eb744b9235b8bd578035f626562e48f732a0fb69), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
   },
   "join/camera_aim_assist_presets.json": {
-   "sha256": "1fb1d0f143d01ead8d858ba7230ff8d9bb5e5f9f7706356a1626318e60032fa4",
-   "bytes": 3450,
+   "sha256": "91e764001c11f1b539b3877e1ca0661567d7c39aaee192ba04ab11e81aacf83a",
+   "bytes": 3310,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 037_camera_aim_assist_presets.bin (sha256 6e98c043f457b00a43ef28b91e018d1b43d7bd159d9de1168c833209b9c12b5a), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
   },
   "join/camera_presets.json": {
-   "sha256": "8a552393da531d9feb1f410a2d0da34b19c627c14b529d2fbf7f5344e979d454",
-   "bytes": 4327,
+   "sha256": "c9121930bdcbc070b285f825b42863d17b05104ea98edc6fcc2402961d5fc7d5",
+   "bytes": 4156,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 036_camera_presets.bin (sha256 5cea450cbd4b48de442512d6efa3889d85c538f24e101371528fa3ebc566d0df), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
@@ -110,15 +110,15 @@
    "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 010..022_sync_entity_property.bin (13 network NBT bodies back to back, in BDS order), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
   },
   "join/trim_data.json": {
-   "sha256": "f4c97f78fc662a7c9414e97253a4e90f7a53be80472d194b64e3a2c845d9f41e",
-   "bytes": 3349,
+   "sha256": "0ae0f28bfa268fa5c85205a82128b756053410fdf5a2610c647f578549695385",
+   "bytes": 3217,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 040_trim_data.bin (sha256 db0fdab6ea1618b6fd634b7865d9f5856ad7b04c8b1959cdac2ca0ac4cbd5bed), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
   },
   "join/voxel_shapes.json": {
-   "sha256": "c8d9162562425d95e200c51eb9b52ef4f9756c00d9a6f072114ae0133bc5f84b",
-   "bytes": 121052,
+   "sha256": "d88e3ec1c6fab6a24b82bdb1e9562800ce238ec60255b8e06e57a257f14fbf74",
+   "bytes": 113885,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 008_voxel_shapes.bin (sha256 7cd81b39d20489d703c5ca0319ff8793a3b225e49a701edf504516a12fffc406), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."

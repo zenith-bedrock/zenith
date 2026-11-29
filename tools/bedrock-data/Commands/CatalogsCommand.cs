@@ -90,7 +90,7 @@ internal sealed class CatalogsCommand : Command<CatalogsCommand.Settings>
             return 1;
         }
 
-        var options = new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        var options = new JsonSerializerOptions { WriteIndented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         File.WriteAllText(Path.Combine(s.Data, "item_palette.json"), palette.ToJsonString(options) + "\n");
         File.WriteAllText(Path.Combine(s.Data, "creative_items.json"), creativeJson.ToJsonString(options) + "\n");
         AnsiConsole.MarkupLineInterpolated(System.Globalization.CultureInfo.InvariantCulture, $"items: {items.Count}, creative groups: {groups.Count}, creative items: {creative.Count}");

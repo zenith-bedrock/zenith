@@ -28,6 +28,7 @@ sealed class JoinData
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         WriteIndented = true,
+        NewLine = "\n",
         IncludeFields = false,
     };
 
