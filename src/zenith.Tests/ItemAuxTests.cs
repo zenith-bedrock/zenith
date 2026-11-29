@@ -40,7 +40,7 @@ public class ItemAuxTests
         slots[4] = new InventorySlot(StackId.FromItem(300), 1);
 
         var blob = SlotBlob.Pack(slots);
-        Assert.Equal(SlotBlob.Version4, blob[0]);
+        Assert.Equal(SlotBlob.Version6, blob[0]);
         var dest = new InventorySlot[PlayerInventory.FullInventorySize];
         Assert.True(SlotBlob.TryUnpack(blob, dest));
 
@@ -62,7 +62,9 @@ public class ItemAuxTests
 
         var dest = new InventorySlot[PlayerInventory.FullInventorySize];
         Assert.True(SlotBlob.TryUnpack(blob, dest));
-        Assert.Equal(StackId.FromItem(300), dest[0].Id);
+        // A v2 blob recorded a protocol 2193 network id; it comes back as the item of the same name in today's palette (ADR §185).
+        Assert.True(LegacyItemIds.TryGetName(300, out var name));
+        Assert.Equal(StackId.FromItem(ItemPalette.Current.Require(name)), dest[0].Id);
         Assert.Equal(5, dest[0].Count);
     }
 
@@ -72,7 +74,9 @@ public class ItemAuxTests
         var slots = new InventorySlot[PlayerInventory.FullInventorySize];
         slots[0] = new InventorySlot(StackId.FromItem(300, aux: 7), 1);
         var blob = SlotBlob.Pack(slots);
-        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(blob.AsSpan(1 + 1 + 4, 4), -5); // aux field of slot 0
+        // v6: version, kind, u16 identifier length, identifier, then the aux field of slot 0.
+        var nameLength = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(blob.AsSpan(2, 2));
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(blob.AsSpan(1 + 1 + 2 + nameLength, 4), -5);
 
         Assert.False(SlotBlob.TryUnpack(blob, new InventorySlot[PlayerInventory.FullInventorySize]));
     }

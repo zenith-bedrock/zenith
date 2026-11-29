@@ -32,6 +32,8 @@ sealed record ServerResources(
             string[] required = ["air", "stone", "grass_block", "dirt", "oak_planks", "oak_log", "oak_leaves",
                 "sand", "gravel", "bedrock", "water", "cobblestone", "deepslate", "chest"];
             foreach (var name in required) palette.Require($"minecraft:{name}");
+            // Saved item stacks are resolved by name against this palette (ADR §185).
+            ItemPalette.SetCurrent(palette);
             Tools.Load(palette);
             ItemStackLimits.Load(palette);
             DigProfiles.EnsureLoaded();

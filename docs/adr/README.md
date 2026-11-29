@@ -199,5 +199,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 182 | [One composition root; modules hand their outputs over explicitly](0182-one-composition-root.md) |
 | 183 | [The network thread decodes and hands over; the game loop decides, replies and announces](0183-network-thread-decodes-loop-decides.md) |
 | 184 | [One runtime builder for the server, the tests and the benchmarks](0184-one-runtime-builder-for-server-tests-and-benchmarks.md) |
+| 185 | [Vanilla data for protocol 2225: derived, verified against BDS, modelled, and saved by name](0185-vanilla-data-for-2225-derived-and-verified.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

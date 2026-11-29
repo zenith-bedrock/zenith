@@ -46,6 +46,23 @@ sealed class ItemPalette
         TryGet(name, out var id)
             ? id
             : throw new InvalidOperationException($"Item palette missing '{name}'.");
+
+    private static volatile ItemPalette? _current;
+
+    /// <summary>
+    /// The palette saved data is resolved against: item stacks are saved by name and read back through it (ADR §185). Set once by
+    /// <c>ServerResources.Load</c>; there is no silent fallback.
+    /// </summary>
+    public static ItemPalette Current => _current
+        ?? throw new InvalidOperationException("The item palette is not loaded: ServerResources.Load sets it (a test calls ItemPalette.EnsureLoaded).");
+
+    public static void SetCurrent(ItemPalette palette) => _current = palette ?? throw new ArgumentNullException(nameof(palette));
+
+    /// <summary>Tests and tools that read saved data without booting: load the embedded palette, explicitly.</summary>
+    public static void EnsureLoaded()
+    {
+        if (_current is null) SetCurrent(ItemPaletteLoader.FromEmbeddedResource());
+    }
 }
 
 static class ItemPaletteLoader

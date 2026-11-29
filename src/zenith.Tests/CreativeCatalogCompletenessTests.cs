@@ -67,7 +67,7 @@ public class CreativeCatalogCompletenessTests
         ])));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(book.Id, player.Inventory.Get(0).Id);
-        var blob = player.Inventory.PackMainBlob(); Assert.Equal(SlotBlob.Version5, blob[0]);
+        var blob = player.Inventory.PackMainBlob(); Assert.Equal(SlotBlob.Version6, blob[0]);
         var restored = new PlayerInventory(); Assert.True(restored.TryLoadMainFromBlob(blob));
         Assert.Equal(player.Inventory.Get(0), restored.Get(0));
         fx.World.Chests.Ensure(1, 64, 1);
