@@ -302,6 +302,15 @@ Then (5e): smelting pays its Bedrock experience when the output is taken or the 
 
 Phase 5 did not cover: barrels, hoppers, shulkers and anvils (each is now one implementation of the contract), and campfire waterlogging, silk touch and flaming arrows (Zenith has no waterlogged blocks, enchantments or burning projectiles).
 
+**Foundations after phase 5 — done (ADR §189).** Asked for before phase 6. The base now expresses what phase 5 had to leave out:
+- two block layers per cell (waterlogging), stored, saved and sent;
+- typed enchantments, with names, levels and acceptance from BDS, wire ids checked against the creative capture, and silk touch read by loot;
+- projectiles that carry fire, plus a block-hit hook;
+- block contact effects as data, which gives the soul campfire its own damage;
+- a machine port on containers for hoppers, through which a furnace keeps its experience.
+
+The features built on these foundations (bucket waterlogging, flow around held water, flaming arrows lighting campfires, hoppers, barrels, shulkers, anvils) are each one implementation now.
+
 The last item of phase 3 (S3, table row "Loot tables, spawn rules, mob stats, biome tags/climate") is done in ADR §187: `bedrock-data pack-tables` rewrites every pack-owned field of `mobs.json`, `loot_tables.json`, `spawns.json` and `biome_tags.json` from the BDS packs and keeps the fields the server decides; `refresh` runs it. It corrected the spider's damage (2), the skeleton's lightning immunity (it has none), the iron golem's and bat's fall immunity, the cod's health (3) and missing biome tags. The tables still marked hand-authored are `effects.json`, `potions.json`, `entity_rules.json` (no pack source) and `brewing_recipes.json` (normalized by hand from the pack).
 
 Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands still run on the network thread and return feedback (ADR §100).

@@ -10,8 +10,13 @@ namespace Zenith.Gameplay.Inventory;
 /// A brewing stand (plan 005 phase H, ADR §188): slot 0 the reagent, 1 to 3 one bottle each, 4 blaze powder. Its wire splits them over
 /// three container ids (input, result, fuel); its window data is the brew progress and the fuel bar.
 /// </summary>
-sealed class BrewingStandContainer(World.World world, int x, int y, int z) : IBlockContainer
+sealed class BrewingStandContainer(World.World world, int x, int y, int z) : IBlockContainer, IItemPort
 {
+    public ReadOnlySpan<int> InsertSlots(Face from, InventorySlot item) =>
+        ItemPortFaces.BrewingInsert(from, item.Id.IsItem && ItemPalette.Current.TryGetName(item.Id.Value, out var name) && name == ItemNames.BlazePowder);
+
+    public ReadOnlySpan<int> ExtractSlots(Face to) => ItemPortFaces.BrewingExtract(to);
+
     public const int PropertyBrewTime = 0;
     public const int PropertyFuelAmount = 1;
     public const int PropertyFuelTotal = 2;

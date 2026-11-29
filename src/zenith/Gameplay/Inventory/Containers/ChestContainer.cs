@@ -8,8 +8,18 @@ using Zenith.World;
 namespace Zenith.Gameplay.Inventory;
 
 /// <summary>A single chest or both halves of a double chest (ADR §56, §188): 27 or 54 slots that take anything.</summary>
-sealed class ChestContainer(World.World world, (int X, int Y, int Z) cell, OpenChestView view) : IBlockContainer
+sealed class ChestContainer(World.World world, (int X, int Y, int Z) cell, OpenChestView view) : IBlockContainer, IItemPort
 {
+    // A chest takes and gives through every face, slot by slot from the first (both halves of a double chest, in window order).
+    private static readonly int[] Single = [.. Enumerable.Range(0, 27)];
+    private static readonly int[] Double = [.. Enumerable.Range(0, 54)];
+
+    private ReadOnlySpan<int> AllSlots => SlotCount == Double.Length ? Double : Single.AsSpan(0, Math.Min(SlotCount, Single.Length));
+
+    public ReadOnlySpan<int> InsertSlots(Face from, InventorySlot item) => AllSlots;
+
+    public ReadOnlySpan<int> ExtractSlots(Face to) => AllSlots;
+
     public OpenChestView View { get; } = view;
 
     public ContainerKind Kind => ContainerKind.Chest;

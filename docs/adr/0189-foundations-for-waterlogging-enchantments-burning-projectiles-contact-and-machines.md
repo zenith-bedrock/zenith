@@ -34,12 +34,42 @@
 - **Enchantments:** Dragonfly's item enchantments are typed over the same NBT.
 - **Machine port:** PocketMine's hopper asks the target inventory per face.
 
-**Invariants:** Tests: BDS decides which blocks hold water; only such a block takes water, and only water; the water stays when its block goes and is gone under one that cannot hold it; the liquid layer survives a save and old blobs load; a subchunk holding water is sent with two storages; a body in a waterlogged block is put out. (F2–F5 add theirs as they land.)
+**Invariants:** Tests:
+- **F1, block layers** (`BlockLayerTests`):
+  - BDS decides which blocks hold water.
+  - Only such a block takes water, and only water.
+  - The water stays when its block goes, and is gone under a block that cannot hold it.
+  - The liquid layer survives a save, and old blobs still load.
+  - A subchunk holding water is sent with two storages.
+  - A body in a waterlogged block is put out.
+- **F2, enchantments** (`EnchantmentTests`):
+  - Every BDS enchantment has a wire id.
+  - The ids and max levels match every enchanted book in the creative capture.
+  - BDS decides which items take an enchantment.
+  - Enchantments are written and read over the stack's NBT, keeping its other state, and a stack left with no enchantment equals a fresh one.
+  - An enchanted stack survives a save.
+  - Silk touch gets the named `silkDrop`, and only where one is named.
+- **F3, projectiles** (`BurningProjectileTests`):
+  - An arrow catches fire through fire and goes out through water.
+  - A block-hit handler sees the arrow's fire state.
+  - A burning arrow sets the player it hits alight.
+- **F4, contact** (`BlockContactTests`):
+  - A campfire hurts while lit, and a soul campfire hurts more.
+  - Contact damage falls on its interval, from the block the feet are in.
+  - A player in a soul campfire takes its damage.
+  - Malformed contact rows are refused.
+- **F5, machine port** (`MachineTransferTests`):
+  - Furnace faces: the top feeds the ingredient, the sides the fuel, and the bottom gives the output.
+  - The window's slot rules and capacities hold.
+  - Brewing stand and chest faces follow vanilla.
+  - Viewers see a machine's change.
+  - A furnace keeps the experience of output a machine took.
+  - A crafting table is closed to machines.
 
 **Non-goals:** The features themselves: waterlogging by bucket, water flowing around held water, flaming-arrow ignition, hoppers, barrels, shulkers and anvils. Each is now an implementation over these foundations.
 
 **Deferred:** None.
 
-**Verification:** Full suite and Benchmarks build; `bedrock-data refresh --check` passes. A new BDS dump supplied the water facts and enchantments: the dump pack now waits for a writable chunk before the gravity probe.
+**Verification:** Full suite and Benchmarks build; `bedrock-data refresh --check` passes. A new BDS 1.26.63.1 dump supplied the water facts and enchantments. The dump pack now waits for a writable chunk before the gravity probe; 28 blocks still fall, and 14 leaf rows moved within the documented loot-sampling tolerance. Commits: F1 `2ac202a`, F2 `ac695ee`, F3 `793bb97`, F4 `12a5172`, F5 the commit after them. No real-client run: a waterlogged block on the wire, an enchantment glint and a burning arrow are worth checking in Cinnabar together with phase 5.
 
-**Status (November 2026):** Proposed.
+**Status (November 2026):** Shipped, pending the real-client check. `World/{BlockLayer,WorldColumn,SubChunkWire,ColumnCodec,World,Blocks,VanillaBlocks,VanillaItems,Enchantments,BlockLoot}.cs`, `World/Definitions/{BlockDefinition,BlockContact}.cs`, `Gameplay/Entities/{ProjectileSystem,ProjectileConfig,MobHazardSystem}.cs`, `Ecs/ProjectileState.cs`, `Gameplay/Survival/{Burning,BurnSystem}.cs`, `Gameplay/Inventory/Containers/ItemPort.cs`, `data/{vanilla_blocks,vanilla_items,enchantment_ids,block_definitions}.json`, `tools/bedrock-data/{bds-dump/scripts/main.js,Commands/VanillaDumpCommand.cs}`.

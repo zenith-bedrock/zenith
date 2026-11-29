@@ -10,8 +10,12 @@ namespace Zenith.Gameplay.Inventory;
 /// A furnace, blast furnace or smoker window (ADR §188): slot 0 the ingredient (wire container per kind), 1 the fuel (fuel only),
 /// 2 the output (take-only). Its window data is the cook progress and the flame.
 /// </summary>
-sealed class FurnaceContainer(World.World world, int x, int y, int z, FurnaceType type) : IBlockContainer
+sealed class FurnaceContainer(World.World world, int x, int y, int z, FurnaceType type) : IBlockContainer, IItemPort
 {
+    public ReadOnlySpan<int> InsertSlots(Face from, InventorySlot item) => ItemPortFaces.FurnaceInsert(from);
+
+    public ReadOnlySpan<int> ExtractSlots(Face to) => ItemPortFaces.FurnaceExtract(to);
+
     public const int PropertyCookTime = 0;
     public const int PropertyBurnTime = 1;
     public const int PropertyBurnDuration = 2;
