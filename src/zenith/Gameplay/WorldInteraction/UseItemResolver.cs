@@ -104,15 +104,11 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
         // Chest / crafting table / brewing stand (§56 / ADR §139): empty hand or not sneaking opens; sneaking with a block places on
         // the face. Movement already applied this tick's input, so IsSneaking is the sneak bit of the packet that carried the use.
         var emptyHand = stack.IsEmpty || stack.Count <= 0;
-        if (Blocks.IsChest(clicked) || Blocks.IsCraftingTable(clicked) || Blocks.IsBrewingStand(clicked))
+        if (BlockContainers.IsContainer(clicked))
         {
             if (emptyHand || !player.IsSneaking)
             {
-                var window = Blocks.IsChest(clicked)
-                    ? InventoryWindowIntent.OpenChest(blockX, blockY, blockZ)
-                    : Blocks.IsBrewingStand(clicked)
-                        ? InventoryWindowIntent.OpenBrewingStand(blockX, blockY, blockZ)
-                        : InventoryWindowIntent.OpenCraftingTable(blockX, blockY, blockZ);
+                var window = InventoryWindowIntent.OpenBlock(blockX, blockY, blockZ, BlockContainers.TargetOf(clicked));
                 if (!player.Windows.SubmitWindowIntent(window))
                     log?.Debug($"Dropped container open from {player.Username}: window queue full.");
                 return;

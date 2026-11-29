@@ -202,5 +202,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 185 | [Vanilla data for protocol 2225: derived, verified against BDS, modelled, and saved by name](0185-vanilla-data-for-2225-derived-and-verified.md) |
 | 186 | [Read item and block facts from what a stock BDS reports, not from hand tables](0186-vanilla-item-and-block-facts-from-bds.md) |
 | 187 | [Rewrite the pack-owned fields of the mob, loot, spawn and biome tables from the BDS packs](0187-mob-loot-spawn-and-biome-tables-from-the-packs.md) |
+| 188 | [One block-container contract, window ids per open, stack ids that follow the stack](0188-one-block-container-contract.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

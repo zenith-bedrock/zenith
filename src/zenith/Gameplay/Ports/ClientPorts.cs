@@ -124,14 +124,15 @@ interface IInventoryChannel
     void SendArmorContent(PlayerInventory inventory);
     void SendOffhandContent(PlayerInventory inventory);
     void SendCreativeContent();
-    void SendChestContent(ChestStore chests, in OpenChestView view);
-    void SendBrewingStandContent(BrewingStandEntity stand);
+    /// <summary>The slots of the block container open in <paramref name="windowId"/>, in its own index order (ADR §188).</summary>
+    void SendContainerContent(byte windowId, IReadOnlyList<InventorySlot> slots);
 
+    /// <summary>The player's own inventory window (window 0) at their position.</summary>
     void SendContainerOpen(int blockX, int blockY, int blockZ);
-    void SendChestOpen(int blockX, int blockY, int blockZ);
-    void SendCraftingTableOpen(int blockX, int blockY, int blockZ);
-    void SendBrewingStandOpen(int blockX, int blockY, int blockZ);
-    void SendBrewingStandData(short brewTime, short fuelAmount, short fuelTotal);
+    /// <summary>A block container's window, with the id this open was allocated and the container's wire type (ADR §188).</summary>
+    void SendBlockContainerOpen(byte windowId, byte windowType, int blockX, int blockY, int blockZ);
+    /// <summary>One window property (a brewing stand's progress or fuel).</summary>
+    void SendContainerData(byte windowId, int property, int value);
     void SendContainerClose(byte windowId, byte windowType);
     void BeginOpenContainerSession(uint generation);
     void EndOpenContainerSession();

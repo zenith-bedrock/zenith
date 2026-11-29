@@ -10,7 +10,8 @@ public class OpenContainerSessionTests
     public void Stale_close_does_not_clear_the_active_container()
     {
         var player = new Player.Player("viewer", connection: null!, runtimeId: 1, uuid: Guid.NewGuid());
-        var opened = player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        // No world is needed to describe the window: the container is only asked for its view here.
+        var opened = player.Windows.OpenBlock(new Zenith.Gameplay.Inventory.ChestContainer(null!, (1, 64, 1), OpenChestView.Single(1, 64, 1)), 2);
 
         Assert.False(player.Windows.TryCloseContainer(windowId: 0, windowType: 0xff, out _));
         Assert.Equal(opened, player.Windows.OpenContainer);

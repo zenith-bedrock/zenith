@@ -188,7 +188,7 @@ public class InventorySystemIntentTests
         var player = fx.AddInGamePlayer("loot");
         fx.World.SetBlock(1, 64, 1, Blocks.Chest);
         fx.World.Chests.Ensure(1, 64, 1);
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
         StandNear(player, 1, 64, 1);
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 10));
 
@@ -213,7 +213,7 @@ public class InventorySystemIntentTests
         var player = fx.AddInGamePlayer("farloot");
         fx.World.SetBlock(1, 64, 1, Blocks.Chest);
         fx.World.Chests.Ensure(1, 64, 1);
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
         player.PositionX = 100;
         player.PositionY = 64;
         player.PositionZ = 100;
@@ -241,14 +241,14 @@ public class InventorySystemIntentTests
         StandNear(player, 3, 64, 1);
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 10));
 
-        var chestA = player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        var chestA = player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
         Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(50, [
             InventoryStackAction.Transfer(InventorySlotReference.Player(0), InventorySlotReference.OpenContainer(0), 4)
         ], chestA.Generation)));
 
         // A close/reopen was processed before the queued action. The packet referenced chest A;
         // resolving it against the current chest B would be a cross-container injection.
-        var chestB = player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(3, 64, 1));
+        var chestB = player.OpenChestForTest(2, 0, OpenChestView.Single(3, 64, 1));
         Assert.True(chestB.Generation > chestA.Generation);
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
 
@@ -301,7 +301,7 @@ public class InventorySystemIntentTests
         var player = fx.AddInGamePlayer("stalechest");
         fx.World.SetBlock(1, 64, 1, Blocks.Chest);
         fx.World.Chests.Ensure(1, 64, 1);
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
         StandNear(player, 1, 64, 1);
         fx.World.SetBlock(1, 64, 1, Blocks.Air);
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 10));
@@ -326,7 +326,7 @@ public class InventorySystemIntentTests
         fx.World.SetBlock(2, 64, 1, south);
         fx.World.Chests.Ensure(1, 64, 1);
         fx.World.Chests.Ensure(2, 64, 1);
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Double(new ChestPair(1, 64, 1, 2, 64, 1)));
+        player.OpenChestForTest(2, 0, OpenChestView.Double(new ChestPair(1, 64, 1, 2, 64, 1)));
         StandNear(player, 1, 64, 1);
         fx.World.SetBlock(2, 64, 1, Blocks.Air);
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 10));
@@ -494,7 +494,7 @@ public class InventorySystemIntentTests
         Assert.Equal(Blocks.OakPlanks, player.Windows.CraftUi.GetGrid(0).Id.Value); // rolled back, not consumed
 
         // Open a crafting table and place the same 8 planks in its 3x3 grid — now it succeeds.
-        player.Windows.OpenCraftingTableContainer(1, InventoryContainerMap.WindowTypeWorkbench);
+        player.OpenCraftingTableForTest(1, InventoryContainerMap.WindowTypeWorkbench);
         foreach (var cell in new[] { 0, 1, 2, 3, 5, 6, 7, 8 }) // the ring: a chest is NOT just eight planks
             Assert.True(player.Windows.TableCraftUi.TrySetGrid(cell, InventorySlot.OfBlock(Blocks.OakPlanks, 1)));
 

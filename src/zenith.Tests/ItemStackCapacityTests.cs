@@ -106,7 +106,7 @@ public class ItemStackCapacityTests
     public void Recipe_batch_refuses_nonstackable_results_before_consuming()
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("batch-tools");
-        player.Inventory.Clear(); player.Windows.OpenCraftingTableContainer(1, 1);
+        player.Inventory.Clear(); player.OpenCraftingTableForTest(1, 1);
         var diamond = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:diamond"));
         var stick = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:stick"));
         player.Inventory.TrySet(0, diamond, 4); player.Inventory.TrySet(1, stick, 2);
@@ -155,7 +155,7 @@ public class ItemStackCapacityTests
         fx.World.Chests.Ensure(1, 64, 1);
         Assert.True(fx.World.Chests.TryGetSlots(1, 64, 1, out var cell));
         slots.CopyTo(cell, 0);
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
         player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(1304, [
             InventoryStackAction.Transfer(InventorySlotReference.OpenContainer(0), InventorySlotReference.Player(0), 1),
             InventoryStackAction.Transfer(InventorySlotReference.Player(9), InventorySlotReference.Player(1), 1)]));

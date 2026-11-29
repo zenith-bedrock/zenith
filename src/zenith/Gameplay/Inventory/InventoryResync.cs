@@ -11,10 +11,7 @@ static class InventoryResync
         var protocol = player.Client.Inventory;
         protocol.SendInventoryContent(player.Inventory);
         protocol.SendUiInventoryContent(player);
-        if (player.Windows.OpenChest is { } open)
-            protocol.SendChestContent(world.Chests, open);
-        if (player.Windows.OpenBrewingStand is { } bs &&
-            world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
-            protocol.SendBrewingStandContent(stand);
+        if (player.Windows.OpenContainer is { Container: { } open } window)
+            open.SendContent(protocol, window.WindowId);
     }
 }

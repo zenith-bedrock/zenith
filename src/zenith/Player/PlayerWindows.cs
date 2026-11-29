@@ -19,6 +19,7 @@ sealed class PlayerWindows(Func<bool> isDead)
     private readonly Lock _containerLock = new();
     private OpenContainerSession? _open;
     private uint _nextGeneration;
+    private byte _lastWindowId;
     private readonly Queue<(InventoryWindowIntent? Window, InventoryStackIntent? Stack)> _requests = new();
     private int _pendingWindows;
     private int _pendingStacks;
@@ -97,8 +98,11 @@ sealed class PlayerWindows(Func<bool> isDead)
         }
     }
 
-    /// <summary>The chest (or double chest) the open container looks into; null when no container is open or it is another kind.</summary>
-    public OpenChestView? OpenChest => OpenContainer is { Target: OpenContainerSession.TargetKind.Chest, Chest: { } chest } ? chest : null;
+    /// <summary>The block container behind the open window; null when none is open or it is the player's inventory.</summary>
+    public IBlockContainer? OpenBlockContainer => OpenContainer?.Container;
+
+    /// <summary>The chest (or double chest) the open window looks into; null when it is another kind.</summary>
+    public OpenChestView? OpenChest => OpenContainer?.Chest;
 
     /// <summary>Whether the player's own inventory window is the open container.</summary>
     public bool InventoryWindowOpen => OpenContainer is { Target: OpenContainerSession.TargetKind.PlayerInventory };
@@ -108,22 +112,31 @@ sealed class PlayerWindows(Func<bool> isDead)
 
     /// <summary>Cell of the currently open brewing stand, or null when another (or no) container is active.</summary>
     public (int X, int Y, int Z)? OpenBrewingStand =>
-        OpenContainer is { Target: OpenContainerSession.TargetKind.BrewingStand, BrewingStandCell: { } cell } ? cell : null;
+        OpenContainer?.Container is { Kind: ContainerKind.BrewingStand } stand ? stand.Cell : null;
 
     public OpenContainerSession OpenPlayerContainer(byte windowId, byte windowType, uint? reservedGeneration = null) =>
         Open(generation => OpenContainerSession.PlayerInventory(windowId, windowType, generation), reservedGeneration);
 
-    public OpenContainerSession OpenChestContainer(byte windowId, byte windowType, in OpenChestView view, uint? reservedGeneration = null)
+    /// <summary>Opens a block window. The window id is the one reserved when the open was queued, or a fresh one (ADR §188).</summary>
+    public OpenContainerSession OpenBlock(IBlockContainer container, byte? reservedWindowId = null, uint? reservedGeneration = null)
     {
-        var chest = view;
-        return Open(generation => OpenContainerSession.ChestView(windowId, windowType, generation, chest), reservedGeneration);
+        lock (_containerLock)
+        {
+            var windowId = reservedWindowId is { } reserved && reserved != 0 ? reserved : NextWindowId();
+            var session = OpenContainerSession.Block(windowId, reservedGeneration ?? ++_nextGeneration, container);
+            _open = session;
+            return session;
+        }
     }
 
-    public OpenContainerSession OpenCraftingTableContainer(byte windowId, byte windowType, uint? reservedGeneration = null) =>
-        Open(generation => OpenContainerSession.CraftingTable(windowId, windowType, generation), reservedGeneration);
+    /// <summary>Window ids 1..99 and around, as vanilla allocates them; 0 is the player inventory. Caller holds the lock.</summary>
+    private byte NextWindowId()
+    {
+        _lastWindowId = (byte)(_lastWindowId % MaxWindowId + 1);
+        return _lastWindowId;
+    }
 
-    public OpenContainerSession OpenBrewingStandContainer(byte windowId, byte windowType, int x, int y, int z, uint? reservedGeneration = null) =>
-        Open(generation => OpenContainerSession.BrewingStand(windowId, windowType, generation, x, y, z), reservedGeneration);
+    public const byte MaxWindowId = 99;
 
     private OpenContainerSession Open(Func<uint, OpenContainerSession> create, uint? reservedGeneration)
     {
@@ -176,11 +189,15 @@ sealed class PlayerWindows(Func<bool> isDead)
             var projected = ProjectPendingContainer();
             var coalesced = (intent.Action == InventoryWindowIntent.Kind.OpenInventory &&
                     projected?.Target == OpenContainerSession.TargetKind.PlayerInventory) ||
-                (intent.Action == InventoryWindowIntent.Kind.OpenCraftingTable &&
+                (intent.Action == InventoryWindowIntent.Kind.OpenBlock &&
+                    intent.Target == OpenContainerSession.TargetKind.CraftingTable &&
                     projected?.Target == OpenContainerSession.TargetKind.CraftingTable);
             var generation = intent.Action == InventoryWindowIntent.Kind.Close || coalesced
                 ? projected?.Generation ?? 0 : ++_nextGeneration;
-            _requests.Enqueue((intent with { Generation = generation }, null));
+            // A block open reserves its window id now, so the admission projection and the tick agree on it (ADR §188).
+            var windowId = intent.Action != InventoryWindowIntent.Kind.OpenBlock ? intent.WindowId
+                : coalesced ? projected?.WindowId ?? NextWindowId() : NextWindowId();
+            _requests.Enqueue((intent with { Generation = generation, WindowId = windowId }, null));
             _pendingWindows++;
             return true;
         }
@@ -295,14 +312,8 @@ sealed class PlayerWindows(Func<bool> isDead)
         {
             InventoryWindowIntent.Kind.OpenInventory => OpenContainerSession.PlayerInventory(
                     (byte)InventoryContainerMap.WindowInventory, InventoryContainerMap.WindowTypeInventory, window.Generation),
-            InventoryWindowIntent.Kind.OpenChest => new OpenContainerSession(
-                    (byte)InventoryContainerMap.WindowChest, InventoryContainerMap.WindowTypeChest, window.Generation,
-                    OpenContainerSession.TargetKind.Chest, null),
-            InventoryWindowIntent.Kind.OpenCraftingTable => OpenContainerSession.CraftingTable(
-                    (byte)InventoryContainerMap.WindowCraftingTable, InventoryContainerMap.WindowTypeWorkbench, window.Generation),
-            InventoryWindowIntent.Kind.OpenBrewingStand => OpenContainerSession.BrewingStand(
-                    (byte)InventoryContainerMap.WindowBrewingStand, InventoryContainerMap.WindowTypeBrewingStand, window.Generation,
-                    window.X, window.Y, window.Z),
+            InventoryWindowIntent.Kind.OpenBlock => new OpenContainerSession(
+                    window.WindowId, 0, window.Generation, window.Target, null),
             InventoryWindowIntent.Kind.Close when projected is { } active &&
                     (window.WindowId == InventoryWindowIntent.UnknownWindowId || window.WindowId == active.WindowId) &&
                     window.Generation == active.Generation => null,

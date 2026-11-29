@@ -403,12 +403,12 @@ public sealed class PotionsAndBrewingTests
         brewer.Inventory.TrySet(5, glassBottle, 3);
 
         // Reject invalid item in fuel slot (sugar) and multi-item transfer into bottle slot (>1 glass bottle).
-        Assert.False(slots.TryTransfer(brewer, InventorySlotReference.Player(4), InventorySlotReference.BrewingStand(BrewingStandEntity.FuelSlot), 1));
-        Assert.False(slots.TryTransfer(brewer, InventorySlotReference.Player(5), InventorySlotReference.BrewingStand(2), 2));
+        Assert.False(slots.TryTransfer(brewer, InventorySlotReference.Player(4), InventorySlotReference.OpenContainer(BrewingStandEntity.FuelSlot), 1));
+        Assert.False(slots.TryTransfer(brewer, InventorySlotReference.Player(5), InventorySlotReference.OpenContainer(2), 2));
 
-        Assert.True(slots.TryTransfer(brewer, InventorySlotReference.Player(1), InventorySlotReference.BrewingStand(BrewingStandEntity.FuelSlot), 1));
-        Assert.True(slots.TryTransfer(brewer, InventorySlotReference.Player(2), InventorySlotReference.BrewingStand(BrewingStandEntity.FirstBottleSlot), 1));
-        Assert.True(slots.TryTransfer(brewer, InventorySlotReference.Player(3), InventorySlotReference.BrewingStand(BrewingStandEntity.ReagentSlot), 1));
+        Assert.True(slots.TryTransfer(brewer, InventorySlotReference.Player(1), InventorySlotReference.OpenContainer(BrewingStandEntity.FuelSlot), 1));
+        Assert.True(slots.TryTransfer(brewer, InventorySlotReference.Player(2), InventorySlotReference.OpenContainer(BrewingStandEntity.FirstBottleSlot), 1));
+        Assert.True(slots.TryTransfer(brewer, InventorySlotReference.Player(3), InventorySlotReference.OpenContainer(BrewingStandEntity.ReagentSlot), 1));
 
         BrewingStandBottleSync.Sync(fx.World, 2, 65, 2, stand, fx.Players.Online);
         Assert.Equal(Blocks.BrewingStandWithBottles(true, false, false), fx.World.GetBlock(2, 65, 2));

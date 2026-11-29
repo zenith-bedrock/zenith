@@ -170,12 +170,13 @@ sealed class BrewingStandSystem : IGameSystem
         for (var i = 0; i < online.Count; i++)
         {
             var viewer = online[i];
-            if (!viewer.IsInGame || !stand.Openers.Contains(viewer.RuntimeId))
+            if (!viewer.IsInGame || !stand.Openers.Contains(viewer.RuntimeId) || viewer.Windows.OpenContainer is not { } window)
                 continue;
+            // Each viewer in the window id its own open got (ADR §188).
             if (sendContent)
-                viewer.Client.Inventory.SendBrewingStandContent(stand);
+                viewer.Client.Inventory.SendContainerContent(window.WindowId, stand.CaptureSnapshot());
             if (sendData)
-                viewer.Client.Inventory.SendBrewingStandData(stand.BrewTime, stand.FuelAmount, stand.FuelTotal);
+                BrewingStandContainer.SendData(viewer.Client.Inventory, window.WindowId, stand);
         }
     }
 }

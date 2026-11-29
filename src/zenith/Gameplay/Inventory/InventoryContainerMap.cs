@@ -32,10 +32,7 @@ static class InventoryContainerMap
 
     /// <summary>Wire window ids — Gameplay must not reference <c>InventoryContentPacket</c> (ADR §56 hygiene).</summary>
     public const int WindowInventory = 0;
-    public const int WindowChest = 2;
-    /// <summary>ADR §139 — distinct window id from <see cref="WindowChest"/>, arbitrary but stable within one session.</summary>
-    public const int WindowCraftingTable = 3;
-    public const int WindowBrewingStand = 4;
+    // Block container windows get an id per open (1..99, PlayerWindows; ADR §188), not a fixed one per type.
     public const int WindowUI = 124;
     /// <summary>Legacy fixed window id for the armor InventoryContentPacket (Phase XI.2).</summary>
     public const int WindowArmor = 120;
@@ -108,33 +105,11 @@ static class InventoryContainerMap
                 return true;
 
             case BrewingStandInput:
-                if (slot != BrewingStandEntity.ReagentSlot)
-                {
-                    reference = default;
-                    return false;
-                }
-
-                reference = InventorySlotReference.BrewingStand(BrewingStandEntity.ReagentSlot);
-                return true;
-
             case BrewingStandResult:
-                if (slot is < BrewingStandEntity.FirstBottleSlot or > BrewingStandEntity.LastBottleSlot)
-                {
-                    reference = default;
-                    return false;
-                }
-
-                reference = InventorySlotReference.BrewingStand(slot);
-                return true;
-
             case BrewingStandFuel:
-                if (slot != BrewingStandEntity.FuelSlot)
-                {
-                    reference = default;
-                    return false;
-                }
-
-                reference = InventorySlotReference.BrewingStand(BrewingStandEntity.FuelSlot);
+                // A block container's own wire ids address the open container; which index a wire slot is, and whether the open
+                // container has that wire id at all, is the container's to say (checked when the request runs, ADR §188).
+                reference = InventorySlotReference.OpenContainer(slot);
                 return true;
 
             case Armor:
@@ -200,22 +175,6 @@ static class InventoryContainerMap
             case InventorySlotArea.Cursor when reference.Index == 0:
                 containerId = Cursor;
                 wireSlot = 0;
-                return true;
-            case InventorySlotArea.OpenContainer when reference.Index is >= 0 and < ChestStore.DoubleSize:
-                containerId = Chest;
-                wireSlot = (byte)reference.Index;
-                return true;
-            case InventorySlotArea.BrewingStand when reference.Index == BrewingStandEntity.ReagentSlot:
-                containerId = BrewingStandInput;
-                wireSlot = BrewingStandEntity.ReagentSlot;
-                return true;
-            case InventorySlotArea.BrewingStand when reference.Index is >= BrewingStandEntity.FirstBottleSlot and <= BrewingStandEntity.LastBottleSlot:
-                containerId = BrewingStandResult;
-                wireSlot = (byte)reference.Index;
-                return true;
-            case InventorySlotArea.BrewingStand when reference.Index == BrewingStandEntity.FuelSlot:
-                containerId = BrewingStandFuel;
-                wireSlot = BrewingStandEntity.FuelSlot;
                 return true;
             case InventorySlotArea.Armor when reference.Index is >= 0 and < PlayerInventory.ArmorSize:
                 containerId = Armor;

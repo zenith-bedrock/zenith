@@ -68,7 +68,9 @@ public class InventoryContainerMapTests
         Assert.Equal(InventoryContainerMap.Cursor, cc);
         Assert.Equal(0, sc);
 
-        Assert.True(InventoryContainerMap.TryToWire(InventorySlotReference.OpenContainer(3), out var c7, out var s7));
+        // An open-container slot has no fixed wire id: the open container maps it (a chest's slot 3 is container 7 slot 3, ADR §188).
+        Assert.False(InventoryContainerMap.TryToWire(InventorySlotReference.OpenContainer(3), out _, out _));
+        Assert.True(new ChestContainer(null!, (0, 0, 0), OpenChestView.Single(0, 0, 0)).TryToWire(3, out var c7, out var s7));
         Assert.Equal(InventoryContainerMap.Chest, c7);
         Assert.Equal(3, s7);
 

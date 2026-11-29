@@ -55,7 +55,7 @@ public class ChestLidTests
 
         Assert.True(player.Windows.SubmitWindowIntent(
             InventoryWindowIntent.Close(
-                (byte)InventoryContainerMap.WindowChest,
+                player.Windows.OpenContainer!.Value.WindowId,
                 ContainerOpenPacket.WindowTypeChest)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Null(player.Windows.OpenChest);
@@ -80,7 +80,7 @@ public class ChestLidTests
 
         Assert.True(a.Windows.SubmitWindowIntent(
             InventoryWindowIntent.Close(
-                (byte)InventoryContainerMap.WindowChest,
+                a.Windows.OpenContainer!.Value.WindowId,
                 ContainerOpenPacket.WindowTypeChest)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Null(a.Windows.OpenChest);
@@ -89,7 +89,7 @@ public class ChestLidTests
 
         Assert.True(b.Windows.SubmitWindowIntent(
             InventoryWindowIntent.Close(
-                (byte)InventoryContainerMap.WindowChest,
+                b.Windows.OpenContainer!.Value.WindowId,
                 ContainerOpenPacket.WindowTypeChest)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Null(b.Windows.OpenChest);
@@ -109,7 +109,7 @@ public class ChestLidTests
         Assert.NotNull(player.Windows.OpenChest);
 
         Assert.True(player.Windows.SubmitWindowIntent(
-            InventoryWindowIntent.Close((byte)InventoryContainerMap.WindowChest, ContainerOpenPacket.WindowTypeChest)));
+            InventoryWindowIntent.Close(player.Windows.OpenContainer!.Value.WindowId, ContainerOpenPacket.WindowTypeChest)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Null(player.Windows.OpenChest);
 
@@ -165,7 +165,7 @@ public class ChestLidTests
         Assert.NotNull(player.Windows.OpenChest);
 
         Assert.True(player.Windows.SubmitWindowIntent(
-            InventoryWindowIntent.Close((byte)InventoryContainerMap.WindowChest, 247)));
+            InventoryWindowIntent.Close(player.Windows.OpenContainer!.Value.WindowId, 247)));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Null(player.Windows.OpenChest);
         Assert.Equal(0, fx.World.Chests.OpenerCount(7, 73, 33));

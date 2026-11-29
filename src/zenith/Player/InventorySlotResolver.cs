@@ -17,17 +17,10 @@ static class InventorySlotResolver
         switch (reference.Area)
         {
             case InventorySlotArea.OpenContainer:
-                if (player.Windows.OpenContainer is not { Target: OpenContainerSession.TargetKind.Chest, Chest: { } view })
-                    return InventorySlot.Empty;
-                if (reference.Index < 0 || reference.Index >= view.SlotCount) return InventorySlot.Empty;
-                return world.Chests.GetOpen(view, reference.Index);
-
-            case InventorySlotArea.BrewingStand:
-                if (player.Windows.OpenBrewingStand is not { } bs ||
-                    reference.Index is < 0 or >= BrewingStandEntity.SlotCount ||
-                    !world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var standRead))
-                    return InventorySlot.Empty;
-                return standRead.Slots[reference.Index];
+                // Whatever block container is open (ADR §188); its own indices.
+                return player.Windows.OpenBlockContainer is { } open && (uint)reference.Index < (uint)open.SlotCount
+                    ? open.Get(reference.Index)
+                    : InventorySlot.Empty;
 
             case InventorySlotArea.CraftGrid:
                 return reference.Index is >= 0 and < PlayerCraftUi.GridSize
@@ -70,18 +63,8 @@ static class InventorySlotResolver
         switch (reference.Area)
         {
             case InventorySlotArea.OpenContainer:
-                if (player.Windows.OpenContainer is not { Target: OpenContainerSession.TargetKind.Chest, Chest: { } view })
-                    return false;
-                return reference.Index >= 0 && reference.Index < view.SlotCount &&
-                       world.Chests.TrySetOpen(view, reference.Index, value);
-
-            case InventorySlotArea.BrewingStand:
-                if (player.Windows.OpenBrewingStand is not { } bs ||
-                    reference.Index is < 0 or >= BrewingStandEntity.SlotCount ||
-                    !world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var standWrite))
-                    return false;
-                standWrite.Slots[reference.Index] = value.IsEmpty ? InventorySlot.Empty : value;
-                return true;
+                return player.Windows.OpenBlockContainer is { } open && (uint)reference.Index < (uint)open.SlotCount &&
+                       open.TrySet(reference.Index, value);
 
             case InventorySlotArea.CraftGrid:
                 return reference.Index >= 0 && reference.Index < PlayerCraftUi.GridSize &&

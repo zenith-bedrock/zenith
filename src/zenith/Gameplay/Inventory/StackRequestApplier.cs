@@ -67,6 +67,12 @@ sealed class StackRequestApplier
             return;
         }
 
+        if (!ValidateContainerWire(player.Windows.OpenBlockContainer, intent.Actions))
+        {
+            Reject(player, intent, $"wire container is not the open container's (request {intent.RequestId})");
+            return;
+        }
+
         var before = RequestSnapshot.Capture(player, _world);
 
         var wireTouches = new List<WireTouch>();
@@ -100,28 +106,12 @@ sealed class StackRequestApplier
         if (!intent.UncorrelatedLegacyDrop) protocol.SendItemStackResponseOk(intent.RequestId, player, wireTouches);
         if (player.Windows.InventoryWindowOpen)
             protocol.SendUiInventoryContent(player);
-        if (before.Chest is { } openAfter)
+        if (before.Container is { SlotCount: > 0 } container && player.Windows.OpenContainer is { } window)
         {
-            protocol.SendChestContent(_world.Chests, openAfter);
-            // Every other player looking into the same chest sees the change too, as the brewing stand's viewers do (ADR §184).
-            foreach (var peer in online)
-            {
-                if (!peer.IsInGame || peer.RuntimeId == player.RuntimeId) continue;
-                if (peer.Windows.OpenChest is { } peerView && peerView.Contains(openAfter.PrimaryX, openAfter.PrimaryY, openAfter.PrimaryZ))
-                    peer.Client.Inventory.SendChestContent(_world.Chests, peerView);
-            }
-        }
-        if (before.BrewingStand is { } openStand &&
-            _world.BrewingStands.TryGet(openStand.X, openStand.Y, openStand.Z, out var standAfter))
-        {
-            protocol.SendBrewingStandContent(standAfter);
-            foreach (var peer in online)
-            {
-                if (peer.IsInGame && peer.RuntimeId != player.RuntimeId && standAfter.Openers.Contains(peer.RuntimeId))
-                    peer.Client.Inventory.SendBrewingStandContent(standAfter);
-            }
-            _world.MarkBlockEntityDirty(openStand.X, openStand.Z);
-            BrewingStandBottleSync.Sync(_world, openStand.X, openStand.Y, openStand.Z, standAfter, online);
+            container.SendContent(protocol, window.WindowId);
+            // Every other player looking into the same storage sees the change too (ADR §184, §188).
+            ContainerWindows.SendToOtherViewers(container, player, online);
+            container.Changed(_world, online);
         }
         _world.Persistence.PersistInventory(player);
 
@@ -145,13 +135,6 @@ sealed class StackRequestApplier
             protocol.SendOffhandContent(inventory);
             _world.Persistence.PersistOffhand(player);
             ArmorFanout.BroadcastOffhand(player, online);
-        }
-
-        if (before.Chest is { } openChest)
-        {
-            _world.MarkBlockEntityDirty(openChest.PrimaryX, openChest.PrimaryZ);
-            if (openChest.TryGetPartner(out var ppx, out var ppy, out var ppz))
-                _world.MarkBlockEntityDirty(ppx, ppz);
         }
     }
 
@@ -353,44 +336,34 @@ sealed class StackRequestApplier
         private readonly InventorySlot[] _armor;
         private readonly PlayerCraftUi.FullSnapshot _craft;
         private readonly InventorySlot[] _tableCraft;
-        private readonly InventorySlot[]? _chestSlots;
-        private readonly InventorySlot[]? _brewingSlots;
+        private readonly InventorySlot[]? _containerSlots;
 
-        public OpenChestView? Chest { get; }
-        public (int X, int Y, int Z)? BrewingStand { get; }
+        /// <summary>The block container open when the request started, if any.</summary>
+        public IBlockContainer? Container { get; }
 
         private RequestSnapshot(
             InventorySnapshot inventory,
             InventorySlot[] armor,
             PlayerCraftUi.FullSnapshot craft,
             InventorySlot[] tableCraft,
-            OpenChestView? chest,
-            InventorySlot[]? chestSlots,
-            (int X, int Y, int Z)? brewingStand,
-            InventorySlot[]? brewingSlots)
+            IBlockContainer? container,
+            InventorySlot[]? containerSlots)
         {
             _inventory = inventory;
             _armor = armor;
             _craft = craft;
             _tableCraft = tableCraft;
-            Chest = chest;
-            _chestSlots = chestSlots;
-            BrewingStand = brewingStand;
-            _brewingSlots = brewingSlots;
+            Container = container;
+            _containerSlots = containerSlots;
         }
 
         public static RequestSnapshot Capture(global::Zenith.Player.Player player, World.World world)
         {
-            var chest = player.Windows.OpenChest;
-            var brewing = player.Windows.OpenBrewingStand;
-            InventorySlot[]? brewingSlots = null;
-            if (brewing is { } bs && world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
-                brewingSlots = stand.CaptureSnapshot();
+            var container = player.Windows.OpenBlockContainer;
             return new RequestSnapshot(
                 player.Inventory.CaptureSnapshot(), player.Inventory.SnapshotArmor(),
                 player.Windows.CraftUi.CaptureFullSnapshot(), player.Windows.TableCraftUi.CaptureSnapshot(),
-                chest, chest is { } view ? world.Chests.CaptureOpenSnapshot(view) : null,
-                brewing, brewingSlots);
+                container, container?.Capture());
         }
 
         public void Restore(global::Zenith.Player.Player player, World.World world)
@@ -399,12 +372,27 @@ sealed class StackRequestApplier
             player.Inventory.RestoreArmorSnapshot(_armor);
             player.Windows.CraftUi.RestoreFullSnapshot(_craft);
             player.Windows.TableCraftUi.RestoreSnapshot(_tableCraft);
-            if (Chest is { } view && _chestSlots is not null)
-                world.Chests.RestoreOpenSnapshot(view, _chestSlots);
-            if (BrewingStand is { } bs && _brewingSlots is not null &&
-                world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
-                stand.RestoreSnapshot(_brewingSlots);
+            if (Container is { } container && _containerSlots is not null)
+                container.Restore(_containerSlots);
         }
+    }
+
+    /// <summary>
+    /// Every open-container slot a request names must be named with a wire container id the open container has, at the index it says
+    /// (a chest's slot 3 is not a brewing stand's fuel slot, ADR §188).
+    /// </summary>
+    private static bool ValidateContainerWire(IBlockContainer? container, InventoryStackAction[] actions)
+    {
+        foreach (var action in actions)
+            if (!WireMatches(container, action.From, action.FromWire) || !WireMatches(container, action.To, action.ToWire))
+                return false;
+        return true;
+    }
+
+    private static bool WireMatches(IBlockContainer? container, in InventorySlotReference reference, WireSlot wire)
+    {
+        if (reference.Area != InventorySlotArea.OpenContainer || wire.ContainerId == 0) return true;
+        return container is not null && container.TryFromWire(wire.ContainerId, wire.Slot, out var index) && index == reference.Index;
     }
 
     /// <summary>

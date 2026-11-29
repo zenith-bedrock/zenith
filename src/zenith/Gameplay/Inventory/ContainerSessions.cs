@@ -1,16 +1,12 @@
 using Zenith.Gameplay.Policy;
-using Zenith.Gameplay.Ports;
-using System.Collections.Generic;
-using Zenith.Gameplay.Runtime;
 using Zenith.Player;
-using Zenith.World;
-using Zenith.Gameplay.Replication;
-using Zenith.Gameplay.Survival;
-using Zenith.Gameplay.WorldInteraction;
 
 namespace Zenith.Gameplay.Inventory;
 
-/// <summary>Opening and closing the container a player is looking at (inventory, chest, crafting table) and telling the client.</summary>
+/// <summary>
+/// Opening and closing the window a player is looking at (their inventory, or any block container) and telling the client. One open
+/// path and one close path for every container (ADR §188).
+/// </summary>
 sealed class ContainerSessions
 {
     private readonly World.World _world;
@@ -25,39 +21,17 @@ sealed class ContainerSessions
 
     /// <summary>
     /// Keeps a window that is already open honest: when the player may no longer use the container they have open, the window is closed
-    /// (lid and opener released, client told) and false is returned so the caller refuses whatever they were doing in it.
+    /// (viewer released, client told) and false is returned so the caller refuses whatever they were doing in it.
     /// </summary>
     public bool EnforceAccess(global::Zenith.Player.Player player, IReadOnlyList<global::Zenith.Player.Player> online)
     {
-        if (player.Windows.OpenChest is { } view && !_access.Check(player, view, ContainerAccessKind.Transfer).IsAllowed)
-        {
-            if (player.Windows.OpenContainer is not { } active) return true;
-            ChestLidFanout.ReleaseOpener(online, _world, player);
-            player.Client.Inventory.EndOpenContainerSession();
-            player.Client.Inventory.SendContainerClose(active.WindowId, active.WindowType);
-            player.Level.Logger?.Debug($"Container access withdrawn for {player.Username}; window closed.");
-            return false;
-        }
+        if (player.Windows.OpenBlockContainer is not { } container ||
+            container.CheckAccess(_access, player, ContainerAccessKind.Transfer).IsAllowed)
+            return true;
 
-        if (player.Windows.OpenBrewingStand is { } bs && !_access.Check(player, bs.X, bs.Y, bs.Z, ContainerAccessKind.Transfer).IsAllowed)
-        {
-            if (player.Windows.OpenContainer is not { } active) return true;
-            ReleaseBrewingStandOpener(player);
-            _ = player.Windows.TryClearOpenContainer(out _);
-            player.Client.Inventory.EndOpenContainerSession();
-            player.Client.Inventory.SendContainerClose(active.WindowId, active.WindowType);
-            player.Level.Logger?.Debug($"Brewing stand access withdrawn for {player.Username}; window closed.");
-            return false;
-        }
-
-        return true;
-    }
-
-    public void ReleaseBrewingStandOpener(global::Zenith.Player.Player player)
-    {
-        if (player.Windows.OpenBrewingStand is { } bs &&
-            _world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
-            stand.Openers.Remove(player.RuntimeId);
+        ContainerWindows.Close(player, online, tellClient: true);
+        player.Level.Logger?.Debug($"Container access withdrawn for {player.Username}; window closed.");
+        return false;
     }
 
     public void Apply(
@@ -78,10 +52,7 @@ sealed class ContainerSessions
                 if (inventoryAlreadyOpen && player.Windows.OpenContainer?.Generation == intent.Generation)
                     return;
 
-                if (player.Windows.OpenChest.HasValue)
-                    ChestLidFanout.ReleaseOpener(online, _world, player);
-                if (player.Windows.OpenBrewingStand.HasValue)
-                    ReleaseBrewingStandOpener(player);
+                player.Windows.OpenBlockContainer?.RemoveViewer(player, online);
                 var inventorySession = player.Windows.OpenPlayerContainer(
                     (byte)InventoryContainerMap.WindowInventory,
                     InventoryContainerMap.WindowTypeInventory, intent.Generation);
@@ -94,126 +65,16 @@ sealed class ContainerSessions
                 inv.SendUiInventoryContent(player);
                 break;
 
-            case InventoryWindowIntent.Kind.OpenChest:
-                // Re-checked on the tick, as the brewing stand is: the cell must still be a chest within reach. Without this a client
-                // could have the tick create chest storage on any cell, including one whose column is not resident (ADR §183).
-                if (!Blocks.IsChest(_world.GetBlock(intent.X, intent.Y, intent.Z)) ||
-                    !BlockEditSystem.IsWithinReach(player, intent.X, intent.Y, intent.Z))
-                    return;
-
-                var view = ChestPairing.ViewFor(_world, intent.X, intent.Y, intent.Z);
-                // Judged before anything opens: no storage created, no opener registered, no lid, no contents sent.
-                var access = _access.Check(player, view, ContainerAccessKind.Open);
-                if (!access.IsAllowed)
-                {
-                    player.Level.Logger?.Debug($"Chest open denied for {player.Username} @ {intent.X},{intent.Y},{intent.Z}: {access.Reason}");
-                    return;
-                }
-
-                // A chest block whose storage cell does not exist yet gets one here.
-                _world.Chests.Ensure(view.PrimaryX, view.PrimaryY, view.PrimaryZ);
-                var partnerX = 0;
-                var partnerY = 0;
-                var partnerZ = 0;
-                if (view.TryGetPartner(out partnerX, out partnerY, out partnerZ))
-                    _world.Chests.Ensure(partnerX, partnerY, partnerZ);
-
-                if (player.Windows.OpenChest is { } previous &&
-                    !previous.Contains(intent.X, intent.Y, intent.Z))
-                    ChestLidFanout.ReleaseOpener(online, _world, player);
-                if (player.Windows.OpenBrewingStand.HasValue)
-                    ReleaseBrewingStandOpener(player);
-
-                var chestSession = player.Windows.OpenChestContainer(
-                    (byte)InventoryContainerMap.WindowChest,
-                    InventoryContainerMap.WindowTypeChest,
-                    view, intent.Generation);
-                inv.BeginOpenContainerSession(chestSession.Generation);
-
-                var primaryFirst = _world.Chests.TryAddOpener(
-                    view.PrimaryX, view.PrimaryY, view.PrimaryZ, player.RuntimeId);
-                var partnerFirst = false;
-                if (view.TryGetPartner(out partnerX, out partnerY, out partnerZ))
-                    partnerFirst = _world.Chests.TryAddOpener(partnerX, partnerY, partnerZ, player.RuntimeId);
-
-                if (primaryFirst)
-                    ChestLidFanout.Open(online, player.Client, view.PrimaryX, view.PrimaryY, view.PrimaryZ);
-                if (partnerFirst)
-                    ChestLidFanout.Open(online, player.Client, partnerX, partnerY, partnerZ);
-
-                inv.SendChestOpen(intent.X, intent.Y, intent.Z);
-                inv.SendChestContent(_world.Chests, view);
-                inv.SendInventoryContent(player.Inventory);
-                player.Level.Logger?.Debug(
-                    $"Chest open for {player.Username} @ {intent.X},{intent.Y},{intent.Z} slots={view.SlotCount}");
-                break;
-
-            case InventoryWindowIntent.Kind.OpenCraftingTable:
-                // The cell must still be a crafting table within reach (re-checked on the tick, ADR §183).
-                if (!Blocks.IsCraftingTable(_world.GetBlock(intent.X, intent.Y, intent.Z)) ||
-                    !BlockEditSystem.IsWithinReach(player, intent.X, intent.Y, intent.Z))
-                    return;
-
-                // Same re-transmit-crash risk OpenInventory's dedup guard above exists for.
-                var tableAlreadyOpen = player.Windows.IsAtCraftingTable;
-                if (tableAlreadyOpen && player.Windows.OpenContainer?.Generation == intent.Generation)
-                    return;
-
-                if (player.Windows.OpenChest.HasValue)
-                    ChestLidFanout.ReleaseOpener(online, _world, player);
-                if (player.Windows.OpenBrewingStand.HasValue)
-                    ReleaseBrewingStandOpener(player);
-
-                var tableSession = player.Windows.OpenCraftingTableContainer(
-                    (byte)InventoryContainerMap.WindowCraftingTable,
-                    InventoryContainerMap.WindowTypeWorkbench, intent.Generation);
-                inv.BeginOpenContainerSession(tableSession.Generation);
-                if (!tableAlreadyOpen)
-                    inv.SendCraftingTableOpen(intent.X, intent.Y, intent.Z);
-                inv.SendUiInventoryContent(player);
-                break;
-
-            case InventoryWindowIntent.Kind.OpenBrewingStand:
-                if (!Blocks.IsBrewingStand(_world.GetBlock(intent.X, intent.Y, intent.Z)) ||
-                    !BlockEditSystem.IsWithinReach(player, intent.X, intent.Y, intent.Z))
-                    return;
-
-                var brewAccess = _access.Check(player, intent.X, intent.Y, intent.Z, ContainerAccessKind.Open);
-                if (!brewAccess.IsAllowed)
-                {
-                    player.Level.Logger?.Debug($"Brewing stand open denied for {player.Username} @ {intent.X},{intent.Y},{intent.Z}: {brewAccess.Reason}");
-                    return;
-                }
-
-                if (player.Windows.OpenChest.HasValue)
-                    ChestLidFanout.ReleaseOpener(online, _world, player);
-                if (player.Windows.OpenBrewingStand is { } prevBs &&
-                    (prevBs.X != intent.X || prevBs.Y != intent.Y || prevBs.Z != intent.Z))
-                    ReleaseBrewingStandOpener(player);
-
-                var stand = _world.BrewingStands.Ensure(intent.X, intent.Y, intent.Z);
-                var brewSession = player.Windows.OpenBrewingStandContainer(
-                    (byte)InventoryContainerMap.WindowBrewingStand,
-                    InventoryContainerMap.WindowTypeBrewingStand,
-                    intent.X, intent.Y, intent.Z, intent.Generation);
-                inv.BeginOpenContainerSession(brewSession.Generation);
-                stand.Openers.Add(player.RuntimeId);
-
-                inv.SendBrewingStandOpen(intent.X, intent.Y, intent.Z);
-                inv.SendBrewingStandContent(stand);
-                inv.SendBrewingStandData(stand.BrewTime, stand.FuelAmount, stand.FuelTotal);
-                inv.SendInventoryContent(player.Inventory);
+            case InventoryWindowIntent.Kind.OpenBlock:
+                OpenBlock(player, intent, online);
                 break;
 
             case InventoryWindowIntent.Kind.Close:
                 // Phase XXIII-B fix: real Bedrock clients (documented in PocketMine's
                 // InventoryManager::onClientRemoveWindow, "since 1.21.100 and probably earlier")
                 // sometimes send WindowId 0xFF ("none", signed -1) instead of echoing the actual
-                // window id — e.g. if another UI was already open when the close fired. Zenith's
-                // exact-match check silently rejected that as "stale" and never cleared
-                // player.Windows.OpenContainer, permanently locking the player out of every future
-                // container open (found via real-client testing). Treat 0xFF as "close whatever is
-                // currently open", the same workaround PocketMine uses.
+                // window id — e.g. if another UI was already open when the close fired. Treat 0xFF
+                // as "close whatever is currently open", the same workaround PocketMine uses.
                 if (player.Windows.OpenContainer is not { } active)
                 {
                     player.Level.Logger?.Debug(
@@ -222,15 +83,9 @@ sealed class ContainerSessions
                 }
                 // Phase XXVI fix: WindowType ("ContainerType" on the wire) is NOT validated here —
                 // confirmed against both PocketMine (onClientRemoveWindow only ever reasons about
-                // windowId, the packet's ContainerType field is never even read) and Dragonfly
-                // (ContainerCloseHandler switches purely on WindowID; ContainerType is only echoed
-                // back in the ack, never compared). A real client was observed sending a stale/
-                // unrelated ContainerType (247) on an otherwise-correct close (WindowId matched the
-                // open chest exactly) — the previous WindowType comparison rejected that as
-                // "mismatched", leaving the session open server-side and producing a rapid-fire
-                // reopen loop client-side as it kept retrying. gophertunnel's own doc comment on this
-                // field confirms it exists to validate a *server-initiated* close on the client side,
-                // not something the server should validate on an incoming client-initiated close.
+                // windowId) and Dragonfly (ContainerCloseHandler switches purely on WindowID). A real
+                // client was observed sending a stale/unrelated ContainerType (247) on an otherwise-
+                // correct close.
                 if (active.Generation != intent.Generation ||
                     (intent.WindowId != InventoryWindowIntent.UnknownWindowId && active.WindowId != intent.WindowId))
                 {
@@ -239,17 +94,51 @@ sealed class ContainerSessions
                     return;
                 }
 
-                if (active.Target == OpenContainerSession.TargetKind.Chest)
-                    ChestLidFanout.ReleaseOpener(online, _world, player);
-                else
-                {
-                    if (active.Target == OpenContainerSession.TargetKind.BrewingStand)
-                        ReleaseBrewingStandOpener(player);
-                    _ = player.Windows.TryCloseContainer(active.WindowId, active.WindowType, out _);
-                }
-                inv.EndOpenContainerSession();
-                inv.SendContainerClose(active.WindowId, active.WindowType);
+                ContainerWindows.Close(player, online, tellClient: true);
                 break;
         }
+    }
+
+    /// <summary>
+    /// The cell must still be the container that was clicked, within reach, and open to this player (re-checked on the tick, ADR §183).
+    /// Without the check a client could have the tick create storage on any cell.
+    /// </summary>
+    private void OpenBlock(global::Zenith.Player.Player player, in InventoryWindowIntent intent, IReadOnlyList<global::Zenith.Player.Player> online)
+    {
+        if (!BlockContainers.TryResolve(_world, intent.X, intent.Y, intent.Z, out var container) ||
+            OpenContainerSession.TargetOf(container) != intent.Target ||
+            !container.InReach(player))
+            return;
+
+        var previous = player.Windows.OpenContainer;
+        // Same re-transmit-crash risk the inventory guard above exists for: a crafting table already open in this generation stays as it is.
+        if (previous is { Target: OpenContainerSession.TargetKind.CraftingTable } open && open.Generation == intent.Generation &&
+            intent.Target == OpenContainerSession.TargetKind.CraftingTable)
+            return;
+
+        // Judged before anything opens: no storage created, no viewer registered, no lid, no contents sent.
+        var access = container.CheckAccess(_access, player, ContainerAccessKind.Open);
+        if (!access.IsAllowed)
+        {
+            player.Level.Logger?.Debug($"{container.Kind} open denied for {player.Username} @ {intent.X},{intent.Y},{intent.Z}: {access.Reason}");
+            return;
+        }
+
+        container.Prepare(_world);
+        var reopen = previous?.Container is { } before && before.Kind == container.Kind && before.Cell == container.Cell;
+        if (previous?.Container is { } old && !old.SharesStorageWith(container))
+            old.RemoveViewer(player, online);
+
+        var session = player.Windows.OpenBlock(container, intent.WindowId, intent.Generation);
+        var inv = player.Client.Inventory;
+        inv.BeginOpenContainerSession(session.Generation);
+        container.AddViewer(player, online);
+        // A crafting table re-opened while open must not get a second ContainerOpen (it can crash the client).
+        if (!(reopen && container.Kind == ContainerKind.CraftingTable))
+            container.SendOpen(inv, session.WindowId);
+        container.SendContent(inv, session.WindowId);
+        inv.SendInventoryContent(player.Inventory);
+        inv.SendUiInventoryContent(player);
+        player.Level.Logger?.Debug($"{container.Kind} open for {player.Username} @ {intent.X},{intent.Y},{intent.Z} window={session.WindowId}");
     }
 }

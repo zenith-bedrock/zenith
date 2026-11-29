@@ -83,7 +83,9 @@ public class TableCraftingInteropTests
         Open(fx, player, true);
         Send(player, Transfer(-1, 28, 0, 13, 32));
         Send(player, Transfer(-3, 13, 32, 28, 0));
-        Send(player, [(byte)3, (byte)1, (byte)0], ProtocolInfo.CONTAINER_CLOSE_PACKET);
+        // The client closes the window id its open was allocated (ADR §188), reserved when the open was queued.
+        Assert.True(player.Windows.TryGetInventoryAdmissionSession(out var pending));
+        Send(player, [pending.WindowId, (byte)1, (byte)0], ProtocolInfo.CONTAINER_CLOSE_PACKET);
         Send(player, Transfer(-5, 28, 0, 13, 32)); // A request after close has no UI session.
         Open(fx, player, true);
         Send(player, Transfer(-7, 28, 0, 13, 33));
@@ -164,10 +166,10 @@ public class TableCraftingInteropTests
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("stale-table-wire");
         player.Inventory.TrySetBlock(0, Blocks.OakPlanks, 2);
-        player.Windows.OpenCraftingTableContainer(3, 1);
+        player.OpenCraftingTableForTest(3, 1);
         Send(player, Transfer(-1, 28, 0, 13, 32));
         player.Windows.TryClearOpenContainer(out _);
-        player.Windows.OpenCraftingTableContainer(3, 1);
+        player.OpenCraftingTableForTest(3, 1);
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(2, player.Inventory.Get(0).Count);
         Assert.True(player.Windows.TableCraftUi.GetGrid(0).IsEmpty);

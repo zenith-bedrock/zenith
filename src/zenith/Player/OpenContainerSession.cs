@@ -1,43 +1,42 @@
+using Zenith.Gameplay.Inventory;
 using Zenith.World;
 
 namespace Zenith.Player;
 
 /// <summary>
-/// Authoritative per-player view of the one Bedrock container currently open for that connection.
-/// The window identity is opaque protocol data; the target is a small domain choice for the
-/// containers Zenith ships today. It owns lifecycle only, never inventory transaction rules.
+/// Authoritative per-player view of the one Bedrock window currently open for that connection (ADR §188): its window id (allocated per
+/// open), its wire type, its generation, what kind of window it is, and the block container behind it. It owns lifecycle only, never
+/// inventory transaction rules.
 /// </summary>
 readonly record struct OpenContainerSession(
     byte WindowId,
     byte WindowType,
     uint Generation,
     OpenContainerSession.TargetKind Target,
-    OpenChestView? Chest,
-    (int X, int Y, int Z)? BrewingStandCell = null)
+    IBlockContainer? Container)
 {
+    /// <summary>What a window is, as far as the slot areas a request may name are concerned.</summary>
     public enum TargetKind : byte
     {
+        /// <summary>The player's own inventory (and its 2×2 grid).</summary>
         PlayerInventory = 1,
-        Chest = 2,
+
+        /// <summary>A block container with slots of its own (chest, brewing stand): requests address them as the open container.</summary>
+        BlockStorage = 2,
+
+        /// <summary>A crafting table: its 3×3 grid is the player's own (ADR §139).</summary>
         CraftingTable = 3,
-        BrewingStand = 4
     }
 
     public static OpenContainerSession PlayerInventory(byte windowId, byte windowType, uint generation) =>
         new(windowId, windowType, generation, TargetKind.PlayerInventory, null);
 
-    public static OpenContainerSession ChestView(
-        byte windowId, byte windowType, uint generation, in OpenChestView chest) =>
-        new(windowId, windowType, generation, TargetKind.Chest, chest);
+    public static OpenContainerSession Block(byte windowId, uint generation, IBlockContainer container) =>
+        new(windowId, container.WindowType, generation, TargetOf(container), container);
 
-    /// <summary>
-    /// ADR §139 — a crafting table has no shared/persistent storage (unlike Chest): the 3×3 grid
-    /// lives entirely on the opening player's own <see cref="PlayerTableCraftUi"/>, so this session
-    /// carries no view payload, just the target kind.
-    /// </summary>
-    public static OpenContainerSession CraftingTable(byte windowId, byte windowType, uint generation) =>
-        new(windowId, windowType, generation, TargetKind.CraftingTable, null);
+    public static TargetKind TargetOf(IBlockContainer container) =>
+        container.Kind == ContainerKind.CraftingTable ? TargetKind.CraftingTable : TargetKind.BlockStorage;
 
-    public static OpenContainerSession BrewingStand(byte windowId, byte windowType, uint generation, int x, int y, int z) =>
-        new(windowId, windowType, generation, TargetKind.BrewingStand, null, (x, y, z));
+    /// <summary>The chest (or double chest) behind the window; null for any other window.</summary>
+    public OpenChestView? Chest => Container is ChestContainer chest ? chest.View : null;
 }

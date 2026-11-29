@@ -50,7 +50,7 @@ public sealed class ChestViewersTests
             [InventoryStackAction.Transfer(InventorySlotReference.OpenContainer(0), InventorySlotReference.Player(toSlot), count)],
             player.Windows.OpenContainer!.Value.Generation,
             requiresOpenContainer: true,
-            OpenContainerSession.TargetKind.Chest);
+            OpenContainerSession.TargetKind.BlockStorage);
 
     private static int DirtIn(Player.Player player)
     {
@@ -74,7 +74,7 @@ public sealed class ChestViewersTests
         fx.TickInventory();
 
         Assert.Equal(5, DirtIn(a));
-        Assert.True(bRec.Count("SendChestContent") >= 1, "the other viewer must be sent the chest's new content");
+        Assert.True(bRec.Count("SendContainerContent") >= 1, "the other viewer must be sent the chest's new content");
     }
 
     [Fact]

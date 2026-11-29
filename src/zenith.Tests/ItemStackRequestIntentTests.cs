@@ -156,7 +156,7 @@ public class ItemStackRequestIntentTests
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 1)));
 
         SubmitCraftRecipeRequest(player, requestId: 503, TestRecipes.OakLogToPlanks);
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
 
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
 
@@ -170,7 +170,7 @@ public class ItemStackRequestIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("chest-craft");
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 1)));
 
         SubmitCraftRecipeRequest(player, requestId: 504, TestRecipes.OakLogToPlanks);
@@ -211,7 +211,7 @@ public class ItemStackRequestIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("mixed-ui");
-        player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
+        player.OpenChestForTest(2, 0, OpenChestView.Single(1, 64, 1));
 
         SubmitChestAndCraftRequest(player, requestId: 507, TestRecipes.OakLogToPlanks);
 

@@ -41,12 +41,12 @@ sealed class InventorySlots
 
         var src = GetSlot(player, from);
         if (src.IsEmpty || count > src.Count) return false;
-        if (!CanPlaceInArmorSlot(player, to, src) || !CanPlaceInBrewingStandSlot(player, to, src.Id, count)) return false;
+        if (!CanPlace(player, to, src with { Count = count })) return false;
 
         var dst = GetSlot(player, to);
         if (!dst.IsEmpty && dst.Id != src.Id) return false;
 
-        var limit = IsBrewingBottleSlot(to) ? 1 : ItemStackLimits.For(src.Id);
+        var limit = Capacity(player, to, src.Id);
         var space = limit - (dst.IsEmpty ? 0 : dst.Count);
         if (count > space) return false;
 
@@ -101,58 +101,43 @@ sealed class InventorySlots
 
         var sa = GetSlot(player, a);
         var sb = GetSlot(player, b);
-        if (!CanPlaceInArmorSlot(player, a, sb) || !CanPlaceInArmorSlot(player, b, sa)) return false;
-        if (!CanPlaceInBrewingStandSlot(player, a, sb.Id, sb.Count) ||
-            !CanPlaceInBrewingStandSlot(player, b, sa.Id, sa.Count))
-            return false;
+        if (!CanPlace(player, a, sb) || !CanPlace(player, b, sa)) return false;
+        if ((!sb.IsEmpty && sb.Count > Capacity(player, a, sb.Id)) || (!sa.IsEmpty && sa.Count > Capacity(player, b, sa.Id))) return false;
         if (!TrySetSlot(player, a, sb)) return false;
         if (!TrySetSlot(player, b, sa)) return false;
         return true;
     }
 
     /// <summary>
-    /// Server-authoritative armor slot-type guard (Phase XI.2): a piece can only land in the armor
-    /// slot matching its equipment kind. Every other area accepts any item, unchanged.
+    /// Whether a player may put <paramref name="value"/> into the slot (an empty value always may): an armor piece only into the armor
+    /// slot of its kind (Phase XI.2), nothing into a result (ADR §188), and into a block container only what that slot accepts.
     /// </summary>
-    private static bool CanPlaceInArmorSlot(global::Zenith.Player.Player player, in InventorySlotReference reference, InventorySlot value)
+    private static bool CanPlace(global::Zenith.Player.Player player, in InventorySlotReference reference, InventorySlot value)
     {
-        if (reference.Area != InventorySlotArea.Armor) return true;
         if (value.IsEmpty) return true;
-        return ArmorItems.TryGet(player.ItemPalette, value.Id, out var slot, out _) &&
-               slot == reference.Index;
+        return reference.Area switch
+        {
+            InventorySlotArea.Armor => ArmorItems.TryGet(player.ItemPalette, value.Id, out var slot, out _) && slot == reference.Index,
+            InventorySlotArea.CraftResult => false,
+            InventorySlotArea.OpenContainer => player.Windows.OpenBlockContainer is { } open &&
+                !open.IsTakeOnly(reference.Index) && open.Accepts(reference.Index, value, player.ItemPalette),
+            _ => true
+        };
     }
 
-    private static bool IsBrewingBottleSlot(in InventorySlotReference reference) =>
-        reference.Area == InventorySlotArea.BrewingStand &&
-        reference.Index is >= BrewingStandEntity.FirstBottleSlot and <= BrewingStandEntity.LastBottleSlot;
-
-    private static bool CanPlaceInBrewingStandSlot(
-        global::Zenith.Player.Player player,
-        in InventorySlotReference reference,
-        StackId id,
-        int incomingCount)
-    {
-        if (reference.Area != InventorySlotArea.BrewingStand || id.IsEmpty || incomingCount <= 0) return true;
-        if (reference.Index == BrewingStandEntity.ReagentSlot) return true;
-        if (!id.IsItem || !player.ItemPalette.TryGetName(id.Value, out var name)) return false;
-        if (reference.Index == BrewingStandEntity.FuelSlot)
-            return name == ItemNames.BlazePowder;
-        return incomingCount <= 1 && (PotionItems.IsBottleItemName(name) || name == ItemNames.GlassBottle);
-    }
+    private static int Capacity(global::Zenith.Player.Player player, in InventorySlotReference reference, StackId id) =>
+        reference.Area == InventorySlotArea.OpenContainer && player.Windows.OpenBlockContainer is { } open
+            ? open.Capacity(reference.Index, id)
+            : ItemStackLimits.For(id);
 
     public bool IsValidReference(global::Zenith.Player.Player player, in InventorySlotReference reference)
     {
         return reference.Area switch
         {
-            InventorySlotArea.OpenContainer => player.Windows.OpenContainer is
-                { Target: OpenContainerSession.TargetKind.Chest, Chest: { } view } &&
-                reference.Index >= 0 && reference.Index < view.SlotCount && IsOpenChestAccessible(player, view) &&
-                _access.Check(player, view, ContainerAccessKind.Transfer).IsAllowed,
-            InventorySlotArea.BrewingStand => player.Windows.OpenBrewingStand is { } bs &&
-                reference.Index is >= 0 and < BrewingStandEntity.SlotCount &&
-                Blocks.IsBrewingStand(_world.GetBlock(bs.X, bs.Y, bs.Z)) &&
-                BlockEditSystem.IsWithinReach(player, bs.X, bs.Y, bs.Z) &&
-                _access.Check(player, bs.X, bs.Y, bs.Z, ContainerAccessKind.Transfer).IsAllowed,
+            // The block must still be there and within reach, and the player still allowed in (ADR §188).
+            InventorySlotArea.OpenContainer => player.Windows.OpenBlockContainer is { } open &&
+                (uint)reference.Index < (uint)open.SlotCount && open.IsStillThere(_world) && open.InReach(player) &&
+                open.CheckAccess(_access, player, ContainerAccessKind.Transfer).IsAllowed,
             InventorySlotArea.CraftGrid => reference.Index >= 0 && reference.Index < PlayerCraftUi.GridSize,
             InventorySlotArea.TableCraftGrid => player.Windows.IsAtCraftingTable &&
                 reference.Index >= 0 && reference.Index < PlayerTableCraftUi.GridSize,
@@ -165,35 +150,4 @@ sealed class InventorySlots
         };
     }
 
-    private bool IsOpenChestAccessible(global::Zenith.Player.Player player, in OpenChestView view)
-    {
-        if (!Blocks.IsChest(_world.GetBlock(view.PrimaryX, view.PrimaryY, view.PrimaryZ)))
-            return false;
-
-        var primaryInReach = BlockEditSystem.IsWithinReach(player, view.PrimaryX, view.PrimaryY, view.PrimaryZ);
-        if (!view.TryGetPartner(out var partnerX, out var partnerY, out var partnerZ))
-            return primaryInReach;
-
-        return Blocks.IsChest(_world.GetBlock(partnerX, partnerY, partnerZ)) &&
-               (primaryInReach || BlockEditSystem.IsWithinReach(player, partnerX, partnerY, partnerZ));
-    }
-
-    private static void AddWireTouch(List<WireTouch> touches, in InventorySlotReference reference, WireSlot wire)
-    {
-        if (wire.ContainerId == 0 && InventoryContainerMap.TryToWire(reference, out var c, out var s))
-            AddWireTouch(touches, reference, c, s);
-        else
-            AddWireTouch(touches, reference, wire.ContainerId, wire.Slot);
-    }
-
-    private static void AddWireTouch(List<WireTouch> touches, in InventorySlotReference reference, byte containerId, byte slot)
-    {
-        foreach (var t in touches)
-        {
-            if (t.Reference == reference && t.ContainerId == containerId && t.Slot == slot)
-                return;
-        }
-
-        touches.Add(new WireTouch(reference, containerId, slot));
-    }
 }

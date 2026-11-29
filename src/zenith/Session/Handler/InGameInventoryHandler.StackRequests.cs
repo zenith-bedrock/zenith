@@ -316,10 +316,9 @@ partial class InGameSessionHandler
     {
         return reference.Area switch
         {
+            // Any block container with slots; whether the wire container is that container's is checked on the tick (ADR §188).
             InventorySlotArea.OpenContainer =>
-                TryRequireTarget(OpenContainerSession.TargetKind.Chest, ref requiresSession, ref requiredTarget),
-            InventorySlotArea.BrewingStand =>
-                TryRequireTarget(OpenContainerSession.TargetKind.BrewingStand, ref requiresSession, ref requiredTarget),
+                TryRequireTarget(OpenContainerSession.TargetKind.BlockStorage, ref requiresSession, ref requiredTarget),
             InventorySlotArea.CraftGrid =>
                 TryRequireTarget(OpenContainerSession.TargetKind.PlayerInventory, ref requiresSession, ref requiredTarget),
             InventorySlotArea.TableCraftGrid =>

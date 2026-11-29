@@ -263,10 +263,8 @@ sealed class BlockEditSystem : IGameSystem
         if (!creative && !IsBreakAuthorized(player, edit, previous, clock))
             return RejectBreak(player, online, edit);
 
-        // Resolve pair + SoftCap check while the broken cell still has its chest rid (§56 / §36).
-        var wasChest = Blocks.IsChest(previous);
-        var wasBrewingStand = Blocks.IsBrewingStand(previous);
-        var pairView = wasChest ? ChestPairing.ViewFor(_world, edit.X, edit.Y, edit.Z) : default;
+        // The container is resolved while the broken cell is still its block (a chest's pair still stands, §56 / §36).
+        var container = BlockContainers.TryResolveBroken(_world, edit.X, edit.Y, edit.Z, previous, out var resolved) ? resolved : null;
 
         // Plan the whole edit (a door takes its other half along) without touching anything, and let the policies judge it.
         _extra.Clear();
@@ -277,7 +275,7 @@ sealed class BlockEditSystem : IGameSystem
             return DenyBreak(player, online, edit, decision);
 
         var shouldDrop = !creative && _world.Rules.DoTileDrops && ShouldDropBrokenBlock(previous, player);
-        if (!TryPlanDrops(player, edit, previous, wasChest, wasBrewingStand, shouldDrop, out var floorDropRequests))
+        if (!TryPlanDrops(player, edit, previous, container, shouldDrop, out var floorDropRequests))
             return RejectBreak(player, online, edit);
 
         if (!_world.TrySetBlock(edit.X, edit.Y, edit.Z, edit.BlockRuntimeId))
@@ -301,10 +299,13 @@ sealed class BlockEditSystem : IGameSystem
         if (player.Dig.IsBreakTarget(edit.X, edit.Y, edit.Z))
             player.Dig.AbortBreak();
 
-        if (wasChest)
-            ReleaseBrokenChest(player, edit, pairView, online);
-        else if (wasBrewingStand)
-            ReleaseBrokenBrewingStand(edit, online);
+        if (container is not null)
+        {
+            // Every viewer's window closes, whatever the container (ADR §188): a window left open on a block that no longer exists
+            // would have the server refuse everything its client does next, and a crafting table's grid would keep crafting 3x3.
+            ContainerWindows.CloseAllCovering(edit.X, edit.Y, edit.Z, online);
+            container.Remove(_world, online, player.Client);
+        }
 
         if (floorDropRequests is { Count: > 0 })
         {
@@ -414,56 +415,20 @@ sealed class BlockEditSystem : IGameSystem
         global::Zenith.Player.Player player,
         in BlockEditIntent edit,
         int previous,
-        bool wasChest,
-        bool wasBrewingStand,
+        IBlockContainer? container,
         bool shouldDrop,
         out List<FloorDropFanout.DepositRequest>? requests)
     {
         requests = null;
-        if (wasChest)
+        if (container is { SlotCount: > 0 })
         {
+            // What the container held always falls out; the block itself only when it would drop.
             requests = [];
-            if (_world.Chests.TryGetSlots(edit.X, edit.Y, edit.Z, out var chestSlots))
+            foreach (var stack in container.BrokenContents())
             {
-                foreach (var stack in chestSlots)
-                {
-                    if (stack.IsEmpty) continue;
-                    var id = stack.Id.IsBlock
-                        ? StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(stack.Id.Value))
-                        : stack.Id;
-                    requests.Add(new FloorDropFanout.DepositRequest(id, stack.Count));
-                }
-            }
-
-            if (shouldDrop)
-            {
-                var chestId = StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(Blocks.Chest));
-                requests.Add(new FloorDropFanout.DepositRequest(chestId, 1));
-            }
-
-            if (requests.Count > 0 && !FloorDropFanout.CanDepositBatch(_world, edit.X, edit.Y, edit.Z, requests))
-            {
-                player.Level.Logger?.Debug(
-                    $"Break refused (no chest-loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
-                return false;
-            }
-
-            return true;
-        }
-
-        if (wasBrewingStand)
-        {
-            requests = [];
-            if (_world.BrewingStands.TryGet(edit.X, edit.Y, edit.Z, out var stand))
-            {
-                foreach (var stack in stand.Slots)
-                {
-                    if (stack.IsEmpty) continue;
-                    var id = stack.Id.IsBlock
-                        ? StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(stack.Id.Value))
-                        : stack.Id;
-                    requests.Add(new FloorDropFanout.DepositRequest(id, stack.Count));
-                }
+                if (stack.IsEmpty) continue;
+                var id = stack.Id.IsBlock ? StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(stack.Id.Value)) : stack.Id;
+                requests.Add(new FloorDropFanout.DepositRequest(id, stack.Count));
             }
 
             if (shouldDrop)
@@ -477,7 +442,7 @@ sealed class BlockEditSystem : IGameSystem
             if (requests.Count > 0 && !FloorDropFanout.CanDepositBatch(_world, edit.X, edit.Y, edit.Z, requests))
             {
                 player.Level.Logger?.Debug(
-                    $"Break refused (no brewing-stand loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
+                    $"Break refused (no {container.Kind} loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
                 return false;
             }
 
@@ -496,57 +461,6 @@ sealed class BlockEditSystem : IGameSystem
         player.Level.Logger?.Debug(
             $"Break refused (no loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
         return false;
-    }
-
-    /// <summary>Closes the lids, clears every viewer's open window on the chest, and dumps its storage (the loot is already planned).</summary>
-    private void ReleaseBrokenChest(global::Zenith.Player.Player player, in BlockEditIntent edit, OpenChestView pairView, IReadOnlyList<global::Zenith.Player.Player> online)
-    {
-        var lidBroken = _world.Chests.ClearOpeners(edit.X, edit.Y, edit.Z);
-        var lidPartner = false;
-        var partnerX = 0;
-        var partnerY = 0;
-        var partnerZ = 0;
-        if (pairView.TryGetOther(edit.X, edit.Y, edit.Z, out partnerX, out partnerY, out partnerZ))
-            lidPartner = _world.Chests.ClearOpeners(partnerX, partnerY, partnerZ);
-
-        // Every viewer's window closes, as the brewing stand's do (ADR §184): a window left open on a chest that no longer exists
-        // would have the server refuse everything its client does next.
-        foreach (var peer in online)
-        {
-            if (peer.Windows.OpenChest is { } open && open.Contains(edit.X, edit.Y, edit.Z) &&
-                peer.Windows.TryClearOpenContainer(out var closed))
-            {
-                peer.Client.Inventory.EndOpenContainerSession();
-                peer.Client.Inventory.SendContainerClose(closed.WindowId, closed.WindowType);
-            }
-        }
-
-        if (lidBroken)
-            ChestLidFanout.Close(online, player.Client, edit.X, edit.Y, edit.Z);
-        if (lidPartner)
-            ChestLidFanout.Close(online, player.Client, partnerX, partnerY, partnerZ);
-
-        _ = _world.Chests.RemoveAndDump(edit.X, edit.Y, edit.Z);
-
-        // The partner is a single chest again.
-        if (pairView.TryGetOther(edit.X, edit.Y, edit.Z, out partnerX, out partnerY, out partnerZ))
-            ChestActorFanout.Publish(online, _world, partnerX, partnerY, partnerZ);
-    }
-
-    private void ReleaseBrokenBrewingStand(in BlockEditIntent edit, IReadOnlyList<global::Zenith.Player.Player> online)
-    {
-        foreach (var peer in online)
-        {
-            if (peer.Windows.OpenBrewingStand is { } open &&
-                open.X == edit.X && open.Y == edit.Y && open.Z == edit.Z &&
-                peer.Windows.TryClearOpenContainer(out var closed))
-            {
-                peer.Client.Inventory.EndOpenContainerSession();
-                peer.Client.Inventory.SendContainerClose(closed.WindowId, closed.WindowType);
-            }
-        }
-
-        _ = _world.BrewingStands.TryRemove(edit.X, edit.Y, edit.Z, out _);
     }
 
     /// <summary>Applies the shape writes a placement/removal produced (the other half of a door); drops those a world refuses.</summary>

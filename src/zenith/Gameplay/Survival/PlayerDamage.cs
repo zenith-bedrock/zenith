@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Inventory;
 using Zenith.Rulebook;
 using Zenith.Gameplay.Ports;
 using Zenith.Player;
@@ -15,7 +16,7 @@ internal enum PlayerDamageOutcome { NotApplied, Hurt, Died }
 /// skipped the way two independent static calls could be. Deliberately not named "Replicate": for
 /// <see cref="PlayerDamageOutcome.Hurt"/> it really is pure notification (safe to reason about as
 /// "just packets"), but for <see cref="PlayerDamageOutcome.Died"/> it also runs
-/// <see cref="ChestLidFanout.ReleaseOpener"/>/<see cref="FloorDropFanout.TryDropDeathLoot"/> —
+/// <see cref="Zenith.Gameplay.Inventory.ContainerWindows.Close"/>/<see cref="FloorDropFanout.TryDropDeathLoot"/> —
 /// both bundle a real state mutation (closing the chest, moving inventory into world floor drops)
 /// atomically with their notification, by existing design elsewhere in this codebase, and both need
 /// <c>online</c> for that same atomic commit-and-publish. A death is not actually finished — loot
@@ -45,7 +46,8 @@ internal readonly record struct PlayerDamageResult(
 
         PlayerVisibility.RelayDeath(Player, online);
         var world = Player.Level;
-        if (Player.Windows.OpenChest.HasValue) ChestLidFanout.ReleaseOpener(online, world, Player);
+        // Whatever window was open closes with the death (a chest lid among them); the client closes its own UI (ADR §188).
+        ContainerWindows.Close(Player, online, tellClient: false);
         // keepInventory: the player dies but the items stay where they are (Creative already keeps everything).
         if (Player.GameMode != GameMode.Creative && !world.Rules.KeepInventory)
             _ = FloorDropFanout.TryDropDeathLoot(world, Players, online, Player);

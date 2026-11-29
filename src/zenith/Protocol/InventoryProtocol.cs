@@ -148,32 +148,13 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         return wire;
     }
 
-    public void SendChestContent(ChestStore chests, in OpenChestView view)
+    public void SendContainerContent(byte windowId, IReadOnlyList<InventorySlot> slots)
     {
-        var wire = new NetworkItemStack[view.SlotCount];
-        for (var i = 0; i < view.SlotCount; i++)
-        {
-            wire[i] = DescribeForWire(InventorySlotReference.OpenContainer(i), chests.GetOpen(view, i));
-        }
+        var wire = new NetworkItemStack[slots.Count];
+        for (var i = 0; i < slots.Count; i++)
+            wire[i] = DescribeForWire(InventorySlotReference.OpenContainer(i), slots[i]);
 
-        _session.SendDataPacket(new InventoryContentPacket
-        {
-            WindowId = InventoryContentPacket.WindowChest,
-            Slots = wire
-        });
-    }
-
-    public void SendBrewingStandContent(BrewingStandEntity stand)
-    {
-        var wire = new NetworkItemStack[BrewingStandEntity.SlotCount];
-        for (var i = 0; i < wire.Length; i++)
-            wire[i] = DescribeForWire(InventorySlotReference.BrewingStand(i), stand.Slots[i]);
-
-        _session.SendDataPacket(new InventoryContentPacket
-        {
-            WindowId = InventoryContainerMap.WindowBrewingStand,
-            Slots = wire
-        });
+        _session.SendDataPacket(new InventoryContentPacket { WindowId = windowId, Slots = wire });
     }
 
     /// <summary>
@@ -255,12 +236,12 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         });
     }
 
-    public void SendChestOpen(int blockX, int blockY, int blockZ)
+    public void SendBlockContainerOpen(byte windowId, byte windowType, int blockX, int blockY, int blockZ)
     {
         _session.SendDataPacket(new ContainerOpenPacket
         {
-            WindowId = (byte)InventoryContentPacket.WindowChest,
-            WindowType = ContainerOpenPacket.WindowTypeChest,
+            WindowId = windowId,
+            WindowType = windowType,
             BlockX = blockX,
             BlockY = blockY,
             BlockZ = blockZ,
@@ -268,39 +249,8 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         });
     }
 
-    public void SendCraftingTableOpen(int blockX, int blockY, int blockZ)
-    {
-        _session.SendDataPacket(new ContainerOpenPacket
-        {
-            WindowId = (byte)InventoryContainerMap.WindowCraftingTable,
-            WindowType = ContainerOpenPacket.WindowTypeWorkbench,
-            BlockX = blockX,
-            BlockY = blockY,
-            BlockZ = blockZ,
-            ActorUniqueId = -1
-        });
-    }
-
-    public void SendBrewingStandOpen(int blockX, int blockY, int blockZ)
-    {
-        _session.SendDataPacket(new ContainerOpenPacket
-        {
-            WindowId = (byte)InventoryContainerMap.WindowBrewingStand,
-            WindowType = ContainerOpenPacket.WindowTypeBrewingStand,
-            BlockX = blockX,
-            BlockY = blockY,
-            BlockZ = blockZ,
-            ActorUniqueId = -1
-        });
-    }
-
-    public void SendBrewingStandData(short brewTime, short fuelAmount, short fuelTotal)
-    {
-        const byte windowId = (byte)InventoryContainerMap.WindowBrewingStand;
-        _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = ContainerSetDataPacket.PropertyBrewTime, Value = brewTime });
-        _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = ContainerSetDataPacket.PropertyFuelAmount, Value = fuelAmount });
-        _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = ContainerSetDataPacket.PropertyFuelTotal, Value = fuelTotal });
-    }
+    public void SendContainerData(byte windowId, int property, int value) =>
+        _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = property, Value = value });
 
     public void SendContainerClose(byte windowId, byte windowType)
     {
