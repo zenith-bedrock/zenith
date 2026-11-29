@@ -236,6 +236,10 @@ static class Blocks
     /// <summary>Blocks BDS turns into a falling block when unsupported (sand, gravel, concrete powder, anvils…; ADR §186).</summary>
     public static bool IsGravity(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId)?.Falls ?? false;
 
+    /// <summary>What touching the block does to a body, in its current state (ADR §189); null when nothing.</summary>
+    public static BlockContact? ContactOf(int runtimeId) =>
+        Current.Catalog.States.FamilyOf(runtimeId)?.Definition?.Contact is { } contact && contact.AppliesTo(runtimeId) ? contact : null;
+
     /// <summary>How the block meets water, as BDS answered for its type (ADR §189).</summary>
     public static WaterContact WaterContactOf(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId)?.Water ?? WaterContact.None;
 

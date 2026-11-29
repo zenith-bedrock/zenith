@@ -40,6 +40,9 @@ sealed class BurnSystem(PlayerManager players, World.World world) : IGameSystem
                 var contact = Burning.ContactAt(world, player.PositionX, player.PositionY, player.PositionZ, alight: before > 0);
                 player.BurnTicks = Burning.Step(before, contact, clock.CurrentTick, out var hurt);
                 if (hurt) PlayerDamage.ApplyCore(player, players, DamageSource.Fire, Burning.Damage, clock.CurrentTick).Conclude(online);
+                // The block the player stands in (or on) may hurt by itself: a campfire, a soul campfire (ADR §189).
+                if (!player.IsDead && Burning.TryContactDamage(world, player.PositionX, player.PositionY, player.PositionZ, clock.CurrentTick, out var source, out var amount))
+                    PlayerDamage.ApplyCore(player, players, source, amount, clock.CurrentTick).Conclude(online);
             }
 
             if ((before > 0) == (player.BurnTicks > 0)) continue;

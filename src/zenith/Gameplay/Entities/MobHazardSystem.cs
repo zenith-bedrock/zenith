@@ -56,6 +56,13 @@ sealed class MobHazardSystem(
             Burn(id, pos, clock.CurrentTick, online, sunlit);
             if (stores.Corpses.Has(id) || !stores.Entities.IsAlive(id)) continue;
 
+            // The block the mob stands in (or on) may hurt by itself (ADR §189).
+            if (Burning.TryContactDamage(world, pos.X, pos.Y, pos.Z, clock.CurrentTick, out var contactSource, out var contactDamage))
+            {
+                damage.TryApplyDamage(id, contactSource, contactDamage, online, clock.CurrentTick);
+                if (stores.Corpses.Has(id) || !stores.Entities.IsAlive(id)) continue;
+            }
+
             Freeze(id, pos, clock.CurrentTick, online);
             if (stores.Corpses.Has(id) || !stores.Entities.IsAlive(id)) continue;
 

@@ -26,18 +26,49 @@ static class Burning
             var fluid = world.FluidAt(bx, feet, bz); // the water a waterlogged block holds counts too (ADR §189)
             if (fluid == FluidType.Water || Blocks.IsPowderSnow(below)) return Extinguish;
             if (fluid == FluidType.Lava) return LavaIgniteTicks;
-            // Bedrock sets a body standing in a lit campfire alight (ADR §188).
-            if (Blocks.IsFire(below) || Zenith.Gameplay.Inventory.CampfireType.IsLit(below)) return FireIgniteTicks;
+            if (IgnitesAt(below, ContactPlace.In) is var ticks and > 0) return ticks;
         }
 
         if (world.TryGetBlock(bx, feet + 1, bz, out var above))
         {
             if (Blocks.IsPowderSnow(above)) return Extinguish;
-            if (Blocks.IsFire(above)) return FireIgniteTicks;
+            if (IgnitesAt(above, ContactPlace.In) is var ticks and > 0) return ticks;
         }
+
+        if (world.TryGetBlock(bx, feet - 1, bz, out var under) && IgnitesAt(under, ContactPlace.On) is var underTicks and > 0)
+            return underTicks;
 
         // Rain falling on a body that is alight puts it out (only asked of a burning body: it scans the sky above).
         return alight && world.Environment.IsRainingAt(bx, feet + 1, bz) ? Extinguish : 0;
+    }
+
+    /// <summary>Fire sets a body alight; so does a block whose contact says so (a lit campfire, ADR §189).</summary>
+    private static int IgnitesAt(int block, ContactPlace place) =>
+        place == ContactPlace.In && Blocks.IsFire(block) ? FireIgniteTicks
+        : Blocks.ContactOf(block) is { IgniteTicks: > 0 } contact && contact.Place == place ? contact.IgniteTicks
+        : 0;
+
+    /// <summary>
+    /// The contact damage a body at the given feet position takes on <paramref name="tick"/> (ADR §189): from the block its feet are in or,
+    /// for a contact that applies on top, the block under them. False when none falls on this tick.
+    /// </summary>
+    public static bool TryContactDamage(World.World world, float x, float y, float z, ulong tick, out DamageSource source, out float amount)
+    {
+        var (bx, bz) = ((int)MathF.Floor(x), (int)MathF.Floor(z));
+        var feet = (int)MathF.Floor(y + 0.1f);
+        return TryHurt(world, bx, feet, bz, ContactPlace.In, tick, out source, out amount) ||
+               TryHurt(world, bx, feet - 1, bz, ContactPlace.On, tick, out source, out amount);
+    }
+
+    private static bool TryHurt(World.World world, int x, int y, int z, ContactPlace place, ulong tick, out DamageSource source, out float amount)
+    {
+        source = default;
+        amount = 0;
+        if (!world.TryGetBlock(x, y, z, out var block) || Blocks.ContactOf(block) is not { } contact || contact.Place != place || !contact.HurtsOn(tick))
+            return false;
+        source = contact.Cause == ContactCause.Fire ? DamageSource.Fire : DamageSource.Contact;
+        amount = contact.Damage;
+        return true;
     }
 
     /// <summary>One tick for a body that has <paramref name="remaining"/> ticks of burning: the new time and whether it takes its damage now.</summary>
