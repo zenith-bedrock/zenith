@@ -207,5 +207,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 190 | [Describe the join once, run it on the loop, and send the immutable packets as bytes encoded at boot](0190-one-join-sequence-on-the-loop.md) |
 | 191 | [One pipeline for living things: a living-body handle, one effect system, one hazard system, one damage pipeline](0191-one-pipeline-for-living-things.md) |
 | 192 | [Split the level from the dimension: rules, difficulty and weather are the level's](0192-level-and-dimension.md) |
+| 193 | [Species as data: collision boxes from the BDS entities, one registration per species, one actor spatial index, potions as data](0193-species-as-data-and-one-actor-spatial-index.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

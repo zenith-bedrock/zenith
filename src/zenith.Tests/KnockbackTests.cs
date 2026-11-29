@@ -96,9 +96,9 @@ public sealed class KnockbackTests
     }
 
     [Theory]
-    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1,"knockback":{"strength":0,"decayPerTick":0.5,"resistance":0}}]}""")]
-    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1,"knockback":{"strength":0.3,"decayPerTick":1,"resistance":0}}]}""")]
-    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1,"knockback":{"strength":0.3,"decayPerTick":0.5,"resistance":1.5}}]}""")]
+    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9},"knockback":{"strength":0,"decayPerTick":0.5,"resistance":0}}]}""")]
+    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9},"knockback":{"strength":0.3,"decayPerTick":1,"resistance":0}}]}""")]
+    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9},"knockback":{"strength":0.3,"decayPerTick":0.5,"resistance":1.5}}]}""")]
     public void A_bad_knockback_profile_fails_to_load(string json)
     {
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));

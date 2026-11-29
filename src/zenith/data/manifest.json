@@ -194,8 +194,8 @@
    "protocol": 2225
   },
   "mobs.json": {
-   "sha256": "a89833e0d4178f518344f57698f99c15e645fc2223bac8f4129ab687802508ec",
-   "bytes": 3672,
+   "sha256": "b464a724eccb657944e513007ca6e2f8702675121b20308057f451360fb06a5e",
+   "bytes": 4295,
    "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor of the entity and component groups each species names); reach, cooldown, knockback push and death animation are Zenith rules (ADR 187).",
    "bedrock_version": "1.26.63.1",
    "protocol": 2225

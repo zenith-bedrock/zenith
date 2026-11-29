@@ -46,7 +46,7 @@ public class MobDefinitionTests
     public void A_damage_sensor_event_no_system_handles_fails_at_boot()
     {
         var fx = new IntentTestFixture();
-        var json = """{"mobs":[{"name":"Zombie","maxHealth":20,"lootTable":"zombie","killExperience":5,"damageSensor":[{"dealsDamage":"no","onDamage":{"event":"become_witch"}}]}]}""";
+        var json = """{"mobs":[{"name":"Zombie","maxHealth":20,"lootTable":"zombie","killExperience":5,"collisionBox":{"width":0.6,"height":1.9},"damageSensor":[{"dealsDamage":"no","onDamage":{"event":"become_witch"}}]}]}""";
         var definition = MobDefinitions.Parse(Json(json))["Zombie"];
 
         var error = Assert.Throws<InvalidDataException>(() =>
@@ -64,14 +64,26 @@ public class MobDefinitionTests
     }
 
     [Theory]
-    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":0,"lootTable":"x","killExperience":1}]}""")]
-    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"","killExperience":1}]}""")]
+    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":0,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9}}]}""")]
+    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"","killExperience":1,"collisionBox":{"width":0.6,"height":1.9}}]}""")]
     [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":-1}]}""")]
-    [InlineData("""{"mobs":[{"name":"","maxHealth":5,"lootTable":"x","killExperience":1}]}""")]
-    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1},{"name":"Zombie","maxHealth":6,"lootTable":"x","killExperience":1}]}""")]
-    [InlineData("""{"mobs":[{"name":"Dragon","maxHealth":5,"lootTable":"x","killExperience":1}]}""")]
+    [InlineData("""{"mobs":[{"name":"","maxHealth":5,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9}}]}""")]
+    [InlineData("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9}},{"name":"Zombie","maxHealth":6,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9}}]}""")]
+    [InlineData("""{"mobs":[{"name":"Dragon","maxHealth":5,"lootTable":"x","killExperience":1,"collisionBox":{"width":0.6,"height":1.9}}]}""")]
     public void A_bad_entry_fails_to_load(string json)
     {
         Assert.Throws<InvalidDataException>(() => MobDefinitions.Parse(Json(json)));
+    }
+
+    [Fact]
+    public void Each_species_collision_box_is_the_BDS_entitys()
+    {
+        Assert.Equal((1.4f, 2.9f), MobDefinitions.Golem.Dimensions);   // the hand-typed table had 2.7
+        Assert.Equal((0.6f, 0.3f), MobDefinitions.Fish.Dimensions);    // and 0.5 wide
+        Assert.Equal((0.6f, 1.9f), MobDefinitions.Zombie.Dimensions);
+        Assert.Equal((0.98f, 0.7f), MobDefinitions.Minecart.Dimensions);
+        Assert.All(MobDefinitions.All, d => Assert.True(d.Dimensions.Width > 0f && d.Dimensions.Height > 0f, d.Name));
+        Assert.Throws<InvalidDataException>(() =>
+            MobDefinitions.Parse(Json("""{"mobs":[{"name":"Zombie","maxHealth":5,"lootTable":"x","killExperience":1}]}""")));
     }
 }

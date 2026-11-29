@@ -102,7 +102,8 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(`bedrock-data pack-tables`, ADR 187): maxHealth (minecraft:health max), families (minecraft:type_family), melee damage " +
         "(minecraft:attack; a range gives damage and damageMax), knockback resistance (minecraft:knockback_resistance), lootTable " +
         "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
-        "equipment), damageSensor (minecraft:damage_sensor triggers whose event the server handles, or that have none).";
+        "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), damageSensor (minecraft:damage_sensor triggers whose event " +
+        "the server handles, or that have none). The minecart has no BDS entity row: its collisionBox is the vanilla pack's minecart entity's.";
 
     private static (List<JsonObject> Rows, Dictionary<string, string?> TableSources) Mobs(
         JsonObject current, Dictionary<string, JsonObject> entities, List<string> report)
@@ -147,6 +148,8 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             if (xpMax is { } max) row["killExperienceMax"] = max;
             if (old["deathAnimationTicks"] is { } death) row["deathAnimationTicks"] = (int)death;
             row["families"] = components["minecraft:type_family"]!["family"]!.DeepClone();
+            var box = components["minecraft:collision_box"] ?? throw new InvalidDataException($"{name}'s entity has no minecraft:collision_box.");
+            row["collisionBox"] = new JsonObject { ["width"] = (double)box["width"]!, ["height"] = (double)box["height"]! };
 
             if (old["melee"] is JsonObject melee)
             {

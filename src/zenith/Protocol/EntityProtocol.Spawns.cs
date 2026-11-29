@@ -163,12 +163,12 @@ sealed partial class EntityProtocol
 
     private static readonly Dictionary<MobKind, MobWire> MobWires = new()
     {
-        [MobKind.Zombie] = new("minecraft:zombie", Zombie: true),
+        [MobKind.Zombie] = new("minecraft:zombie", Zenith.Gameplay.Entities.MobDefinitions.Zombie.Dimensions, Zombie: true),
         [MobKind.Skeleton] = new("minecraft:skeleton", Zenith.Gameplay.Entities.MobDefinitions.Skeleton.Dimensions),
         [MobKind.Cow] = new("minecraft:cow", Zenith.Gameplay.Entities.MobDefinitions.Cow.Dimensions),
         [MobKind.Creeper] = new("minecraft:creeper", Zenith.Gameplay.Entities.MobDefinitions.Creeper.Dimensions),
         [MobKind.Enderman] = new("minecraft:enderman", Zenith.Gameplay.Entities.MobDefinitions.Enderman.Dimensions),
-        [MobKind.Bat] = new("minecraft:bat", Bat: true),
+        [MobKind.Bat] = new("minecraft:bat", Zenith.Gameplay.Entities.MobDefinitions.Bat.Dimensions, Bat: true),
         [MobKind.Spider] = new("minecraft:spider", Zenith.Gameplay.Entities.MobDefinitions.Spider.Dimensions),
         [MobKind.Villager] = new("minecraft:villager", Zenith.Gameplay.Entities.MobDefinitions.Villager.Dimensions),
         [MobKind.Golem] = new("minecraft:iron_golem", Zenith.Gameplay.Entities.MobDefinitions.Golem.Dimensions),

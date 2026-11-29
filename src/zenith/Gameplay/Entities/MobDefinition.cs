@@ -32,7 +32,8 @@ sealed record MobDefinition(
     KnockbackProfile? Knockback = null,
     int KillExperienceMax = -1,
     IReadOnlySet<string>? Families = null,
-    IReadOnlyList<DamageSensorTrigger>? DamageSensors = null)
+    IReadOnlyList<DamageSensorTrigger>? DamageSensors = null,
+    (float Width, float Height) CollisionBox = default)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -44,19 +45,8 @@ sealed record MobDefinition(
     public int RollKillExperience(Random random) =>
         KillExperienceMax > KillExperience ? random.Next(KillExperience, KillExperienceMax + 1) : KillExperience;
 
-    public (float Width, float Height) Dimensions => Kind switch
-    {
-        MobKind.Zombie or MobKind.Skeleton or MobKind.Villager => (0.6f, 1.9f),
-        MobKind.Cow => (0.9f, 1.3f),
-        MobKind.Creeper => (0.6f, 1.8f),
-        MobKind.Enderman => (0.6f, 2.9f),
-        MobKind.Spider => (1.4f, 0.9f),
-        MobKind.Golem => (1.4f, 2.7f),
-        MobKind.Bat => (0.5f, 0.9f),
-        MobKind.Fish => (0.5f, 0.3f),
-        MobKind.Minecart => (0.98f, 0.7f),
-        _ => throw new InvalidOperationException($"No dimensions for {Kind}.")
-    };
+    /// <summary>The species' collision box (<c>collisionBox</c> in <c>mobs.json</c>, from the BDS entity's minecraft:collision_box, ADR §193).</summary>
+    public (float Width, float Height) Dimensions => CollisionBox;
 }
 
 /// <summary>A species' contact attack on a player: damage per hit, horizontal reach in blocks, and ticks between hits.</summary>
@@ -146,11 +136,21 @@ static class MobDefinitions
             var knockback = entry.TryGetProperty("knockback", out var knockbackElement) ? ParseKnockback(name, knockbackElement) : null;
             var families = entry.TryGetProperty("families", out var familiesElement) ? ParseFamilies(name, familiesElement) : null;
             var sensors = entry.TryGetProperty("damageSensor", out var sensorElement) ? ParseDamageSensors(name, sensorElement, filterParser) : null;
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors)))
+            var box = ParseCollisionBox(name, entry);
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
         return byName;
+    }
+
+    private static (float Width, float Height) ParseCollisionBox(string name, JsonElement entry)
+    {
+        if (!entry.TryGetProperty("collisionBox", out var box)) throw new InvalidDataException($"{ResourceName}: '{name}' has no collisionBox.");
+        var width = box.GetProperty("width").GetSingle();
+        var height = box.GetProperty("height").GetSingle();
+        if (!(width > 0f) || !(height > 0f)) throw new InvalidDataException($"{ResourceName}: '{name}' collisionBox must be positive.");
+        return (width, height);
     }
 
     private static IReadOnlySet<string> ParseFamilies(string name, JsonElement element)

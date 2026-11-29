@@ -53,9 +53,9 @@ sealed class AddActorPacket : DataPacket
         writer.WriteFloat(BodyYaw, BinaryStream.Endianess.Little);
         writer.WriteUnsignedVarInt(0); // Attributes — emitted separately by UpdateAttributesPacket.
         if (ZombieMetadata)
-            EntityMetadataWriter.WriteZombieMetadata(ref writer);
+            EntityMetadataWriter.WriteZombieMetadata(ref writer, Dimensions!.Value.Width, Dimensions.Value.Height);
         else if (BatMetadata)
-            EntityMetadataWriter.WriteBatMetadata(ref writer);
+            EntityMetadataWriter.WriteBatMetadata(ref writer, Dimensions!.Value.Width, Dimensions.Value.Height);
         else if (ExperiencePoints is { } points)
             EntityMetadataWriter.WriteExperienceOrbMetadata(ref writer, points);
         else if (Variant is { } variant)

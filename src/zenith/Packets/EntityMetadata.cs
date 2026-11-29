@@ -276,11 +276,11 @@ static class EntityMetadataWriter
             .WriteTo(ref writer);
 
     /// <summary>Minimal metadata required for a client-rendered zombie actor. Height corrected to the Bedrock-specific 1.9 (was Java's 1.95) — Phase XXIII-B hitbox pass.</summary>
-    public static void WriteZombieMetadata(ref BinaryStream writer) =>
+    public static void WriteZombieMetadata(ref BinaryStream writer, float width, float height) =>
         new EntityMetadataBuilder()
             .Flags(BuildSpawnFlags())
             .Scale()
-            .Dimensions(0.6f, 1.9f)
+            .Dimensions(width, height)
             .WriteTo(ref writer);
 
     /// <summary>
@@ -290,14 +290,14 @@ static class EntityMetadataWriter
     /// <c>EntityMetadataFlags::RESTING</c> and gophertunnel's <c>EntityDataFlagResting</c>) — hanging
     /// upside-down attached to a surface. Zenith's Bat always flies in open air, never perches, so
     /// RESTING must be explicitly clear. AffectedByGravity is also intentionally omitted — a flying
-    /// mob should not fall. Dimensions (Phase XXIII-B): width 0.5, height 0.9.
+    /// mob should not fall. Dimensions come from the species' collision box (ADR §193).
     /// </summary>
-    public static void WriteBatMetadata(ref BinaryStream writer) =>
+    public static void WriteBatMetadata(ref BinaryStream writer, float width, float height) =>
         new EntityMetadataBuilder()
             // Resting (bit 23) deliberately left clear.
             .Flags(EntityFlag.Bit(EntityFlag.HasCollision) | EntityFlag.Bit(EntityFlag.ShowName) | EntityFlag.Bit(EntityFlag.AlwaysShowName))
             .Scale()
-            .Dimensions(0.5f, 0.9f)
+            .Dimensions(width, height)
             .WriteTo(ref writer);
 
     /// <summary>Base non-player mob FLAGS (collision/name), no gravity assumption — ground mobs get gravity from world physics, not this flag, elsewhere in Zenith's movement code.</summary>
