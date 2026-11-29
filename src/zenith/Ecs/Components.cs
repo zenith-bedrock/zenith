@@ -117,3 +117,14 @@ struct BodyComponent
 struct Headgear
 {
 }
+
+/// <summary>
+/// A mob's hazard counters (ADR §191): burning left, freezing built up, breath left. Present only while one of them is off its rest value
+/// (not alight, thawed, full breath); the hazard system adds and removes it.
+/// </summary>
+struct HazardState
+{
+    public int BurnTicks;
+    public int TicksFrozen;
+    public int AirSupply;
+}

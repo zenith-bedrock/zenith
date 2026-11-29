@@ -29,7 +29,7 @@ sealed class WorldModule(EntityModuleOutputs entities)
         s.Register(new BucketSystem(s.World, s.Players, s.Buckets, s.BlockPolicies, s.Events, s.Durability, s.Spawner));
         s.Register(new ItemUseSystem(
             s.World, s.Players, s.ItemPalette, s.EnvironmentPolicies, s.Entities,
-            entities.Projectiles, entities.Transients, entities.Bodies, entities.MobHazards));
+            entities.Projectiles, entities.Transients, entities.Bodies));
         s.Register(Gravity);
         // After edits and gravity: reacts to everything they wrote this tick (a plant whose soil was just dug, a door without ground).
         s.Register(new BlockUpdateSystem(s.World, s.Players, s.EnvironmentPolicies));
@@ -43,9 +43,6 @@ sealed class WorldModule(EntityModuleOutputs entities)
         // After Inventory: eating also mutates the held stack and must land before Equipment diffs it.
         s.Register(new HungerSystem(s.ItemPalette, s.Players));
         // After movement and hunger: judges where the player ended up this tick (breath, lava).
-        s.Register(new AirSupplySystem(s.Players));
-        s.Register(new BurnSystem(s.Players, s.World));
-        s.Register(new FreezeSystem(s.Players, s.World, s.ItemPalette));
         s.Register(new EffectSystem(entities.Bodies, s.Gate)); // players and mobs alike (ADR §191)
         // Inventory/blocks may change the selected held stack; replicate the final same-tick state.
         s.Register(new EquipmentSystem());

@@ -3,6 +3,7 @@ using Zenith.Gameplay.Entities;
 using Zenith.Gameplay.Ports;
 using Zenith.Gameplay.Replication;
 using Zenith.Player;
+using Zenith.World;
 
 namespace Zenith.Gameplay.Survival;
 
@@ -92,6 +93,84 @@ readonly struct Living
         if (_player is not { } player) return;
         player.Client.Entity.SendPlayerAttributes(player);
         PlayerVisibility.RelayHealth(player, online);
+    }
+
+    // ---- hazards (ADR §191): a player keeps its counters on Player, a mob in a HazardState component present only off rest values ----
+
+    /// <summary>Where the body's feet are.</summary>
+    public (float X, float Y, float Z) Feet => _player is { } player ? (player.PositionX, player.PositionY, player.PositionZ)
+        : Stores.Positions.TryGet(_mob, out var pos) ? (pos.X, pos.Y, pos.Z) : default;
+
+    /// <summary>A player in Creative: no hazard touches it.</summary>
+    public bool IsCreative => _player is { GameMode: GameMode.Creative };
+
+    public int BurnTicks => _player?.BurnTicks ?? (Stores.Hazards.TryGet(_mob, out var h) ? h.BurnTicks : 0);
+
+    public int TicksFrozen => _player?.TicksFrozen ?? (Stores.Hazards.TryGet(_mob, out var h) ? h.TicksFrozen : 0);
+
+    public int AirSupply => _player?.AirSupply ?? (Stores.Hazards.TryGet(_mob, out var h) ? h.AirSupply : Breathing.MaxAirSupply);
+
+    public void SetBurnTicks(int ticks)
+    {
+        if (_player is { } player) player.BurnTicks = ticks;
+        else SetHazards(ticks, TicksFrozen, AirSupply);
+    }
+
+    public void SetTicksFrozen(int ticks)
+    {
+        if (_player is { } player) player.TicksFrozen = ticks;
+        else SetHazards(BurnTicks, ticks, AirSupply);
+    }
+
+    public void SetAirSupply(int air)
+    {
+        if (_player is { } player) player.AirSupply = air;
+        else SetHazards(BurnTicks, TicksFrozen, air);
+    }
+
+    private void SetHazards(int burn, int frozen, int air)
+    {
+        if (burn == 0 && frozen == 0 && air >= Breathing.MaxAirSupply) _ = Stores.Hazards.Remove(_mob);
+        else _ = Stores.Hazards.Set(_mob, new HazardState { BurnTicks = burn, TicksFrozen = frozen, AirSupply = air });
+    }
+
+    /// <summary>The fluid at the body's feet, or at its head (a player's eyes; a point a block up for a mob).</summary>
+    public FluidType FluidAt(World.World world, bool head)
+    {
+        var (x, y, z) = Feet;
+        var height = head ? (_player is not null ? World.Blocks.PlayerEyeHeight : MobHeadHeight) : FeetOffset;
+        return world.FluidAt((int)MathF.Floor(x), (int)MathF.Floor(y + height), (int)MathF.Floor(z));
+    }
+
+    private const float FeetOffset = 0.1f;
+    private const float MobHeadHeight = 1.0f;
+
+    /// <summary>Whether the body is alight changed: every in-game peer sees the flames (a player's own client too).</summary>
+    public void TellBurning(IReadOnlyList<Player.Player> online)
+    {
+        if (_player is { } player)
+        {
+            foreach (var peer in online)
+                if (peer.IsInGame)
+                    peer.Client.Entity.SendActorFlags(
+                        (ulong)player.RuntimeId, player.IsSneaking, player.IsSprinting, player.FoodUse.HasValue, player.IsSwimming, player.BurnTicks > 0);
+            return;
+        }
+        if (!Stores.Identities.TryGet(_mob, out var identity)) return;
+        var burning = BurnTicks > 0;
+        foreach (var peer in online)
+            if (peer.IsInGame) peer.Client.Entity.SendActorBurning(identity.ActorRuntimeId, burning);
+    }
+
+    /// <summary>The body's chill changed: every in-game peer sees the frost.</summary>
+    public void TellFreezing(float strength, IReadOnlyList<Player.Player> online)
+    {
+        ulong rid;
+        if (_player is { } player) rid = (ulong)player.RuntimeId;
+        else if (Stores.Identities.TryGet(_mob, out var identity)) rid = identity.ActorRuntimeId;
+        else return;
+        foreach (var peer in online)
+            if (peer.IsInGame) peer.Client.Entity.SendFreezingEffect(rid, strength);
     }
 
     /// <summary>An effect started, changed or ended: the player's own client is told, a mob's every in-game viewer.</summary>

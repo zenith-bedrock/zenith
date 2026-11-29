@@ -109,7 +109,7 @@ public sealed class PowderSnowTests
         player.PositionY = Level;
         player.PositionZ = 4.5f;
 
-        var freeze = new FreezeSystem(fx.Players, fx.World, fx.Context.ItemPalette);
+        var freeze = fx.CreateHazardSystem();
         for (var i = 0; i < Freezing.MaxTicks; i++)
         {
             fx.Clock.AdvanceBy(1);
@@ -149,8 +149,8 @@ public sealed class PowderSnowTests
         var leatherBoots = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:leather_boots"));
         Assert.True(player.Inventory.TrySetArmor(PlayerInventory.ArmorBootsSlot, leatherBoots, 1));
 
-        var burn = new BurnSystem(fx.Players, fx.World);
-        var freeze = new FreezeSystem(fx.Players, fx.World, fx.Context.ItemPalette);
+        var burn = fx.CreateHazardSystem();
+        var freeze = fx.CreateHazardSystem();
 
         for (var i = 0; i < 160; i++)
         {
@@ -176,7 +176,7 @@ public sealed class PowderSnowTests
         var zombie = new ZombieSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette);
         var damage = new DamageDispatch();
         damage.Register(zombie);
-        var hazard = new MobHazardSystem(fx.World, stores, damage, _ => false);
+        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false);
 
         var id = zombie.SpawnZombie(4.5f, Level, 4.5f);
         fx.World.SetBlock(4, Level, 4, Blocks.Fire);

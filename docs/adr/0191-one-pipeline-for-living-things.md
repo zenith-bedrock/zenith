@@ -34,6 +34,13 @@
   
   `Ignite` and `Extinguish` serve lightning, burning projectiles and water splashes. `BurnSystem`, `FreezeSystem`, `AirSupplySystem` and `MobHazardSystem` are deleted.
 
+**Where the two sides had drifted, one rule now holds** (each one is called out because it changes behaviour for one side):
+- A body immune to fire is never alight. That was the player rule; a fire-resistant mob used to show flames and take no damage.
+- Water Breathing works for mobs too: it used to be read for players only.
+- Lava hurts every tick the shared ten-tick damage window allows. Mobs used a separate ten-tick timer, which had the same effect.
+- An aquatic mob that is set alight is put out at once.
+- Mob effects and player hazards now tick in the slot of the one system. `EffectSystem` keeps the player's old place. `HazardSystem` runs where `MobHazardSystem` ran, before the world systems, so player hazards run earlier in the tick than before.
+
 **Why:** PocketMine and Dragonfly run effects and environmental damage on a living-entity base that players and mobs share. A Zenith player is not an ECS entity, so a handle gives the same "write it once" without moving players into the ECS. A struct handle costs nothing per tick.
 
 **Invariants:** The existing effect, burning, freezing, drowning, lava, contact and damage tests pass for players and mobs. New tests:
@@ -45,6 +52,6 @@
 
 **Deferred:** None.
 
-**Verification:** Full suite and Benchmarks build.
+**Verification:** Full suite and Benchmarks build. Commits: 2a `3ded220` (damage pipeline), 2b `c160d2d` (effects), 2c the commit after them (hazards). New tests in `DamagePipelineTests`. Changed tests, all mechanically: the player-only tests build the systems through `IntentTestFixture.CreateEffectSystem`/`CreateHazardSystem`; the mob tests build `LivingBodies`; the composition order lists the one system of each kind; the ownership table names `Living` as the writer of a player's burning, freezing and breath.
 
-**Status (November 2026):** Proposed.
+**Status (November 2026):** Shipped. `Gameplay/Survival/{Living,EffectSystem,HazardSystem,Breathing,DamagePipeline,PlayerDamage}.cs`, `Gameplay/Entities/{DamageDispatch,LightningSystem,ProjectileSystem,ProjectileConfig,TransientActorSystem,EntityCommandSystem}.cs`, `Ecs/{Components,EntityRuntime}.cs`, `Gameplay/Inventory/ItemUseSystem.cs`, `Server/Composition/{EntityModule,WorldModule,GameplayComposition}.cs`; deleted `MobEffectSystem`, `MobHazardSystem`, `BurnSystem`, `FreezeSystem`, `AirSupplySystem`.

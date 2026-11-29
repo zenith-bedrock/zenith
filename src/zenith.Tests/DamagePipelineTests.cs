@@ -88,4 +88,22 @@ public sealed class DamagePipelineTests
         Assert.Equal(player.Body.Health.BaseMaximum, player.Body.Health.Maximum);
         Assert.Equal(mobBody.Health.BaseMaximum, mobBody.Health.Maximum);
     }
+
+    [Fact]
+    public void A_mobs_hazard_counters_live_on_the_mob_and_only_while_off_rest()
+    {
+        var (fx, stores, damage, zombie) = Stage();
+        var bodies = new LivingBodies(fx.Players, stores, damage);
+        var mob = bodies.Mob(zombie);
+        Assert.False(stores.Hazards.Has(zombie));
+        Assert.Equal(Breathing.MaxAirSupply, mob.AirSupply);
+
+        HazardSystem.Ignite(mob, 40, fx.Players.Online);
+        Assert.True(stores.Hazards.TryGet(zombie, out var state));
+        Assert.Equal(40, state.BurnTicks);
+        Assert.Equal(40, new HazardSystem(bodies, fx.World, fx.Context.ItemPalette).BurnTicksOf(zombie));
+
+        HazardSystem.Extinguish(mob, fx.Players.Online);
+        Assert.False(stores.Hazards.Has(zombie));   // back at rest: no component, nothing kept on the side
+    }
 }

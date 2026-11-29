@@ -30,6 +30,7 @@ sealed class EntityRuntime
     public ComponentStore<Knockback> Knockbacks { get; }
     public ComponentStore<BodyComponent> Bodies { get; }
     public ComponentStore<Headgear> Headgear { get; }
+    public ComponentStore<HazardState> Hazards { get; }
 
     public EntityRuntime()
     {
@@ -43,6 +44,7 @@ sealed class EntityRuntime
         Knockbacks = new ComponentStore<Knockback>(Entities);
         Bodies = new ComponentStore<BodyComponent>(Entities);
         Headgear = new ComponentStore<Headgear>(Entities);
+        Hazards = new ComponentStore<HazardState>(Entities);
     }
 
     /// <summary>

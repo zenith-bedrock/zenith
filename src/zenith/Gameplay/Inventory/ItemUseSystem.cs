@@ -25,7 +25,6 @@ sealed class ItemUseSystem : IGameSystem
     private readonly ProjectileSystem _projectiles;
     private readonly ITransientActorSpawner _transients;
     private readonly LivingBodies _bodies;
-    private readonly MobHazardSystem _mobHazards;
 
     public ItemUseSystem(
         World.World world,
@@ -35,8 +34,7 @@ sealed class ItemUseSystem : IGameSystem
         EntityRuntime entities,
         ProjectileSystem projectiles,
         ITransientActorSpawner transients,
-        LivingBodies bodies,
-        MobHazardSystem mobHazards)
+        LivingBodies bodies)
     {
         _world = world;
         _players = players;
@@ -46,7 +44,6 @@ sealed class ItemUseSystem : IGameSystem
         _projectiles = projectiles;
         _transients = transients;
         _bodies = bodies;
-        _mobHazards = mobHazards;
     }
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
@@ -167,7 +164,7 @@ sealed class ItemUseSystem : IGameSystem
                 return ProjectileConfig.SplashPotion(hit =>
                 {
                     if (potion.Id == PotionTable.WaterId)
-                        PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _entities, _mobHazards);
+                        PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _bodies);
                     else if (potion.Effects.Count > 0)
                         PotionSplash.ApplyEffects(in hit, potion.Effects, _players, _entities, _bodies);
                 });
@@ -179,7 +176,7 @@ sealed class ItemUseSystem : IGameSystem
                 return ProjectileConfig.LingeringPotion(hit =>
                 {
                     if (potion.Id == PotionTable.WaterId)
-                        PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _entities, _mobHazards);
+                        PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _bodies);
                     else if (potion.Effects.Count > 0)
                         _transients.SpawnAreaEffectCloud(hit.X, hit.Y, hit.Z, potion.Effects, hit.Online);
                 });

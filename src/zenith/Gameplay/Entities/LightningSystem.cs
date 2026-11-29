@@ -33,7 +33,7 @@ sealed class LightningSystem : IGameSystem
     private readonly PlayerManager _players;
     private readonly EntityRuntime _stores;
     private readonly DamageDispatch _damage;
-    private readonly MobHazardSystem _mobHazards;
+    private readonly LivingBodies _bodies;
     private readonly ITransientActorSpawner _transients;
     private readonly EnvironmentChangePolicies _environment;
     private readonly Random _random;
@@ -49,7 +49,7 @@ sealed class LightningSystem : IGameSystem
         PlayerManager players,
         EntityRuntime stores,
         DamageDispatch damage,
-        MobHazardSystem mobHazards,
+        LivingBodies bodies,
         ITransientActorSpawner transients,
         EnvironmentChangePolicies environment,
         Random? random = null)
@@ -58,7 +58,7 @@ sealed class LightningSystem : IGameSystem
         _players = players;
         _stores = stores;
         _damage = damage;
-        _mobHazards = mobHazards;
+        _bodies = bodies;
         _transients = transients;
         _environment = environment;
         _random = random ?? new Random();
@@ -206,7 +206,7 @@ sealed class LightningSystem : IGameSystem
 
             PlayerDamage.ApplyCore(player, _players, DamageSource.Lightning, BoltDamage, currentTick).Conclude(online);
             if (!player.IsDead)
-                BurnSystem.Ignite(player, EntityIgniteTicks, online);
+                HazardSystem.Ignite(_bodies.Player(player), EntityIgniteTicks, online);
         }
 
         _mobScratch.Clear();
@@ -222,7 +222,7 @@ sealed class LightningSystem : IGameSystem
 
             var dealt = _damage.TryApplyDamage(id, DamageSource.Lightning, BoltDamage, online, currentTick);
             if (dealt && _stores.Entities.IsAlive(id) && !_stores.Corpses.Has(id))
-                _mobHazards.Ignite(id, EntityIgniteTicks, online);
+                HazardSystem.Ignite(_bodies.Mob(id), EntityIgniteTicks, online);
         }
     }
 

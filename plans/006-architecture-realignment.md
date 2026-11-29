@@ -1,6 +1,6 @@
 # Plan 006 — Architecture realignment before the next features
 
-- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Step 1 done (ADR §182). Steps 2 to 5 not started.
+- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Step 1 done (ADR §182). Step 3 done by diagnosis phase 5 (ADR §188, §189). Step 2 done (ADR §191). Steps 4 and 5 open.
 - Premise: plan 005 delivered a lot of gameplay (phases A to I, about 15 000 lines between 2026-11-16 and 2026-11-18) and the tests kept up, but it added abstractions **next to** the old paths instead of replacing them. There are now two ways to do most things: two damage pipelines, two effect systems, six item-use paths, two composition roots. Every step below removes one of the two ways. No step adds gameplay.
 - Why now: the next roadmap fronts (furnaces, Nether/End, more mobs) each multiply one of these duplications. Doing the consolidation first is cheaper than doing it after.
 
@@ -52,6 +52,8 @@
   - One effect system, one hazard system (fire, freezing, air, sun, rain) and one damage pipeline with BDS-named stages (the `DamageBreakdown` of §174) for both, with species-specific reactions kept as hooks (§173).
   - The player stays outside the ECS (§99, §106).
 - **Done when:** `MobEffectSystem` and `MobHazardSystem` are deleted, mob damage returns a `DamageBreakdown`, and a new effect or hazard is written once.
+
+**Done (ADR §191).** `Living` is a struct handle over a player or a mob. One `EffectSystem` and one `HazardSystem` serve both. `DamagePipeline` holds the shared body stages, and `DamageDispatch.Apply` returns the mob's breakdown. `MobEffectSystem`, `MobHazardSystem`, `BurnSystem`, `FreezeSystem` and `AirSupplySystem` are deleted. A mob's hazard counters live in an ECS component.
 
 ## Step 3 — Block behaviours, block containers and one item-use dispatch (before the furnace)
 

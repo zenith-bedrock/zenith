@@ -77,14 +77,16 @@ sealed class ProjectileSystem : IGameSystem
     private readonly List<EntityId> _tickScratch = []; // Reused per tick — see ZombieSystem's identical field for why.
     private readonly List<IProjectileBlockHit> _blockHits = [];
 
-    /// <summary>Set once at composition: how a burning projectile sets a mob it hits alight. Without it only players catch fire.</summary>
-    public MobHazardSystem? MobHazards { get; set; }
+    // How a burning projectile sets a mob it hits alight (ADR §189, §191); without the living bodies only players catch fire.
+    private readonly LivingBodies? _bodies;
 
     /// <summary>Adds a handler told about every block a projectile hits (ADR §189); composition only.</summary>
     public void AddBlockHitHandler(IProjectileBlockHit handler) => _blockHits.Add(handler ?? throw new ArgumentNullException(nameof(handler)));
 
-    public ProjectileSystem(World.World world, PlayerManager players, EntityRuntime stores, DamageDispatch damage, PlayerSpatialIndex playerSpatial, Random? random = null)
+    public ProjectileSystem(World.World world, PlayerManager players, EntityRuntime stores, DamageDispatch damage, PlayerSpatialIndex playerSpatial, Random? random = null,
+        LivingBodies? bodies = null)
     {
+        _bodies = bodies;
         _random = random ?? new Random();
         _world = world;
         _players = players;
@@ -212,7 +214,7 @@ sealed class ProjectileSystem : IGameSystem
         {
             if (config.ImpactDamage is { } range)
                 TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), online, currentTick);
-            if (onFire) MobHazards?.Ignite(actorId, ProjectileConfig.HitIgniteTicks, online);
+            if (onFire && _bodies is not null) HazardSystem.Ignite(_bodies.Mob(actorId), ProjectileConfig.HitIgniteTicks, online);
             ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online, onFire));
             Remove(id, online);
             return;
@@ -228,7 +230,7 @@ sealed class ProjectileSystem : IGameSystem
                 // it was actually travelling at impact).
                 PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
             }
-            if (onFire && !player.IsDead) Zenith.Gameplay.Survival.BurnSystem.Ignite(player, ProjectileConfig.HitIgniteTicks, online);
+            if (onFire && !player.IsDead) HazardSystem.Ignite(Living.OfPlayer(player, _players), ProjectileConfig.HitIgniteTicks, online);
             ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire));
             Remove(id, online);
             return;

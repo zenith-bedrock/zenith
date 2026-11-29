@@ -194,9 +194,9 @@ static class PotionSplash
         in ProjectileHit hit,
         World.World world,
         EnvironmentChangePolicies policies,
-        EntityRuntime stores,
-        MobHazardSystem? mobHazards)
+        LivingBodies bodies)
     {
+        var stores = bodies.Stores;
         var center = hit.HitBlock ?? ((int)MathF.Floor(hit.X), (int)MathF.Floor(hit.Y), (int)MathF.Floor(hit.Z));
         List<(int X, int Y, int Z, int BlockRuntimeId)>? extinguished = null;
 
@@ -219,15 +219,14 @@ static class PotionSplash
         {
             if (!player.IsInGame || player.IsDead) continue;
             if (WithinSplashBox(hit.X, hit.Y, hit.Z, player.PositionX, player.PositionY, player.PositionZ))
-                BurnSystem.Extinguish(player, hit.Online);
+                HazardSystem.Extinguish(bodies.Player(player), hit.Online);
         }
 
-        if (mobHazards is null) return;
         foreach (var id in Query.With(stores.Health, stores.Positions))
         {
             if (stores.Corpses.Has(id) || !stores.Positions.TryGet(id, out var pos)) continue;
             if (WithinSplashBox(hit.X, hit.Y, hit.Z, pos.X, pos.Y, pos.Z))
-                mobHazards.Extinguish(id, hit.Online);
+                HazardSystem.Extinguish(bodies.Mob(id), hit.Online);
         }
     }
 

@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.Permissions;
 using System.Collections.Concurrent;
 using System.Net;
@@ -84,6 +85,10 @@ internal sealed class IntentTestFixture
     /// <summary>The effect system for players only: no mob lives in this fixture's own runtime (ADR §191).</summary>
     public Zenith.Gameplay.Survival.EffectSystem CreateEffectSystem() =>
         new(new Zenith.Gameplay.Survival.LivingBodies(Players, new Zenith.Ecs.EntityRuntime(), new Zenith.Gameplay.Entities.DamageDispatch()), Context.Gate);
+
+    /// <summary>The hazard system for players only: no mob lives in this fixture's own runtime (ADR §191).</summary>
+    public Zenith.Gameplay.Survival.HazardSystem CreateHazardSystem() =>
+        new(new Zenith.Gameplay.Survival.LivingBodies(Players, new Zenith.Ecs.EntityRuntime(), new Zenith.Gameplay.Entities.DamageDispatch()), World, Context.ItemPalette);
 
     public InventorySystem CreateInventorySystem() =>
         new(Players, World, Context.Recipes, Context.Creative, Context.ContainerPolicies);

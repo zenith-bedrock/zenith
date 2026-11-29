@@ -1,5 +1,6 @@
 using System.Text;
 using Xunit;
+using Zenith.Gameplay.Survival;
 using Zenith.Ecs;
 using Zenith.Gameplay.Entities;
 using Zenith.Gameplay.Runtime;
@@ -150,7 +151,7 @@ public sealed class LightConsumerTests
 
     // ---- the sun and the undead ----------------------------------------------------------------------------------
 
-    private static async Task<(IntentTestFixture Fx, MobHazardSystem Hazard, EntityId Id)> UndeadStage()
+    private static async Task<(IntentTestFixture Fx, HazardSystem Hazard, EntityId Id)> UndeadStage()
     {
         var fx = new IntentTestFixture();
         await fx.World.GetOrCreateColumnAsync(0, 0);
@@ -166,10 +167,10 @@ public sealed class LightConsumerTests
         var damage = new DamageDispatch();
         damage.Register(zombies);
         var id = zombies.SpawnZombie(8.5f, 200f, 8.5f);
-        return (fx, new MobHazardSystem(fx.World, stores, damage, _ => false, zombies.Owns), id);
+        return (fx, new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false, zombies.Owns), id);
     }
 
-    private static void Tick(IntentTestFixture fx, MobHazardSystem hazard, int ticks)
+    private static void Tick(IntentTestFixture fx, HazardSystem hazard, int ticks)
     {
         for (var i = 0; i < ticks; i++)
         {

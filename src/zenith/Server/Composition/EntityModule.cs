@@ -20,6 +20,7 @@ static class EntityModule
     {
         var (world, players, entities, palette) = (s.World, s.Players, s.Entities, s.ItemPalette);
         var damage = new DamageDispatch(entities); // mob hits run the shared body stages from the mob bodies (ADR §191)
+        var bodies = new LivingBodies(players, entities, damage);
 
         var zombie = new ZombieSystem(world, players, entities, palette);
         var minecart = new MinecartSystem(world, players, entities, palette);
@@ -29,7 +30,7 @@ static class EntityModule
         var creeper = new CreeperSystem(world, players, entities, palette, s.EnvironmentPolicies);
         var enderman = new EndermanSystem(world, players, entities, palette);
         var golem = new GolemSystem(world, players, entities, palette);
-        var projectile = new ProjectileSystem(world, players, entities, damage, s.PlayerSpatial);
+        var projectile = new ProjectileSystem(world, players, entities, damage, s.PlayerSpatial, bodies: bodies);
         var skeleton = new SkeletonSystem(world, players, entities, projectile, palette);
         var bat = new BatSystem(world, players, entities, palette);
         var villager = new VillagerSystem(world, players, entities, palette);
@@ -62,13 +63,11 @@ static class EntityModule
         s.Register(villager);
         s.Register(golem);
         s.Register(fish);
-        var mobHazards = new MobHazardSystem(world, entities, damage, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id));
-        s.Register(mobHazards);
-        projectile.MobHazards = mobHazards; // a burning arrow sets the mob it hits alight (ADR §189)
-        var bodies = new LivingBodies(players, entities, damage);
+        // What the world does to every living body, players and mobs alike (ADR §191): fish are aquatic, zombies and skeletons undead.
+        s.Register(new HazardSystem(bodies, world, palette, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id)));
         var transients = new TransientActorSystem(players, entities, bodies);
         s.Register(transients);
-        s.Register(new LightningSystem(world, players, entities, damage, mobHazards, transients, s.EnvironmentPolicies));
+        s.Register(new LightningSystem(world, players, entities, damage, bodies, transients, s.EnvironmentPolicies));
 
         // What a selector's type= means: the species by the name /summon uses. Commands that act on selected entities queue on the spawner's
         // queue and run here, on the loop, where the entities live.
@@ -104,6 +103,6 @@ static class EntityModule
         spawner.Freeze(spawnTable);
         s.Register(new NaturalSpawnSystem(world, spawner, spawnTable));
 
-        return new EntityModuleOutputs(projectile, transients, bodies, mobHazards);
+        return new EntityModuleOutputs(projectile, transients, bodies);
     }
 }

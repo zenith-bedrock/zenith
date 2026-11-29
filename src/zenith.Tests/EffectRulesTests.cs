@@ -73,7 +73,7 @@ public sealed class EffectRulesTests
         Assert.Equal(20f, player.Health);
 
         player.BurnTicks = 100;
-        new BurnSystem(fx.Players, fx.World).Tick(fx.Clock, fx.Players.Online);
+        fx.CreateHazardSystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(0, player.BurnTicks);
     }
 

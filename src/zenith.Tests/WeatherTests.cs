@@ -160,7 +160,7 @@ public sealed class WeatherTests
         var player = fx.AddInGamePlayer("walker");
         (player.PositionX, player.PositionY, player.PositionZ) = (8.5f, Level, 8.5f);
         player.BurnTicks = 100;
-        var system = new BurnSystem(fx.Players, fx.World);
+        var system = fx.CreateHazardSystem();
         fx.World.Weather.Set(1, 100000);
 
         fx.Clock.AdvanceBy(1);
@@ -184,7 +184,7 @@ public sealed class WeatherTests
         var damage = new DamageDispatch();
         damage.Register(zombies);
         var id = zombies.SpawnZombie(8.5f, Level, 8.5f);
-        var hazard = new MobHazardSystem(fx.World, stores, damage, _ => false, zombies.Owns);
+        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false, zombies.Owns);
         fx.World.Weather.Set(1, 100000);
         fx.Clock.AdvanceBy(2000);
 

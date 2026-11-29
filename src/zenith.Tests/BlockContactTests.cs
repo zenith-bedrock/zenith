@@ -59,7 +59,7 @@ public sealed class BlockContactTests
         (player.PositionX, player.PositionY, player.PositionZ) = (X + 0.5f, Y + 0.4375f, Z + 0.5f);
         var before = player.Health;
 
-        var burning = new BurnSystem(fx.Players, fx.World);
+        var burning = fx.CreateHazardSystem();
         while (fx.Clock.CurrentTick % 10 != 9) fx.Clock.Advance();
         fx.Clock.Advance();   // a tick the contact damage falls on
         burning.Tick(fx.Clock, fx.Players.Online);

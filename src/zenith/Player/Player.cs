@@ -243,8 +243,8 @@ class Player
     /// <summary>Ticks of powder-snow freezing accumulated (0..140); see <see cref="Zenith.Gameplay.Survival.Freezing"/>.</summary>
     public int TicksFrozen { get; set; }
 
-    /// <summary>Ticks of breath left under water (<see cref="Zenith.Gameplay.Survival.AirSupplySystem.MaxAirSupply"/> when surfaced); negative while drowning.</summary>
-    public int AirSupply { get; set; } = Zenith.Gameplay.Survival.AirSupplySystem.MaxAirSupply;
+    /// <summary>Ticks of breath left under water (<see cref="Zenith.Gameplay.Survival.Breathing.MaxAirSupply"/> when surfaced); negative while drowning.</summary>
+    public int AirSupply { get; set; } = Zenith.Gameplay.Survival.Breathing.MaxAirSupply;
 
     /// <summary>AuthInput VerticalCollision — peer Absolute ON_GROUND (default true until first input).</summary>
     public bool IsOnGround { get; set; } = true;
@@ -343,7 +343,7 @@ class Player
         IsSwimming = false;
         BurnTicks = 0;
         TicksFrozen = 0;
-        AirSupply = Gameplay.Survival.AirSupplySystem.MaxAirSupply;
+        AirSupply = Gameplay.Survival.Breathing.MaxAirSupply;
         Replicated.ForgetPoseFlags();
         FallPeakY = PositionY;
         _ = Intents.TryConsumeRespawn();

@@ -52,12 +52,12 @@ public sealed class GameplayCompositionTests
             typeof(DepartureSystem), typeof(PeerRelaySystem), typeof(TimeSyncSystem), typeof(MovementSystem), typeof(PlayerSpatialIndexSystem), typeof(HeldActionSystem), typeof(PlayerMeleeSystem), typeof(ChatSystem), typeof(GameModeSystem),
             // entities
             typeof(KnockbackSystem), typeof(ZombieSystem), typeof(MinecartSystem), typeof(ProjectileSystem), typeof(SkeletonSystem), typeof(CowSystem), typeof(CreeperSystem),
-            typeof(EndermanSystem), typeof(BatSystem), typeof(SpiderSystem), typeof(VillagerSystem), typeof(GolemSystem), typeof(FishSystem), typeof(MobHazardSystem),
+            typeof(EndermanSystem), typeof(BatSystem), typeof(SpiderSystem), typeof(VillagerSystem), typeof(GolemSystem), typeof(FishSystem), typeof(HazardSystem),
             typeof(TransientActorSystem), typeof(LightningSystem), typeof(EntityCommandSystem),
             typeof(DeathAnimationSystem), typeof(MobSpawner), typeof(NaturalSpawnSystem),
             // world
             typeof(WorldStateSyncSystem), typeof(WeatherSystem), typeof(BlockDigSystem), typeof(BlockEditSystem), typeof(BucketSystem), typeof(ItemUseSystem), typeof(GravitySystem), typeof(BlockUpdateSystem), typeof(RandomTickSystem), typeof(FloorDropSystem), typeof(ExperienceOrbSystem),
-            typeof(InventorySystem), typeof(BrewingStandSystem), typeof(FurnaceSystem), typeof(CampfireSystem), typeof(HungerSystem), typeof(AirSupplySystem), typeof(BurnSystem), typeof(FreezeSystem), typeof(EffectSystem), typeof(EquipmentSystem), typeof(JoinSystem), typeof(ChunkStreamSystem), typeof(ChunkResidencySystem), typeof(PresenceSystem)
+            typeof(InventorySystem), typeof(BrewingStandSystem), typeof(FurnaceSystem), typeof(CampfireSystem), typeof(HungerSystem), typeof(EffectSystem), typeof(EquipmentSystem), typeof(JoinSystem), typeof(ChunkStreamSystem), typeof(ChunkResidencySystem), typeof(PresenceSystem)
         ];
         Assert.Equal(expected, loop.Systems.Select(system => system.GetType()).ToArray());
     }

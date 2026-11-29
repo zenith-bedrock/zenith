@@ -15,7 +15,7 @@ public sealed class BurningTests
 
     public BurningTests() => Blocks.EnsureLoaded();
 
-    private static async Task<(IntentTestFixture Fx, Player.Player Player, BurnSystem System, RecordingClientChannel Client)> Stage(GameMode mode = GameMode.Survival)
+    private static async Task<(IntentTestFixture Fx, Player.Player Player, HazardSystem System, RecordingClientChannel Client)> Stage(GameMode mode = GameMode.Survival)
     {
         var fx = new IntentTestFixture();
         await fx.World.GetOrCreateColumnAsync(0, 0);
@@ -30,10 +30,10 @@ public sealed class BurningTests
         var client = new RecordingClientChannel();
         player.AttachClient(client);
         (player.PositionX, player.PositionY, player.PositionZ) = (8.5f, Level, 8.5f);
-        return (fx, player, new BurnSystem(fx.Players, fx.World), client);
+        return (fx, player, fx.CreateHazardSystem(), client);
     }
 
-    private static void Run(IntentTestFixture fx, BurnSystem system, int ticks)
+    private static void Run(IntentTestFixture fx, HazardSystem system, int ticks)
     {
         for (var i = 0; i < ticks; i++)
         {
@@ -119,7 +119,7 @@ public sealed class BurningTests
         damage.Register(cow.Owns, cow.TryApplyDamage);
         var id = cow.SpawnCow(3.5f, Level, 3.5f);
         fx.World.SetBlock(3, Level, 3, Blocks.Fire);
-        var hazard = new MobHazardSystem(fx.World, stores, damage, _ => false);
+        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false);
         cow.Tick(fx.Clock, fx.Players.Online); // the species system gives the mob its identity when it first replicates
         stores.Health.TryGet(id, out var start);
         var startHealth = start.State.Current; // the state is shared, not copied

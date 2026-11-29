@@ -15,7 +15,7 @@ public sealed class FluidPhysicsTests
 
     public FluidPhysicsTests() => Blocks.EnsureLoaded();
 
-    private static async Task<(IntentTestFixture Fx, Player.Player Player, AirSupplySystem System)> Pool(GameMode mode = GameMode.Survival)
+    private static async Task<(IntentTestFixture Fx, Player.Player Player, HazardSystem System)> Pool(GameMode mode = GameMode.Survival)
     {
         var fx = new IntentTestFixture();
         await fx.World.GetOrCreateColumnAsync(0, 0);
@@ -30,7 +30,7 @@ public sealed class FluidPhysicsTests
         player.PositionX = 8.5f;
         player.PositionY = Level;
         player.PositionZ = 8.5f;
-        return (fx, player, new AirSupplySystem(fx.Players));
+        return (fx, player, fx.CreateHazardSystem());
     }
 
     private static void Fill(IntentTestFixture fx, int block, int fromY, int toY)
@@ -38,7 +38,7 @@ public sealed class FluidPhysicsTests
         for (var y = fromY; y <= toY; y++) fx.World.SetBlock(8, y, 8, block);
     }
 
-    private static void Run(IntentTestFixture fx, AirSupplySystem system, int ticks)
+    private static void Run(IntentTestFixture fx, HazardSystem system, int ticks)
     {
         for (var i = 0; i < ticks; i++)
         {
@@ -54,11 +54,11 @@ public sealed class FluidPhysicsTests
         Fill(fx, Blocks.Water, Level, Level + 2);
 
         Run(fx, system, 100);
-        Assert.Equal(AirSupplySystem.MaxAirSupply - 100, player.AirSupply);
+        Assert.Equal(Breathing.MaxAirSupply - 100, player.AirSupply);
 
         Fill(fx, Blocks.Air, Level, Level + 2);
         Run(fx, system, 30);
-        Assert.Equal(AirSupplySystem.MaxAirSupply, player.AirSupply);
+        Assert.Equal(Breathing.MaxAirSupply, player.AirSupply);
     }
 
     [Fact]
@@ -68,10 +68,10 @@ public sealed class FluidPhysicsTests
         Fill(fx, Blocks.Water, Level, Level + 2);
         var before = player.Health;
 
-        Run(fx, system, AirSupplySystem.MaxAirSupply + 25);
+        Run(fx, system, Breathing.MaxAirSupply + 25);
 
         Assert.True(player.Health < before);
-        Assert.Equal(before - AirSupplySystem.DrownDamage, player.Health);
+        Assert.Equal(before - Breathing.DrownDamage, player.Health);
     }
 
     [Fact]
@@ -81,10 +81,10 @@ public sealed class FluidPhysicsTests
         Fill(fx, Blocks.Water, Level, Level + 2);
         var before = player.Health;
 
-        Run(fx, system, AirSupplySystem.MaxAirSupply + 60);
+        Run(fx, system, Breathing.MaxAirSupply + 60);
 
         Assert.Equal(before, player.Health);
-        Assert.Equal(AirSupplySystem.MaxAirSupply, player.AirSupply);
+        Assert.Equal(Breathing.MaxAirSupply, player.AirSupply);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class FluidPhysicsTests
 
         Run(fx, system, 5);
 
-        Assert.True(player.Health <= before - AirSupplySystem.LavaDamage);
+        Assert.True(player.Health <= before - HazardSystem.LavaDamage);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class FluidPhysicsTests
 
         Run(fx, system, 25);
 
-        Assert.True(player.Replicated.AirSupply <= AirSupplySystem.MaxAirSupply - 20);
+        Assert.True(player.Replicated.AirSupply <= Breathing.MaxAirSupply - 20);
     }
 
     [Fact]
@@ -153,14 +153,14 @@ public sealed class FluidPhysicsTests
         Assert.Equal(Level, y);
     }
 
-    private static (CowSystem Cow, MobHazardSystem Hazard, EntityId Id) Mob(IntentTestFixture fx, float y)
+    private static (CowSystem Cow, HazardSystem Hazard, EntityId Id) Mob(IntentTestFixture fx, float y)
     {
         var stores = new EntityRuntime();
         var cow = new CowSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette, new Random(1));
         var damage = new DamageDispatch();
         damage.Register(cow.Owns, cow.TryApplyDamage);
         var id = cow.SpawnCow(8.5f, y, 8.5f);
-        return (cow, new MobHazardSystem(fx.World, stores, damage, _ => false), id);
+        return (cow, new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false), id);
     }
 
     private static float CowHealth(CowSystem cow, EntityId id) =>
@@ -191,7 +191,7 @@ public sealed class FluidPhysicsTests
         var (cow, hazard, id) = Mob(fx, Level);
         var before = CowHealth(cow, id);
 
-        for (var i = 0; i < AirSupplySystem.MaxAirSupply - 5; i++)
+        for (var i = 0; i < Breathing.MaxAirSupply - 5; i++)
         {
             fx.Clock.AdvanceBy(1);
             hazard.Tick(fx.Clock, fx.Players.Online);

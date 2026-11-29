@@ -26,7 +26,7 @@ sealed class PlayerReplicatedState
     public bool Swimming { get; set; }
 
     /// <summary>Last air supply the owner's client was told about.</summary>
-    public int AirSupply { get; set; } = Gameplay.Survival.AirSupplySystem.MaxAirSupply;
+    public int AirSupply { get; set; } = Gameplay.Survival.Breathing.MaxAirSupply;
     public bool OnGround { get; set; } = true;
 
     /// <summary>GameClock tick of the last relayed emote (rate limit §53).</summary>

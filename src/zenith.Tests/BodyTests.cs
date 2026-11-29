@@ -335,7 +335,7 @@ public sealed class BodyTests
     public async Task A_zombie_in_a_helmet_does_not_burn_in_the_sun()
     {
         var (fx, stores, zombies, damage, _, id) = await Mob();
-        var hazard = new MobHazardSystem(fx.World, stores, damage, _ => false, zombies.Owns);
+        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false, zombies.Owns);
         fx.Clock.AdvanceBy(2000);
         stores.Headgear.Set(id, new Headgear());
         for (var i = 0; i < 40; i++)

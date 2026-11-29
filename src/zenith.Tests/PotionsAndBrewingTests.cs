@@ -154,8 +154,7 @@ public sealed class PotionsAndBrewingTests
         var itemUse = new ItemUseSystem(
             fx.World, fx.Players, palette, fx.Context.EnvironmentPolicies, stores,
             new ProjectileSystem(fx.World, fx.Players, stores, damage, new PlayerSpatialIndex()),
-            new TransientActorSystem(fx.Players, stores, mobEffects), mobEffects,
-            new MobHazardSystem(fx.World, stores, damage, _ => false));
+            new TransientActorSystem(fx.Players, stores, mobEffects), mobEffects);
         Assert.True(player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(0, glassBottle, 1, 64, 0, face: 1)));
 
         fx.Clock.Advance();
@@ -197,12 +196,11 @@ public sealed class PotionsAndBrewingTests
         var spatial = new PlayerSpatialIndex();
         spatial.Rebuild(fx.Players.Online);
         var mobEffects = new LivingBodies(fx.Players, stores, damage);
-        var mobHazards = new MobHazardSystem(fx.World, stores, damage, _ => false);
         var projectiles = new ProjectileSystem(fx.World, fx.Players, stores, damage, spatial, new Random(1));
         var transients = new TransientActorSystem(fx.Players, stores, mobEffects);
         var itemUse = new ItemUseSystem(
             fx.World, fx.Players, palette, fx.Context.EnvironmentPolicies, stores,
-            projectiles, transients, mobEffects, mobHazards);
+            projectiles, transients, mobEffects);
 
         // 1. Splash water bottle -> douses nearby fire block on impact.
         var splashWater = StackId.FromItem(palette.Require(ItemNames.SplashPotion), PotionTable.WaterId);

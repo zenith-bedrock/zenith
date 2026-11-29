@@ -210,10 +210,10 @@ public sealed class CampfireTests
         var stores = new EntityRuntime();
         var damage = new DamageDispatch();
         var spatial = new PlayerSpatialIndex();
-        var mobHazards = new MobHazardSystem(fx.World, stores, damage, _ => false);
+        var mobHazards = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false);
         var projectiles = new ProjectileSystem(fx.World, fx.Players, stores, damage, spatial);
         var splashWater = ProjectileConfig.SplashPotion(hit =>
-            PotionSplash.DouseFire(hit, fx.World, fx.Context.EnvironmentPolicies, stores, mobHazards));
+            PotionSplash.DouseFire(hit, fx.World, fx.Context.EnvironmentPolicies, new LivingBodies(fx.Players, stores, damage)));
 
         projectiles.TrySpawn(splashWater, player.RuntimeId, X + 0.5f, Y + 1.2f, Z + 0.5f, 0f, -0.5f, 0f, fx.Players.Online);
         spatial.Rebuild(fx.Players.Online);

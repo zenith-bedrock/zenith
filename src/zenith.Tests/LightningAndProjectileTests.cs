@@ -68,9 +68,10 @@ public sealed class LightningAndProjectileTests
         var zombieId = zombies.SpawnZombie(-1.5f, 65f, 0.5f);
         creepers.Tick(fx.Clock, fx.Players.Online); // establish viewer set so Powered broadcasts
 
-        var hazards = new MobHazardSystem(fx.World, stores, damage, _ => false);
+        var bodies = new LivingBodies(fx.Players, stores, damage);
+        var hazards = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette, _ => false);
         var transients = new TransientActorSystem(fx.Players, stores);
-        var lightning = new LightningSystem(fx.World, fx.Players, stores, damage, hazards, transients, fx.Context.EnvironmentPolicies, new Random(2));
+        var lightning = new LightningSystem(fx.World, fx.Players, stores, damage, bodies, transients, fx.Context.EnvironmentPolicies, new Random(2));
 
         client.Calls.Clear();
         var bolt = lightning.StrikeAt(0, 65, 0, fx.Players.Online, fx.Clock.CurrentTick);
@@ -161,9 +162,10 @@ public sealed class LightningAndProjectileTests
 
         var stores = new EntityRuntime();
         var damage = new DamageDispatch();
-        var hazards = new MobHazardSystem(fx.World, stores, damage, _ => false);
+        var bodies = new LivingBodies(fx.Players, stores, damage);
+        var hazards = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette, _ => false);
         var transients = new TransientActorSystem(fx.Players, stores);
-        var lightning = new LightningSystem(fx.World, fx.Players, stores, damage, hazards, transients, fx.Context.EnvironmentPolicies, new Random(3));
+        var lightning = new LightningSystem(fx.World, fx.Players, stores, damage, bodies, transients, fx.Context.EnvironmentPolicies, new Random(3));
 
         lightning.StrikeAt(4, 65, 4, fx.Players.Online, fx.Clock.CurrentTick);
 
@@ -184,7 +186,7 @@ public sealed class LightningAndProjectileTests
         near.Chunks.Radius = -1;
         var nearClient = new RecordingClientChannel();
         near.AttachClient(nearClient);
-        BurnSystem.Ignite(near, 100, fx.Players.Online);
+        HazardSystem.Ignite(Living.OfPlayer(near, fx.Players), 100, fx.Players.Online);
 
         var mid = fx.AddInGamePlayer("mid");
         mid.PositionX = 2.5f; // ~2 blocks away -> ~50% potency
@@ -200,7 +202,7 @@ public sealed class LightningAndProjectileTests
         var damage = new DamageDispatch();
         var spatial = new PlayerSpatialIndex();
         var mobEffects = new LivingBodies(fx.Players, stores, damage);
-        var mobHazards = new MobHazardSystem(fx.World, stores, damage, _ => false);
+        var mobHazards = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false);
         var projectiles = new ProjectileSystem(fx.World, fx.Players, stores, damage, spatial);
 
         EffectSpec[] speed = [new EffectSpec(EffectType.Speed, Amplifier: 0, DurationTicks: 3600)];
@@ -219,7 +221,7 @@ public sealed class LightningAndProjectileTests
 
         // Now throw a splash water bottle onto the burning cell and burning player.
         var splashWater = ProjectileConfig.SplashPotion(hit =>
-            PotionSplash.DouseFire(hit, fx.World, fx.Context.EnvironmentPolicies, stores, mobHazards));
+            PotionSplash.DouseFire(hit, fx.World, fx.Context.EnvironmentPolicies, new LivingBodies(fx.Players, stores, damage)));
         projectiles.TrySpawn(splashWater, near.RuntimeId, 0.5f, 64.2f, 0.5f, 0f, -0.5f, 0f, fx.Players.Online);
         projectiles.Tick(fx.Clock, fx.Players.Online);
 

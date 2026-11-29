@@ -57,8 +57,7 @@ sealed record ServerServices(
 sealed record EntityModuleOutputs(
     ProjectileSystem Projectiles,
     ITransientActorSpawner Transients,
-    LivingBodies Bodies,
-    MobHazardSystem MobHazards);
+    LivingBodies Bodies);
 
 /// <summary>
 /// The gameplay modules in the order they run each tick. Registration order is execution order, so the order here is a behaviour, and
