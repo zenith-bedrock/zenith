@@ -8,7 +8,8 @@ namespace Zenith.BedrockData.Commands;
 /// <summary>
 /// Regenerates every derived file of <c>src/zenith/data</c> from its sources, in one step (ADR §185, §186): the catalogs, join packets and
 /// captured join bodies from the BDS join capture, the recipes from the BDS behaviour packs (verified against the CraftingData capture),
-/// the item and block facts from the BDS dump, the block properties from minecraft-data, then the manifest hashes. With <c>--check</c> it
+/// the item and block facts from the BDS dump, the block properties from minecraft-data, the pack-owned fields of the mob, loot, spawn
+/// and biome tables from the behaviour packs, then the manifest hashes. With <c>--check</c> it
 /// writes into a scratch copy and fails when any file differs from the committed one, which proves the committed data is reproducible.
 /// Not regenerated here, each for a stated reason: the block palette (an Endstone export plus families from Dragonfly, see
 /// <c>update-block-states</c>), the frozen 2193 migration table, <c>block_definitions.json</c> (Zenith's own rules) and the tables the
@@ -72,6 +73,8 @@ internal sealed class RefreshCommand : Command<RefreshCommand.Settings>
                 { Dump = Path.Combine(s.Reference, "out", "vanilla_dump.txt"), Data = target })),
             ("block-properties", () => new BlockPropertiesCommand().Execute(context, new BlockPropertiesCommand.Settings
                 { Blocks = s.MinecraftDataBlocks, Data = target, Source = s.MinecraftDataSource, Fire = s.Fire })),
+            ("pack-tables", () => new PackTablesCommand().Execute(context, new PackTablesCommand.Settings
+                { BdsRoot = Path.Combine(s.Reference, "bds"), Data = target })),
             ("manifest", () => new ManifestCommand().Execute(context, new ManifestCommand.Settings { Data = target })),
         ];
 

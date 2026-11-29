@@ -45,10 +45,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     /// <summary>The pack's <c>minecraft:explode</c> power for a creeper; <c>minecraft:charged_exploding</c> doubles it to 6.</summary>
     private const float ExplosionPower = 3f;
     private const float ChargedExplosionPower = 6f;
-    private static readonly IReadOnlySet<string> HandledEvents = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "minecraft:become_charged"
-    };
+    private static readonly IReadOnlySet<string> HandledEvents = new HashSet<string>(StringComparer.Ordinal) { MobEvents.BecomeCharged };
 
     private readonly GroundMobBody _body;
     /// <summary>The blast routine; its <see cref="Explosion.Mobs"/> is wired at composition so a creeper hurts other species too.</summary>
@@ -68,7 +65,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
 
     protected override void OnDamageEvent(EntityId id, string eventName, IReadOnlyList<Player.Player> online)
     {
-        if (eventName != "minecraft:become_charged" || !States.Has(id)) return;
+        if (eventName != MobEvents.BecomeCharged || !States.Has(id)) return;
         ref var state = ref States.GetRef(id);
         if (state.IsCharged) return;
         state.IsCharged = true;

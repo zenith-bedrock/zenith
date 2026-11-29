@@ -4,9 +4,11 @@
  "minecraft_version": "1.26.62",
  "files": {
   "biome_tags.json": {
-   "sha256": "26b4abfad8c98ea0eb959376fbe2d57a31d49fb9aa1398aee132f5fd7eb1c6f1",
-   "bytes": 1354,
-   "source": "hand-authored: tags and climate copied from the BDS 1.26 biomes pack for the biomes Zenith generates (diagnosis phase 4)."
+   "sha256": "d14d853fffaf3a1090126fd80e4fed6baca558719dc887a712d640025ea715e0",
+   "bytes": 1288,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (biomes: minecraft:tags and minecraft:climate) for the biomes Zenith generates (ADR 187).",
+   "bedrock_version": "1.26.63.1",
+   "protocol": 2225
   },
   "block_definitions.json": {
    "sha256": "02e7b63dd3cd7ac1eeb56d7e090465f359041d9b260e713bfe34dddc6adf5a48",
@@ -157,14 +159,18 @@
    "migration": true
   },
   "loot_tables.json": {
-   "sha256": "6076f8000b68df524384c7bc9ccf5e3b7de30aff16a7c7fb847340bea2a62340",
-   "bytes": 3694,
-   "source": "hand-authored: subset of behavior_packs/vanilla/loot_tables/entities in the same shape (diagnosis phase 4)."
+   "sha256": "79532845759e67adbe8d537c9584190fd0954142a4c6aafcdef6ed7e6e892a5c",
+   "bytes": 3327,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (loot_tables/entities of each species), with the rewrites in the file note; the minecart table is a Zenith rule (ADR 187).",
+   "bedrock_version": "1.26.63.1",
+   "protocol": 2225
   },
   "mobs.json": {
-   "sha256": "d4360ae989ac5a707dfb4fda8f15dcc305d188638edbe0fe7e3030f51e8f1745",
-   "bytes": 3444,
-   "source": "hand-authored: species values aligned with the BDS vanilla pack component names (diagnosis phase 4)."
+   "sha256": "a89833e0d4178f518344f57698f99c15e645fc2223bac8f4129ab687802508ec",
+   "bytes": 3672,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor of the entity and component groups each species names); reach, cooldown, knockback push and death animation are Zenith rules (ADR 187).",
+   "bedrock_version": "1.26.63.1",
+   "protocol": 2225
   },
   "potions.json": {
    "sha256": "1c3810ab4359a5c279c686dce7322276975fd6decec73f5cacac0b27dee45dd0",
@@ -178,9 +184,11 @@
    "source": "`bedrock-data recipes` from the BDS 1.26.63.1 behaviour packs, verified with --verify against the CraftingData capture (046_crafting_data.bin, sha256 6218e683942071bdc64e24c11d648ed5fc3c3e53f195d7ffee29edca0bda2a0d): 0 grid recipes missing."
   },
   "spawns.json": {
-   "sha256": "5ce418150415c787895c80c9603520ea3892100c41e655a03263b2b3465aadad",
-   "bytes": 2983,
-   "source": "hand-authored: natural spawning as BDS filters (diagnosis phase 4)."
+   "sha256": "eb99f4ac8458bd9b4ba7a92137a56872ff4e0ed9ad6a3ee6e0fc8237a65137c1",
+   "bytes": 3303,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (spawn_rules conditions that apply in a biome Zenith generates); categories and the list of naturally spawning species are Zenith rules (ADR 187).",
+   "bedrock_version": "1.26.63.1",
+   "protocol": 2225
   },
   "vanilla_blocks.json": {
    "protocol": 2225,

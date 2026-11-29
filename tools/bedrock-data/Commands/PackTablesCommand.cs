@@ -1,0 +1,490 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Spectre.Console;
+using Spectre.Console.Cli;
+using Zenith.BedrockData.Recipes;
+using Zenith.Gameplay.Entities;
+
+namespace Zenith.BedrockData.Commands;
+
+/// <summary>
+/// Regenerates the pack-owned parts of <c>mobs.json</c>, <c>loot_tables.json</c>, <c>spawns.json</c> and <c>biome_tags.json</c> from a
+/// stock BDS install's behaviour packs (ADR §187). What the server decides stays in those files and is read back: which species exist and
+/// which BDS entity and component groups each one is, their reach, cooldown, knockback push and death animation, which species spawn
+/// naturally and the spawn categories, which biomes Zenith generates. Everything the pack states is rewritten from the pack, with the
+/// rewrites listed in each file's note, so <c>refresh --check</c> fails when a hand edit or a new BDS version makes them differ.
+/// </summary>
+internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Settings>
+{
+    public const string MobsFile = "mobs.json";
+    public const string LootFile = "loot_tables.json";
+    public const string SpawnsFile = "spawns.json";
+    public const string BiomesFile = "biome_tags.json";
+
+    private static readonly JsonDocumentOptions PackJson = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+    private static readonly JsonSerializerOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public sealed class Settings : CommandSettings
+    {
+        [CommandArgument(0, "<bds-root>")]
+        [Description("The stock BDS install (bds-reference/bds).")]
+        public required string BdsRoot { get; init; }
+
+        [CommandArgument(1, "<data>")]
+        [Description("src/zenith/data")]
+        public required string Data { get; init; }
+    }
+
+    public override int Execute(CommandContext context, Settings s)
+    {
+        var entities = Load(s.BdsRoot, "entities");
+        var loot = Load(s.BdsRoot, "loot_tables/entities");
+        var spawnRules = Load(s.BdsRoot, "spawn_rules");
+        var biomeFiles = Load(s.BdsRoot, "biomes");
+        var report = new List<string>();
+
+        var biomes = Biomes(Read(s.Data, BiomesFile), biomeFiles);
+        var (mobs, tableSources) = Mobs(Read(s.Data, MobsFile), entities, report);
+        var tables = LootTables(Read(s.Data, LootFile), tableSources, loot, report);
+        var spawns = Spawns(Read(s.Data, SpawnsFile), spawnRules, biomes, report);
+
+        WriteRows(Path.Combine(s.Data, BiomesFile), BiomesNote, "biomes", biomes, null);
+        WriteRows(Path.Combine(s.Data, MobsFile), MobsNote, "mobs", mobs, null);
+        WriteLoot(Path.Combine(s.Data, LootFile), tables);
+        WriteRows(Path.Combine(s.Data, SpawnsFile), SpawnsNote, "spawns", spawns.Rows, ("categories", spawns.Categories));
+
+        foreach (var line in report) AnsiConsole.MarkupLineInterpolated(CultureInfo.InvariantCulture, $"  {line}");
+        AnsiConsole.MarkupLineInterpolated(CultureInfo.InvariantCulture,
+            $"{mobs.Count} species, {tables.Count} loot tables, {spawns.Rows.Count} spawn rows, {biomes.Count} biomes. Run `bedrock-data manifest` next.");
+        return 0;
+    }
+
+    // ---- biomes ------------------------------------------------------------------------------------------------------------------
+
+    private const string BiomesNote =
+        "The biomes Zenith generates (kind, id: Zenith's choice; Zenith's 'Hills' is the pack's extreme_hills) with their tags and climate " +
+        "from the BDS behaviour packs (minecraft:tags; minecraft:climate temperature, downfall, snow_accumulation as [min, max]). " +
+        "Built by `bedrock-data pack-tables` (ADR 187).";
+
+    private static List<JsonObject> Biomes(JsonObject current, Dictionary<string, JsonObject> files)
+    {
+        var rows = new List<JsonObject>();
+        foreach (var row in current["biomes"]!.AsArray().Select(r => r!.AsObject()))
+        {
+            var id = (string)row["id"]!;
+            var components = Require(files, id + ".biome.json")["minecraft:biome"]!["components"]!;
+            var climate = components["minecraft:climate"]!;
+            rows.Add(new JsonObject
+            {
+                ["kind"] = (string)row["kind"]!,
+                ["id"] = id,
+                ["tags"] = components["minecraft:tags"]!["tags"]!.DeepClone(),
+                ["temperature"] = (double)climate["temperature"]!,
+                ["downfall"] = (double)climate["downfall"]!,
+                ["snowAccumulation"] = climate["snow_accumulation"]!.DeepClone(),
+            });
+        }
+        return rows;
+    }
+
+    // ---- mobs --------------------------------------------------------------------------------------------------------------------
+
+    private const string MobsNote =
+        "Species data. Zenith's choices: name, entity and groups (the BDS entity file and the component groups that make the species' " +
+        "default form, merged over its components in that order), whether it has a melee attack and its reach and cooldown (blocks, " +
+        "ticks), the knockback push (strength in blocks/tick, decayPerTick), deathAnimationTicks (how long the corpse stays so the client " +
+        "plays its death animation; default 20, 0 = removed at once), and lootTable for a species with no entity. From the pack " +
+        "(`bedrock-data pack-tables`, ADR 187): maxHealth (minecraft:health max), families (minecraft:type_family), melee damage " +
+        "(minecraft:attack; a range gives damage and damageMax), knockback resistance (minecraft:knockback_resistance), lootTable " +
+        "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
+        "equipment), damageSensor (minecraft:damage_sensor triggers whose event the server handles, or that have none).";
+
+    private static (List<JsonObject> Rows, Dictionary<string, string?> TableSources) Mobs(
+        JsonObject current, Dictionary<string, JsonObject> entities, List<string> report)
+    {
+        var rows = new List<JsonObject>();
+        var tableSources = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var old in current["mobs"]!.AsArray().Select(r => r!.AsObject()))
+        {
+            var name = (string)old["name"]!;
+            if (old["entity"] is null)
+            {
+                // Not a BDS mob (the minecart is a vehicle the client drops from code): every field is Zenith's.
+                rows.Add(old.DeepClone().AsObject());
+                tableSources[(string)old["lootTable"]!] = null;
+                continue;
+            }
+
+            var entityName = (string)old["entity"]!;
+            var groups = old["groups"]?.AsArray().Select(g => (string)g!).ToArray() ?? [];
+            var components = Components(Require(entities, entityName + ".json"), groups, entityName);
+            var row = new JsonObject { ["name"] = name, ["entity"] = entityName };
+            if (groups.Length > 0) row["groups"] = new JsonArray(groups.Select(g => (JsonNode)g).ToArray());
+            row["maxHealth"] = (double)components["minecraft:health"]!["max"]!;
+
+            string tableName;
+            if (components["minecraft:loot"]?["table"] is { } table)
+            {
+                var path = (string)table!;
+                tableName = Path.GetFileNameWithoutExtension(path);
+                tableSources[tableName] = path;
+            }
+            else
+            {
+                // No loot component: BDS awards nothing. The table keeps the species' own name and is empty.
+                tableName = (string)old["lootTable"]!;
+                tableSources.TryAdd(tableName, "");
+            }
+            row["lootTable"] = tableName;
+
+            var (xp, xpMax) = Experience(components["minecraft:experience_reward"]?["on_death"], name);
+            row["killExperience"] = xp;
+            if (xpMax is { } max) row["killExperienceMax"] = max;
+            if (old["deathAnimationTicks"] is { } death) row["deathAnimationTicks"] = (int)death;
+            row["families"] = components["minecraft:type_family"]!["family"]!.DeepClone();
+
+            if (old["melee"] is JsonObject melee)
+            {
+                var attack = components["minecraft:attack"]?["damage"] ?? throw new InvalidDataException($"{name} has a melee attack but its entity no minecraft:attack.");
+                var m = new JsonObject();
+                if (attack is JsonObject range) { m["damage"] = (double)range["range_min"]!; m["damageMax"] = (double)range["range_max"]!; }
+                else m["damage"] = (double)attack;
+                m["reach"] = (double)melee["reach"]!;
+                m["cooldownTicks"] = (int)melee["cooldownTicks"]!;
+                row["melee"] = m;
+            }
+
+            if (old["knockback"] is JsonObject knockback)
+                row["knockback"] = new JsonObject
+                {
+                    ["strength"] = (double)knockback["strength"]!,
+                    ["decayPerTick"] = (double)knockback["decayPerTick"]!,
+                    ["resistance"] = (double?)components["minecraft:knockback_resistance"]?["value"] ?? 0,
+                };
+
+            if (components["minecraft:damage_sensor"]?["triggers"] is { } triggers)
+            {
+                var copied = new JsonArray();
+                foreach (var trigger in triggers is JsonArray list ? list.Select(t => t!) : [triggers])
+                {
+                    var eventName = (string?)trigger["on_damage"]?["event"];
+                    if (eventName is not null && !MobEvents.Handled.Contains(eventName))
+                    {
+                        report.Add($"{name}: damage_sensor trigger for event '{eventName}' not copied (the server does not handle it)");
+                        continue;
+                    }
+                    copied.Add(Sensor(trigger));
+                }
+                if (copied.Count > 0) row["damageSensor"] = copied;
+            }
+            rows.Add(row);
+        }
+        return (rows, tableSources);
+    }
+
+    /// <summary>The entity's components, then each named group's components over them (a group replaces a component of the same name).</summary>
+    private static JsonObject Components(JsonObject entity, string[] groups, string entityName)
+    {
+        var e = entity["minecraft:entity"]!;
+        var merged = (e["components"]?.DeepClone() as JsonObject) ?? new JsonObject();
+        foreach (var group in groups)
+        {
+            var components = e["component_groups"]?[group] as JsonObject
+                ?? throw new InvalidDataException($"{entityName} has no component group '{group}'.");
+            foreach (var (key, value) in components) merged[key] = value!.DeepClone();
+        }
+        return merged;
+    }
+
+    private static JsonObject Sensor(JsonNode trigger)
+    {
+        var o = new JsonObject();
+        if (trigger["cause"] is { } cause) o["cause"] = (string)cause!;
+        if (trigger["deals_damage"] is { } deals) o["dealsDamage"] = deals.DeepClone();
+        if (trigger["on_damage"] is JsonObject onDamage)
+        {
+            var d = new JsonObject();
+            if (onDamage["event"] is { } ev) d["event"] = (string)ev!;
+            if (onDamage["filters"] is { } filters) d["filters"] = Filters(filters);
+            o["onDamage"] = d;
+        }
+        return o;
+    }
+
+    /// <summary>The pack's shorthand <c>{"other_with_families": x}</c> is the filter <c>is_family x</c> on the other actor.</summary>
+    private static JsonNode Filters(JsonNode filters)
+    {
+        if (filters is JsonObject o && o.Count == 1 && o["other_with_families"] is { } family)
+            return new JsonObject { ["subject"] = "other", ["test"] = "is_family", ["value"] = (string)family! };
+        return filters.DeepClone();
+    }
+
+    private static (int Xp, int? XpMax) Experience(JsonNode? onDeath, string species)
+    {
+        if (onDeath is null) return (0, null);
+        var text = ((string)onDeath!).Trim();
+        if (FixedXp().Match(text) is { Success: true } f) return (int.Parse(f.Groups[1].Value, CultureInfo.InvariantCulture), null);
+        if (RandomXp().Match(text) is { Success: true } r)
+            return (int.Parse(r.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(r.Groups[2].Value, CultureInfo.InvariantCulture));
+        if (EquipmentXp().Match(text) is { Success: true } e) return (int.Parse(e.Groups[1].Value, CultureInfo.InvariantCulture), null);
+        throw new InvalidDataException($"{species}: experience_reward on_death '{text}' is not a form pack-tables knows.");
+    }
+
+    [GeneratedRegex(@"^query\.last_hit_by_player \? (\d+) : 0$")]
+    private static partial Regex FixedXp();
+
+    [GeneratedRegex(@"^query\.last_hit_by_player \? Math\.Random\((\d+),\s*(\d+)\) : 0$")]
+    private static partial Regex RandomXp();
+
+    [GeneratedRegex(@"^query\.last_hit_by_player \? (\d+) \+ \(query\.equipment_count \* Math\.Random\(1,\s*3\)\) : 0$")]
+    private static partial Regex EquipmentXp();
+
+    // ---- loot tables -------------------------------------------------------------------------------------------------------------
+
+    private const string LootNote =
+        "Loot tables of the species in mobs.json, from the BDS behaviour packs' loot_tables/entities files their entity names (minecraft:loot), " +
+        "in the same shape; a species with no loot component awards nothing (empty table); a species with no BDS entity keeps its own table " +
+        "(the minecart awards itself). Rewritten because the system behind them does not exist yet: looting_enchant and furnace_smelt are " +
+        "dropped (no enchantments, mobs do not burn), killed_by_player_or_pets is killed_by_player (no pets), random_chance_with_looting is " +
+        "random_chance at its base chance, and a pool gated on killed_by_entity, passenger_of_entity or is_baby is dropped (creeper discs, " +
+        "the baby-zombie-on-a-chicken disc). Legacy item names are resolved to the current registry. Built by `bedrock-data pack-tables` (ADR 187).";
+
+    private static readonly HashSet<string> DroppedFunctions = new(StringComparer.Ordinal) { "looting_enchant", "furnace_smelt" };
+    private static readonly HashSet<string> DroppedPoolConditions = new(StringComparer.Ordinal) { "killed_by_entity", "passenger_of_entity", "is_baby" };
+
+    private static SortedDictionary<string, JsonObject> LootTables(
+        JsonObject current, Dictionary<string, string?> sources, Dictionary<string, JsonObject> pack, List<string> report)
+    {
+        var tables = new SortedDictionary<string, JsonObject>(StringComparer.Ordinal);
+        var existing = current["tables"]!.AsObject();
+        foreach (var (name, source) in sources.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        {
+            if (source is null) { tables[name] = existing[name]!.DeepClone().AsObject(); continue; }
+            if (source.Length == 0) { tables[name] = new JsonObject { ["pools"] = new JsonArray() }; continue; }
+            var file = Require(pack, Path.GetFileName(source));
+            var pools = new JsonArray();
+            foreach (var pool in file["pools"]?.AsArray().Select(p => p!.AsObject()) ?? [])
+            {
+                var conditions = pool["conditions"]?.AsArray().Select(c => c!.AsObject()).ToList() ?? [];
+                if (conditions.FirstOrDefault(c => DroppedPoolConditions.Contains((string)c["condition"]!)) is { } blocked)
+                {
+                    report.Add($"{name}: pool dropped ({(string)blocked["condition"]!})");
+                    continue;
+                }
+                var p = new JsonObject();
+                if (conditions.Count > 0) p["conditions"] = new JsonArray(conditions.Select(c => (JsonNode)Condition(c, name)).ToArray());
+                p["rolls"] = pool["rolls"]!.DeepClone();
+                p["entries"] = new JsonArray(pool["entries"]!.AsArray().Select(e => (JsonNode)Entry(e!.AsObject(), name)).ToArray());
+                pools.Add(p);
+            }
+            tables[name] = new JsonObject { ["pools"] = pools };
+        }
+        return tables;
+    }
+
+    private static JsonObject Condition(JsonObject condition, string table) => (string)condition["condition"]! switch
+    {
+        "killed_by_player" or "killed_by_player_or_pets" => new JsonObject { ["condition"] = "killed_by_player" },
+        "random_chance" or "random_chance_with_looting" => new JsonObject { ["condition"] = "random_chance", ["chance"] = (double)condition["chance"]! },
+        var other => throw new InvalidDataException($"{table}: condition '{other}' is neither supported nor on the dropped list."),
+    };
+
+    private static JsonObject Entry(JsonObject entry, string table)
+    {
+        if ((string)entry["type"]! != "item") throw new InvalidDataException($"{table}: an entry of type '{entry["type"]}'.");
+        var item = (string)entry["name"]!;
+        if (RecipeTables.Aliases.TryGetValue(item, out var alias)) item = alias;
+        var e = new JsonObject { ["type"] = "item", ["name"] = item, ["weight"] = (int?)entry["weight"] ?? 1 };
+        var functions = new JsonArray();
+        foreach (var function in entry["functions"]?.AsArray().Select(f => f!.AsObject()) ?? [])
+        {
+            var kind = (string)function["function"]!;
+            if (DroppedFunctions.Contains(kind)) continue;
+            if (kind != "set_count") throw new InvalidDataException($"{table}: function '{kind}' is neither supported nor on the dropped list.");
+            functions.Add(new JsonObject { ["function"] = "set_count", ["count"] = function["count"]!.DeepClone() });
+        }
+        if (functions.Count > 0) e["functions"] = functions;
+        return e;
+    }
+
+    // ---- spawns ------------------------------------------------------------------------------------------------------------------
+
+    private const string SpawnsNote =
+        "Natural spawning. Zenith's choices: the categories (population cap per player, attempt interval) and which species spawn at all. " +
+        "From the BDS spawn_rules (`bedrock-data pack-tables`, ADR 187): one row per pack condition that can apply in a biome Zenith " +
+        "generates (its biome_filter is checked against biome_tags.json): category (population_control), weight, herd, and the filters " +
+        "brightness_filter (light_level, domain adjust_for_weather when the pack adjusts), difficulty_filter (not on peaceful), " +
+        "spawns_on_block_filter and spawns_on_block_prevented_filter (is_block below), biome_filter; a missing herd is one mob. Not " +
+        "modelled: permute_type (variants such as zombie villagers), density_limit (the category cap applies); spawns_on_surface and " +
+        "spawns_underground are the spawner's own surface and cave rules.";
+
+    private static readonly HashSet<string> IgnoredSpawnComponents = new(StringComparer.Ordinal)
+        { "minecraft:spawns_on_surface", "minecraft:spawns_underground", "minecraft:permute_type", "minecraft:density_limit" };
+
+    private static (List<JsonObject> Rows, JsonArray Categories) Spawns(
+        JsonObject current, Dictionary<string, JsonObject> rules, List<JsonObject> biomes, List<string> report)
+    {
+        var mobs = current["spawns"]!.AsArray().Select(r => (string)r!["mob"]!).Distinct(StringComparer.Ordinal).ToList();
+        var categories = current["categories"]!.AsArray();
+        var known = categories.Select(c => (string)c!["name"]!).ToHashSet(StringComparer.Ordinal);
+        var biomeTags = biomes.Select(b => b["tags"]!.AsArray().Select(t => (string)t!).ToHashSet(StringComparer.Ordinal)).ToList();
+        var rows = new List<JsonObject>();
+        foreach (var mob in mobs)
+        {
+            var spawnRules = Require(rules, mob + ".json")["minecraft:spawn_rules"]!;
+            var category = (string)spawnRules["description"]!["population_control"]!;
+            if (!known.Contains(category)) throw new InvalidDataException($"{mob}: population_control '{category}' is not a category in {SpawnsFile}.");
+            var index = 0;
+            foreach (var condition in spawnRules["conditions"]!.AsArray().Select(c => c!.AsObject()))
+            {
+                index++;
+                var biomeFilter = condition["minecraft:biome_filter"];
+                if (biomeFilter is not null && !biomeTags.Any(tags => BiomeFilterHolds(biomeFilter, tags)))
+                {
+                    report.Add($"{mob}: spawn condition {index} applies in no biome Zenith generates");
+                    continue;
+                }
+                rows.Add(SpawnRow(mob, category, condition, biomeFilter));
+            }
+        }
+        return (rows, categories.DeepClone().AsArray());
+    }
+
+    private static JsonObject SpawnRow(string mob, string category, JsonObject condition, JsonNode? biomeFilter)
+    {
+        foreach (var (key, _) in condition)
+            if (!IgnoredSpawnComponents.Contains(key) && key is not ("minecraft:brightness_filter" or "minecraft:difficulty_filter" or
+                    "minecraft:weight" or "minecraft:herd" or "minecraft:spawns_on_block_filter" or "minecraft:spawns_on_block_prevented_filter" or
+                    "minecraft:biome_filter"))
+                throw new InvalidDataException($"{mob}: spawn component '{key}' is not one pack-tables knows.");
+
+        var filters = new JsonArray();
+        if (condition["minecraft:brightness_filter"] is JsonObject light)
+        {
+            var adjust = (bool?)light["adjust_for_weather"] ?? false;
+            var min = (int?)light["min"] ?? 0;
+            var max = (int?)light["max"] ?? 15;
+            if (max < 15) filters.Add(Light("<=", max, adjust));
+            if (min > 0) filters.Add(Light(">=", min, adjust));
+        }
+        if (condition["minecraft:difficulty_filter"] is JsonObject difficulty)
+        {
+            var min = (string?)difficulty["min"] ?? "peaceful";
+            var max = (string?)difficulty["max"] ?? "hard";
+            if (max != "hard") throw new InvalidDataException($"{mob}: difficulty_filter max '{max}' is not modelled.");
+            if (min == "easy") filters.Add(new JsonObject { ["test"] = "is_difficulty", ["operator"] = "!=", ["value"] = "peaceful" });
+            else if (min != "peaceful") throw new InvalidDataException($"{mob}: difficulty_filter min '{min}' is not modelled.");
+        }
+        if (condition["minecraft:spawns_on_block_filter"] is { } block)
+            foreach (var name in block is JsonArray blocks ? blocks.Select(b => (string)b!) : [(string)block!])
+                filters.Add(new JsonObject { ["test"] = "is_block", ["domain"] = "down", ["value"] = name });
+        if (condition["minecraft:spawns_on_block_prevented_filter"] is { } prevented)
+            foreach (var name in prevented is JsonArray blocks ? blocks.Select(b => (string)b!) : [(string)prevented!])
+                filters.Add(new JsonObject { ["test"] = "is_block", ["domain"] = "down", ["operator"] = "!=", ["value"] = name });
+        if (biomeFilter is not null)
+            foreach (var test in FlattenAllOf(biomeFilter)) filters.Add(test);
+
+        return new JsonObject
+        {
+            ["mob"] = mob,
+            ["category"] = category,
+            ["weight"] = (int)condition["minecraft:weight"]!["default"]!,
+            // The pack's herd defaults to one mob when a condition does not state it.
+            ["herd"] = new JsonObject
+            {
+                ["min_size"] = (int?)condition["minecraft:herd"]?["min_size"] ?? 1,
+                ["max_size"] = (int?)condition["minecraft:herd"]?["max_size"] ?? 1,
+            },
+            ["filters"] = filters,
+        };
+    }
+
+    private static JsonObject Light(string op, int value, bool adjust)
+    {
+        var o = new JsonObject { ["test"] = "light_level" };
+        if (adjust) o["domain"] = "adjust_for_weather";
+        o["operator"] = op;
+        o["value"] = value;
+        return o;
+    }
+
+    /// <summary>A list or an all_of is its tests in order; anything else (any_of, none_of, one test) stays one filter.</summary>
+    private static IEnumerable<JsonNode> FlattenAllOf(JsonNode filter) => filter switch
+    {
+        JsonArray list => list.SelectMany(f => FlattenAllOf(f!)),
+        JsonObject o when o.Count == 1 && o["all_of"] is JsonArray all => all.SelectMany(f => FlattenAllOf(f!)),
+        _ => [Normalize(filter)],
+    };
+
+    /// <summary>The pack writes "operator": "==" on some tests and leaves it out on others; equality is the default, so it is left out.</summary>
+    private static JsonNode Normalize(JsonNode filter)
+    {
+        var copy = filter.DeepClone();
+        if (copy is JsonObject o && (string?)o["operator"] == "==") o.Remove("operator");
+        return copy;
+    }
+
+    private static bool BiomeFilterHolds(JsonNode filter, HashSet<string> tags) => filter switch
+    {
+        JsonArray list => list.All(f => BiomeFilterHolds(f!, tags)),
+        JsonObject o when o["all_of"] is JsonArray all => all.All(f => BiomeFilterHolds(f!, tags)),
+        JsonObject o when o["any_of"] is JsonArray any => any.Any(f => BiomeFilterHolds(f!, tags)),
+        JsonObject o when o["none_of"] is JsonArray none => !none.Any(f => BiomeFilterHolds(f!, tags)),
+        JsonObject o when (string?)o["test"] == "has_biome_tag" => ((string?)o["operator"] ?? "==") switch
+        {
+            "==" or "equals" => tags.Contains((string)o["value"]!),
+            "!=" or "not" => !tags.Contains((string)o["value"]!),
+            var op => throw new InvalidDataException($"biome_filter operator '{op}' is not modelled."),
+        },
+        _ => throw new InvalidDataException($"biome_filter '{filter.ToJsonString()}' is not a form pack-tables evaluates."),
+    };
+
+    // ---- io ----------------------------------------------------------------------------------------------------------------------
+
+    private static Dictionary<string, JsonObject> Load(string bdsRoot, string category) =>
+        BdsPack.LoadCategory(bdsRoot, category).ToDictionary(
+            kv => kv.Key,
+            kv => kv.Value.Data.Length <= 2 ? new JsonObject() : JsonNode.Parse(kv.Value.Data, documentOptions: PackJson)!.AsObject(),
+            StringComparer.Ordinal);
+
+    private static JsonObject Require(Dictionary<string, JsonObject> files, string name) =>
+        files.TryGetValue(name, out var file) ? file : throw new InvalidDataException($"The BDS packs have no '{name}'.");
+
+    private static JsonObject Read(string data, string file) => JsonNode.Parse(File.ReadAllText(Path.Combine(data, file)))!.AsObject();
+
+    /// <summary>The note, an optional extra array, then one row per line.</summary>
+    private static void WriteRows(string path, string note, string key, List<JsonObject> rows, (string Key, JsonArray Value)? extra)
+    {
+        var text = new StringBuilder("{\n");
+        text.Append("  \"note\": ").Append(JsonSerializer.Serialize(note, Compact)).Append(",\n");
+        if (extra is { } e)
+        {
+            text.Append("  ").Append(JsonSerializer.Serialize(e.Key, Compact)).Append(": [\n");
+            for (var i = 0; i < e.Value.Count; i++)
+                text.Append("    ").Append(e.Value[i]!.ToJsonString(Compact)).Append(i + 1 < e.Value.Count ? ",\n" : "\n");
+            text.Append("  ],\n");
+        }
+        text.Append("  ").Append(JsonSerializer.Serialize(key, Compact)).Append(": [\n");
+        for (var i = 0; i < rows.Count; i++)
+            text.Append("    ").Append(rows[i].ToJsonString(Compact)).Append(i + 1 < rows.Count ? ",\n" : "\n");
+        text.Append("  ]\n}\n");
+        File.WriteAllText(path, text.ToString());
+    }
+
+    private static void WriteLoot(string path, SortedDictionary<string, JsonObject> tables)
+    {
+        var text = new StringBuilder("{\n");
+        text.Append("  \"note\": ").Append(JsonSerializer.Serialize(LootNote, Compact)).Append(",\n  \"tables\": {\n");
+        var i = 0;
+        foreach (var (name, table) in tables)
+            text.Append("    ").Append(JsonSerializer.Serialize(name, Compact)).Append(": ").Append(table.ToJsonString(Compact))
+                .Append(++i < tables.Count ? ",\n" : "\n");
+        text.Append("  }\n}\n");
+        File.WriteAllText(path, text.ToString());
+    }
+}

@@ -104,16 +104,17 @@ public sealed class SpiderSystemTests
 
         fx.Clock.Advance();
         system.Tick(fx.Clock, fx.Players.Online);
-        Assert.Equal(17f, player.Health);
+        // The pack's spider attack is 2 (ADR §187).
+        Assert.Equal(18f, player.Health);
         for (var i = 0; i < 19; i++)
         {
             fx.Clock.Advance();
             system.Tick(fx.Clock, fx.Players.Online);
         }
-        Assert.Equal(17f, player.Health);
+        Assert.Equal(18f, player.Health);
         fx.Clock.Advance();
         system.Tick(fx.Clock, fx.Players.Online);
-        Assert.Equal(14f, player.Health);
+        Assert.Equal(16f, player.Health);
     }
 
     [Fact]

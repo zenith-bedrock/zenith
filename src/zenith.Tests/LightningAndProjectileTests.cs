@@ -39,7 +39,7 @@ public sealed class LightningAndProjectileTests
     }
 
     [Fact]
-    public void Lightning_strike_charges_creeper_spares_skeleton_and_burns_zombie_and_player()
+    public void Lightning_strike_charges_creeper_and_burns_skeleton_zombie_and_player()
     {
         var fx = new IntentTestFixture();
         var observer = fx.AddInGamePlayer("victim");
@@ -88,10 +88,10 @@ public sealed class LightningAndProjectileTests
         Assert.Equal(0, hazards.BurnTicksOf(creeperId));
         Assert.Contains(client.Calls, c => c.Call == "SendActorPowered" && Equals(c.Args[1], true));
 
-        // Skeleton is lightning-immune via damage_sensor deals_damage=no.
+        // A skeleton is not lightning-immune: the pack gives that sensor only to the skeleton-trap horsemen (ADR §187).
         Assert.True(stores.Health.TryGet(skeletonId, out var skeletonHealth));
-        Assert.Equal(20f, skeletonHealth.State.Current);
-        Assert.Equal(0, hazards.BurnTicksOf(skeletonId));
+        Assert.Equal(15f, skeletonHealth.State.Current);
+        Assert.Equal(LightningSystem.EntityIgniteTicks, hazards.BurnTicksOf(skeletonId));
 
         // Zombie and player both took lightning damage and caught fire for 160 ticks.
         Assert.True(stores.Health.TryGet(zombieId, out var zombieHealth));

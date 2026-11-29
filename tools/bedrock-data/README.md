@@ -19,6 +19,7 @@ dotnet run --project tools/bedrock-data -- manifest src/zenith/data
 - `join-data` decodes the vanilla join packets (biomes, voxel shapes, camera and aim-assist presets, trim data, entity identifiers and properties, jigsaw structures) with the server's own typed packets into `data/join/*` and `jigsaw_structures_data.nbt`. Nothing is replayed as bytes; `JoinDataGoldenTests` re-encodes each packet to its captured hash.
 - `join-static` keeps the three captured packets the server decodes into a model at load (world clocks, default game rules, unlocked recipes).
 - `vanilla-dump` and `block-properties` build the item and block facts and the block properties (see below).
+- `pack-tables` rewrites the pack-owned fields of `mobs.json`, `loot_tables.json`, `spawns.json` and `biome_tags.json` from the behaviour packs (ADR 187): health, families, attack, loot, experience and damage sensors of each species' entity and component groups; loot tables with the rewrites listed in the file note; the spawn conditions that apply in Zenith's biomes; biome tags and climate. The fields the server decides (which species, reach, cooldown, knockback push, spawn categories, which biomes) are read back from the files.
 - `manifest` recomputes the hashes and fails on a data file without a recorded source; `refresh` runs all of the above and, with `--check`, proves the committed data is what its sources produce.
 
 ## Endstone bundle (protocol 2193, historical)
@@ -109,7 +110,7 @@ dotnet run --project tools/bedrock-data -- block-properties <minecraft-data>/dat
 
 ## Refresh: regenerate everything, or prove nothing drifted
 
-`refresh` runs `catalogs`, `join-data`, `join-static`, `recipes` (with its CraftingData oracle), `vanilla-dump`, `block-properties` and `manifest` against `bds-reference`. With `--check` it writes into a scratch copy and fails if any committed file differs from what its sources produce.
+`refresh` runs `catalogs`, `join-data`, `join-static`, `recipes` (with its CraftingData oracle), `vanilla-dump`, `block-properties`, `pack-tables` and `manifest` against `bds-reference`. With `--check` it writes into a scratch copy and fails if any committed file differs from what its sources produce.
 
 ```powershell
 dotnet run --project tools/bedrock-data -- refresh ../bds-reference src/zenith/data --minecraft-data <minecraft-data>/data/bedrock/1.26.60/blocks.json --check

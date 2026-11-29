@@ -15,6 +15,7 @@ internal static class RecipeTables
         ["minecraft:chorus_fruit_popped"] = "minecraft:popped_chorus_fruit",
         ["minecraft:darkoak_sign"] = "minecraft:dark_oak_sign",
         ["minecraft:emptymap"] = "minecraft:empty_map",
+        ["minecraft:fish"] = "minecraft:cod",
         ["minecraft:horsearmorleather"] = "minecraft:leather_horse_armor",
         ["minecraft:melon"] = "minecraft:melon_slice",
         ["minecraft:netherstar"] = "minecraft:nether_star",

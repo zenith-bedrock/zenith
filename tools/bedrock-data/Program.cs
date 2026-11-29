@@ -27,6 +27,9 @@ app.Configure(config =>
     config.AddCommand<BlockPropertiesCommand>("block-properties")
         .WithDescription("Rebuild block_properties.json: hardness, blast resistance and light from a minecraft-data Bedrock blocks.json (ADR 186).");
 
+    config.AddCommand<PackTablesCommand>("pack-tables")
+        .WithDescription("Rewrite the pack-owned fields of mobs.json, loot_tables.json, spawns.json and biome_tags.json from the BDS behaviour packs (ADR 187).");
+
     config.AddCommand<RefreshCommand>("refresh")
         .WithDescription("Regenerate every derived data file from its sources; --check proves the committed data is reproducible (ADR 185, 186).");
 

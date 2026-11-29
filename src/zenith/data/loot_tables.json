@@ -1,43 +1,16 @@
 {
-  "note": "Derived by hand from the BDS vanilla behavior pack (behavior_packs/vanilla/loot_tables/entities/*.json), in the same shape. Only constructs Zenith honours are present; the loader rejects anything else. Left out on purpose because the system behind them does not exist yet: looting_enchant (no enchantments), furnace_smelt on a burning cow (no fire), killed_by_entity (creeper records need the killer's type), random_chance_with_looting (written as plain random_chance). Villager and bat award nothing, as in the pack; the minecart awards itself.",
+  "note": "Loot tables of the species in mobs.json, from the BDS behaviour packs' loot_tables/entities files their entity names (minecraft:loot), in the same shape; a species with no loot component awards nothing (empty table); a species with no BDS entity keeps its own table (the minecart awards itself). Rewritten because the system behind them does not exist yet: looting_enchant and furnace_smelt are dropped (no enchantments, mobs do not burn), killed_by_player_or_pets is killed_by_player (no pets), random_chance_with_looting is random_chance at its base chance, and a pool gated on killed_by_entity, passenger_of_entity or is_baby is dropped (creeper discs, the baby-zombie-on-a-chicken disc). Legacy item names are resolved to the current registry. Built by `bedrock-data pack-tables` (ADR 187).",
   "tables": {
-    "zombie": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:rotten_flesh", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 2 } } ] } ] },
-      { "conditions": [ { "condition": "killed_by_player" }, { "condition": "random_chance", "chance": 0.025 } ], "rolls": 1, "entries": [
-        { "type": "item", "name": "minecraft:iron_ingot", "weight": 1 },
-        { "type": "item", "name": "minecraft:carrot", "weight": 1 },
-        { "type": "item", "name": "minecraft:potato", "weight": 1 } ] }
-    ] },
-    "cow": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:leather", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 2 } } ] } ] },
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:beef", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 1, "max": 3 } } ] } ] }
-    ] },
-    "creeper": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:gunpowder", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 2 } } ] } ] }
-    ] },
-    "skeleton": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:arrow", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 2 } } ] } ] },
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:bone", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 2 } } ] } ] }
-    ] },
-    "spider": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:string", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 2 } } ] } ] },
-      { "conditions": [ { "condition": "killed_by_player" } ], "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:spider_eye", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 1 } } ] } ] }
-    ] },
-    "iron_golem": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:poppy", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 2 } } ] } ] },
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:iron_ingot", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 3, "max": 5 } } ] } ] }
-    ] },
-    "enderman": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:ender_pearl", "weight": 1, "functions": [ { "function": "set_count", "count": { "min": 0, "max": 1 } } ] } ] }
-    ] },
-    "fish": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:cod", "weight": 1 } ] },
-      { "conditions": [ { "condition": "random_chance", "chance": 0.25 } ], "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:bone", "weight": 1 } ] }
-    ] },
-    "bat": { "pools": [] },
-    "villager": { "pools": [] },
-    "minecart": { "pools": [
-      { "rolls": 1, "entries": [ { "type": "item", "name": "minecraft:minecart", "weight": 1 } ] }
-    ] }
+    "bat": {"pools":[]},
+    "cow": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:leather","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":2}}]}]},{"rolls":1,"entries":[{"type":"item","name":"minecraft:beef","weight":1,"functions":[{"function":"set_count","count":{"min":1,"max":3}}]}]}]},
+    "creeper": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:gunpowder","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":2}}]}]}]},
+    "enderman": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:ender_pearl","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":1}}]}]}]},
+    "fish": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:cod","weight":1}]},{"conditions":[{"condition":"random_chance","chance":0.25}],"rolls":1,"entries":[{"type":"item","name":"minecraft:bone","weight":1}]}]},
+    "iron_golem": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:poppy","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":2}}]}]},{"rolls":1,"entries":[{"type":"item","name":"minecraft:iron_ingot","weight":1,"functions":[{"function":"set_count","count":{"min":3,"max":5}}]}]}]},
+    "minecart": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:minecart","weight":1}]}]},
+    "skeleton": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:arrow","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":2}}]}]},{"rolls":1,"entries":[{"type":"item","name":"minecraft:bone","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":2}}]}]}]},
+    "spider": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:string","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":2}}]}]},{"conditions":[{"condition":"killed_by_player"}],"rolls":1,"entries":[{"type":"item","name":"minecraft:spider_eye","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":1}}]}]}]},
+    "villager": {"pools":[]},
+    "zombie": {"pools":[{"rolls":1,"entries":[{"type":"item","name":"minecraft:rotten_flesh","weight":1,"functions":[{"function":"set_count","count":{"min":0,"max":2}}]}]},{"conditions":[{"condition":"killed_by_player"},{"condition":"random_chance","chance":0.025}],"rolls":1,"entries":[{"type":"item","name":"minecraft:iron_ingot","weight":1},{"type":"item","name":"minecraft:carrot","weight":1},{"type":"item","name":"minecraft:potato","weight":1}]}]}
   }
 }
