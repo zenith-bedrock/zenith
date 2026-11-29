@@ -26,7 +26,7 @@ sealed class EquipmentSystem : IGameSystem
                 slot = 0;
 
             var held = player.Inventory.Get(slot);
-            var heldId = held.IsEmpty ? StackId.FromBlock(Blocks.Air) : held.Id;
+            var heldId = held.IsEmpty ? StackId.Empty : held.Id;
             var count = held.IsEmpty ? 0 : held.Count;
 
             if (slot == player.Replicated.HotbarSlot &&

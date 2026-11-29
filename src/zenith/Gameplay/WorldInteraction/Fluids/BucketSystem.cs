@@ -90,7 +90,7 @@ sealed class BucketSystem(
         if (player.GameMode != GameMode.Creative && durability is not null)
         {
             _ = ItemWear.Apply(durability, held, 1, out var worn);
-            _ = player.Inventory.TrySet(use.HotbarSlot, worn.IsEmpty ? StackId.FromBlock(Blocks.Air) : worn.Id, worn.IsEmpty ? 0 : worn.Count);
+            _ = player.Inventory.TrySet(use.HotbarSlot, worn.IsEmpty ? StackId.Empty : worn.Id, worn.IsEmpty ? 0 : worn.Count);
             SyncInventory(player);
         }
 

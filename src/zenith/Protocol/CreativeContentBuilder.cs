@@ -23,7 +23,8 @@ static class CreativeContentBuilder
                 if (!Blocks.TryGetName(snap.StackTypeId, out name!))
                     throw new InvalidOperationException($"CreativeContent: unknown block runtime {snap.StackTypeId}.");
                 networkId = palette.Require(name);
-                wireBlockRid = snap.StackTypeId;
+                // The state BDS lists, not the normalised stack the entry gives (ADR §188).
+                wireBlockRid = snap.WireBlockRuntimeId;
             }
             else
             {
@@ -45,7 +46,7 @@ static class CreativeContentBuilder
         for (var i = 0; i < catalogGroups.Count; i++)
         {
             var g = catalogGroups[i];
-            groups[i] = new CreativeGroupEntry(g.Category, g.Name, ResolveIcon(g.Icon, palette));
+            groups[i] = new CreativeGroupEntry(g.Category, g.Name, ResolveIcon(g.Icon, g.IconWireBlockRuntimeId, palette));
         }
 
         return new CreativeContentPacket { Groups = groups, Items = items };
@@ -58,7 +59,7 @@ static class CreativeContentBuilder
     /// "minecraft:empty" sentinel — client falls back to the group's first item) maps to
     /// <see cref="NetworkItemStack.Empty"/>, matching what this builder already sent before ADR §142.
     /// </summary>
-    private static NetworkItemStack ResolveIcon(StackId icon, ItemPalette palette)
+    private static NetworkItemStack ResolveIcon(StackId icon, int iconWireBlockRuntimeId, ItemPalette palette)
     {
         if (icon.IsEmpty)
             return NetworkItemStack.Empty;
@@ -66,7 +67,7 @@ static class CreativeContentBuilder
         if (icon.IsBlock)
         {
             return Blocks.TryGetName(icon.Value, out var name)
-                ? new NetworkItemStack(palette.Require(name), 1, icon.Value)
+                ? new NetworkItemStack(palette.Require(name), 1, iconWireBlockRuntimeId != 0 ? iconWireBlockRuntimeId : icon.Value)
                 : NetworkItemStack.Empty;
         }
 

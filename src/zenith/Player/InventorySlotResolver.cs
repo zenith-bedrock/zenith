@@ -81,24 +81,24 @@ static class InventorySlotResolver
             case InventorySlotArea.Cursor:
                 return reference.Index == 0 && player.Inventory.TrySet(
                     PlayerInventory.CursorSlot,
-                    value.IsEmpty ? StackId.FromBlock(Blocks.Air) : value.Id,
+                    value.IsEmpty ? StackId.Empty : value.Id,
                     value.IsEmpty ? 0 : value.Count);
 
             case InventorySlotArea.PlayerInventory:
                 return PlayerInventory.IsValidInventorySlot(reference.Index) && player.Inventory.TrySet(
                     reference.Index,
-                    value.IsEmpty ? StackId.FromBlock(Blocks.Air) : value.Id,
+                    value.IsEmpty ? StackId.Empty : value.Id,
                     value.IsEmpty ? 0 : value.Count);
 
             case InventorySlotArea.Armor:
                 return player.Inventory.TrySetArmor(
                     reference.Index,
-                    value.IsEmpty ? StackId.FromBlock(Blocks.Air) : value.Id,
+                    value.IsEmpty ? StackId.Empty : value.Id,
                     value.IsEmpty ? 0 : value.Count);
 
             case InventorySlotArea.Offhand:
                 return reference.Index == 0 && player.Inventory.TrySetOffhand(
-                    value.IsEmpty ? StackId.FromBlock(Blocks.Air) : value.Id,
+                    value.IsEmpty ? StackId.Empty : value.Id,
                     value.IsEmpty ? 0 : value.Count);
 
             default:

@@ -33,7 +33,7 @@ static class GearWear
 
         var outcome = ItemWear.Apply(ItemDurability.Current, held, wear, out var after);
         if (outcome == ItemWear.Outcome.NotDurable) return;
-        if (!attacker.Inventory.TrySet(slot, after.IsEmpty ? StackId.FromBlock(Blocks.Air) : after.Id, after.IsEmpty ? 0 : after.Count)) return;
+        if (!attacker.Inventory.TrySet(slot, after.IsEmpty ? StackId.Empty : after.Id, after.IsEmpty ? 0 : after.Count)) return;
         attacker.Client.Inventory.SendInventoryContent(attacker.Inventory);
     }
 
@@ -47,7 +47,7 @@ static class GearWear
             var piece = wearer.Inventory.GetArmor(slot);
             if (piece.IsEmpty) continue;
             if (ItemWear.Apply(ItemDurability.Current, piece, wear, out var after) == ItemWear.Outcome.NotDurable) continue;
-            changed |= wearer.Inventory.TrySetArmor(slot, after.IsEmpty ? StackId.FromBlock(Blocks.Air) : after.Id, after.IsEmpty ? 0 : after.Count);
+            changed |= wearer.Inventory.TrySetArmor(slot, after.IsEmpty ? StackId.Empty : after.Id, after.IsEmpty ? 0 : after.Count);
         }
 
         if (changed) wearer.Client.Inventory.SendArmorContent(wearer.Inventory);

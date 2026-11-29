@@ -37,7 +37,7 @@ static class SlotBlob
         writer.Write(Version6);
         foreach (var slot in slots)
         {
-            var id = slot.IsEmpty ? StackId.FromBlock(Blocks.Air) : slot.Id;
+            var id = slot.IsEmpty ? StackId.Empty : slot.Id;
             writer.Write((byte)id.Kind);
             if (id.IsItem)
             {
@@ -100,8 +100,9 @@ static class SlotBlob
                     if (!palette.TryGet(name, out var networkId)) return false;
                     value = networkId;
                 }
-                else if (kind == (byte)StackKind.Block)
+                else if (kind is (byte)StackKind.Block or 0)
                 {
+                    // Kind 0 is an empty slot (StackId.Empty, ADR §188); older v6 blobs wrote an empty slot as the air block.
                     if (data.Length - offset < 4) return false;
                     value = BinaryPrimitives.ReadInt32LittleEndian(data.Slice(offset, 4));
                     offset += 4;
@@ -123,8 +124,8 @@ static class SlotBlob
                     return false;
                 var tag = tagLength == 0 ? null : Convert.ToBase64String(data.Slice(offset, tagLength));
                 offset += tagLength;
-                var id = new StackId((StackKind)kind, value, aux, new ItemUserData(damage, tag));
-                slots[i] = count <= 0 || id.IsAirBlock ? InventorySlot.Empty : new InventorySlot(id, count);
+                var id = StackId.Of((StackKind)kind, value, aux, new ItemUserData(damage, tag));
+                slots[i] = count <= 0 || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
             }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidDataException or Zenith.Nbt.NbtException or DecoderFallbackException)
@@ -169,8 +170,8 @@ static class SlotBlob
                 offset += tagLength;
                 var empty = count <= 0 || (kind == (byte)StackKind.Block && value == Blocks.Air);
                 if (!empty && kind == (byte)StackKind.Item && !TryMigrateItem(value, out value)) return false;
-                var id = new StackId((StackKind)kind, value, aux, new ItemUserData(damage, tag));
-                slots[i] = empty || id.IsAirBlock ? InventorySlot.Empty : new InventorySlot(id, count);
+                var id = StackId.Of((StackKind)kind, value, aux, new ItemUserData(damage, tag));
+                slots[i] = empty || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
             }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidDataException or Zenith.Nbt.NbtException)
@@ -204,8 +205,8 @@ static class SlotBlob
                 return false;
             var empty = count <= 0 || (isBlock && value == Blocks.Air);
             if (!empty && !isBlock && !TryMigrateItem(value, out value)) return false;
-            var id = new StackId((StackKind)kindByte, value, aux, new ItemUserData(damage));
-            slots[i] = empty || id.IsAirBlock ? InventorySlot.Empty : new InventorySlot(id, count);
+            var id = StackId.Of((StackKind)kindByte, value, aux, new ItemUserData(damage));
+            slots[i] = empty || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
         }
 
         slots.CopyTo(destination);
@@ -229,8 +230,8 @@ static class SlotBlob
             var isBlock = (StackKind)kindByte == StackKind.Block;
             var empty = count <= 0 || (isBlock && value == Blocks.Air);
             if (!empty && !isBlock && !TryMigrateItem(value, out value)) return false;
-            var id = new StackId((StackKind)kindByte, value);
-            slots[i] = empty || id.IsAirBlock ? InventorySlot.Empty : new InventorySlot(id, count);
+            var id = StackId.Of((StackKind)kindByte, value);
+            slots[i] = empty || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
         }
 
         slots.CopyTo(destination);

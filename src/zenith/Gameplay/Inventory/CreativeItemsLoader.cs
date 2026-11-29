@@ -6,10 +6,11 @@ namespace Zenith.Gameplay.Inventory;
 
 /// <summary>One entry from `creative_items.json`'s `items` array (ADR §142).</summary>
 /// <summary>One creative entry: its identity, its group and the creative id BDS assigned it (ADR §185).</summary>
-readonly record struct CreativeItemData(StackId Id, int GroupIndex, uint NetId);
+/// <param name="WireBlockRuntimeId">The exact block state BDS lists for a block entry (0 for an item); <see cref="Id"/> is its normalised stack (ADR §188).</param>
+readonly record struct CreativeItemData(StackId Id, int GroupIndex, uint NetId, int WireBlockRuntimeId = 0);
 
 /// <summary>One entry from `creative_items.json`'s `groups` array (ADR §142).</summary>
-readonly record struct CreativeGroupData(int Category, string Name, StackId Icon);
+readonly record struct CreativeGroupData(int Category, string Name, StackId Icon, int IconWireBlockRuntimeId = 0);
 
 /// <summary>Full parsed contents of `creative_items.json` — the real vanilla creative catalog.</summary>
 sealed class CreativeItemsData
@@ -64,19 +65,19 @@ static class CreativeItemsLoader
         {
             var category = g.GetProperty("creative_category").GetInt32();
             var name = g.GetProperty("name").GetString() ?? "";
-            var icon = ResolveIdentity(g.GetProperty("icon"), itemPalette);
-            groups.Add(new CreativeGroupData(category, name, icon));
+            var (icon, iconRid) = ResolveIdentity(g.GetProperty("icon"), itemPalette);
+            groups.Add(new CreativeGroupData(category, name, icon, iconRid));
         }
 
         var items = new List<CreativeItemData>(itemsEl.GetArrayLength());
         foreach (var it in itemsEl.EnumerateArray())
         {
-            var id = ResolveIdentity(it, itemPalette);
+            var (id, wireRid) = ResolveIdentity(it, itemPalette);
             var groupIndex = it.GetProperty("group_index").GetInt32();
             if (groupIndex < 0 || groupIndex >= groups.Count)
                 throw new InvalidOperationException($"creative_items entry has out-of-range group_index {groupIndex}.");
             var netId = it.GetProperty("net_id").GetUInt32();
-            items.Add(new CreativeItemData(id, groupIndex, netId));
+            items.Add(new CreativeItemData(id, groupIndex, netId, wireRid));
         }
 
         if (items.Count == 0)
@@ -85,7 +86,8 @@ static class CreativeItemsLoader
         return new CreativeItemsData(groups, items);
     }
 
-    private static StackId ResolveIdentity(JsonElement entry, ItemPalette itemPalette)
+    /// <summary>The stack an entry gives (block stacks normalised) and, for a block, the exact state BDS lists for the wire.</summary>
+    private static (StackId Id, int WireBlockRuntimeId) ResolveIdentity(JsonElement entry, ItemPalette itemPalette)
     {
         var name = entry.GetProperty("id").GetString()
             ?? throw new InvalidOperationException("creative_items entry missing 'id'.");
@@ -93,13 +95,13 @@ static class CreativeItemsLoader
         // Real vanilla data: some group icons are the sentinel "minecraft:empty" — the group has no
         // icon of its own and the client falls back to the first item in the group. Not a real item.
         if (name == "minecraft:empty")
-            return default;
+            return (default, 0);
 
         if (!entry.TryGetProperty("block_state_b64", out var b64El))
         {
             var aux = entry.TryGetProperty("damage", out var variant) ? variant.GetInt32() : 0;
             var tag = entry.TryGetProperty("nbt_b64", out var nbt) ? nbt.GetString() : null;
-            return new StackId(StackKind.Item, itemPalette.Require(name), aux, new ItemUserData(0, tag));
+            return (new StackId(StackKind.Item, itemPalette.Require(name), aux, new ItemUserData(0, tag)), 0);
         }
 
         var blob = Convert.FromBase64String(b64El.GetString()
@@ -110,6 +112,6 @@ static class CreativeItemsLoader
             !networkIdTag.TryGetInt(out var networkId))
             throw new InvalidOperationException($"creative_items block_state_b64 for '{name}' has no network_id tag.");
 
-        return StackId.FromBlock(networkId);
+        return (StackId.FromBlock(networkId), networkId);
     }
 }

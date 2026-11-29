@@ -5,7 +5,7 @@ namespace Zenith.Player;
 /// <summary>Domain inventory stack (ADR §55). Identity is <see cref="StackId"/> — never a bare ambiguous runtime id.</summary>
 readonly record struct InventorySlot(StackId Id, int Count)
 {
-    public static InventorySlot Empty => new(StackId.FromBlock(Blocks.Air), 0);
+    public static InventorySlot Empty => new(StackId.Empty, 0);
 
     public static InventorySlot OfBlock(int blockRuntimeId, int count) =>
         new(StackId.FromBlock(blockRuntimeId), count);
@@ -14,7 +14,7 @@ readonly record struct InventorySlot(StackId Id, int Count)
         new(StackId.FromItem(itemNetworkId), count);
 
     public bool IsEmpty =>
-        Count <= 0 || Id.IsAirBlock || (Id.IsBlock && Id.Value == Blocks.Air);
+        Count <= 0 || Id.IsEmpty;
 }
 
 /// <summary>
@@ -89,7 +89,7 @@ sealed class PlayerInventory
     {
         if (!IsValidArmorSlot(slot) || !IsValidStackCount(count)) return false;
         if (!ItemStackLimits.CanReplace(_armor[slot], new InventorySlot(id, count))) return false;
-        _armor[slot] = count == 0 || id.IsAirBlock || (id.IsBlock && id.Value == Blocks.Air)
+        _armor[slot] = count == 0 || id.IsEmpty
             ? InventorySlot.Empty
             : new InventorySlot(id, count);
         return true;
@@ -114,7 +114,7 @@ sealed class PlayerInventory
     {
         if (!IsValidStackCount(count)) return false;
         if (!ItemStackLimits.CanReplace(_offhand, new InventorySlot(id, count))) return false;
-        _offhand = count == 0 || id.IsAirBlock || (id.IsBlock && id.Value == Blocks.Air)
+        _offhand = count == 0 || id.IsEmpty
             ? InventorySlot.Empty
             : new InventorySlot(id, count);
         return true;
@@ -141,14 +141,14 @@ sealed class PlayerInventory
         if (slot == CursorSlot)
         {
             if (!IsValidStackCount(count)) return false;
-            _cursor = count == 0 || id.IsAirBlock || (id.IsBlock && id.Value == Blocks.Air)
+            _cursor = count == 0 || id.IsEmpty
                 ? InventorySlot.Empty
                 : new InventorySlot(id, count);
             return true;
         }
 
         if (!IsValidInventorySlot(slot) || !IsValidStackCount(count)) return false;
-        if (count == 0 || id.IsAirBlock || (id.IsBlock && id.Value == Blocks.Air))
+        if (count == 0 || id.IsEmpty)
         {
             _slots[slot] = InventorySlot.Empty;
             return true;
@@ -168,7 +168,7 @@ sealed class PlayerInventory
     public StackId GetStackId(int slot)
     {
         var s = Get(slot);
-        return s.IsEmpty ? StackId.FromBlock(Blocks.Air) : s.Id;
+        return s.IsEmpty ? StackId.Empty : s.Id;
     }
 
     /// <summary>Consumes 1 from a hotbar slot on placement tick (block stacks and item-backed placeables such as seeds or doors).</summary>
@@ -176,7 +176,7 @@ sealed class PlayerInventory
     {
         if (!IsValidHotbarSlot(slot)) return false;
         var s = _slots[slot];
-        if (s.IsEmpty || s.Id.IsAirBlock) return false;
+        if (s.IsEmpty) return false;
         if (s.Count == 1)
             _slots[slot] = InventorySlot.Empty;
         else
@@ -187,7 +187,7 @@ sealed class PlayerInventory
     /// <summary>Remove count of exact <paramref name="id"/> in window 0–35 (all-or-nothing).</summary>
     public bool TryConsume(StackId id, int count)
     {
-        if (count <= 0 || id.IsAirBlock) return false;
+        if (count <= 0 || id.IsEmpty) return false;
 
         var available = 0;
         for (var i = 0; i < FullInventorySize; i++)
@@ -219,7 +219,7 @@ sealed class PlayerInventory
 
     public bool TryAdd(StackId id, int count = 1)
     {
-        if (count <= 0 || id.IsAirBlock) return false;
+        if (count <= 0 || id.IsEmpty) return false;
 
         var snap = CaptureSnapshot();
         var added = TryAddUpTo(id, count);
@@ -237,13 +237,14 @@ sealed class PlayerInventory
 
     public int TryAddUpTo(StackId id, int count)
     {
-        if (count <= 0 || id.IsAirBlock) return 0;
+        if (count <= 0 || id.IsEmpty) return 0;
 
         if (id.IsItem)
             return TryAddUpToExact(id, count);
 
-        var mergeRid = Blocks.NormalizeMergeRuntimeId(id.Value);
-        var mergeId = StackId.FromBlock(mergeRid);
+        // Block stacks are normalised when they are made (ADR §188): the id already is the item form.
+        var mergeRid = id.Value;
+        var mergeId = id;
         var limit = ItemStackLimits.For(id);
         var remaining = count;
         for (var i = 0; i < FullInventorySize && remaining > 0; i++)

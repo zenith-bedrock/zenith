@@ -29,7 +29,7 @@ public class OffhandTests
         Assert.True(inv.TrySetOffhand(StackId.FromBlock(Blocks.Dirt), 5));
         Assert.Equal(5, inv.Offhand.Count);
 
-        Assert.True(inv.TrySetOffhand(StackId.FromBlock(Blocks.Air), 0));
+        Assert.True(inv.TrySetOffhand(StackId.Empty, 0));
         Assert.True(inv.Offhand.IsEmpty);
         Assert.False(inv.TrySetOffhand(StackId.FromBlock(Blocks.Dirt), PlayerInventory.MaxStack + 1));
     }

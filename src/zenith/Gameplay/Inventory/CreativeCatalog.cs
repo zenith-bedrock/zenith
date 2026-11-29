@@ -48,15 +48,17 @@ sealed class CreativeCatalog
     private readonly List<GroupSnapshot> _groups = new();
     private bool _frozen;
 
-    readonly record struct Entry(uint NetId, StackId Id, int BaseCount, int GroupIndex);
+    readonly record struct Entry(uint NetId, StackId Id, int BaseCount, int GroupIndex, int WireBlockRuntimeId);
 
-    public readonly record struct CatalogSnapshot(uint NetId, StackId Id, int BaseCount, int GroupIndex)
+    /// <param name="WireBlockRuntimeId">The block state the creative packet lists (as BDS does); taking the entry gives <see cref="Id"/>,
+    /// its normalised stack (ADR §188).</param>
+    public readonly record struct CatalogSnapshot(uint NetId, StackId Id, int BaseCount, int GroupIndex, int WireBlockRuntimeId = 0)
     {
         public int StackTypeId => Id.Value;
         public bool IsBlock => Id.IsBlock;
     }
 
-    public readonly record struct GroupSnapshot(int Category, string Name, StackId Icon);
+    public readonly record struct GroupSnapshot(int Category, string Name, StackId Icon, int IconWireBlockRuntimeId = 0);
 
     public IReadOnlyList<GroupSnapshot> Groups => _groups;
 
@@ -68,20 +70,20 @@ sealed class CreativeCatalog
         var data = CreativeItemsLoader.FromEmbeddedResource(itemPalette);
         var catalog = new CreativeCatalog();
         foreach (var g in data.Groups)
-            catalog._groups.Add(new GroupSnapshot(g.Category, g.Name, g.Icon));
+            catalog._groups.Add(new GroupSnapshot(g.Category, g.Name, g.Icon, g.IconWireBlockRuntimeId));
         foreach (var item in data.Items)
-            catalog.Register(item.NetId, item.Id, item.GroupIndex);
+            catalog.Register(item.NetId, item.Id, item.GroupIndex, item.WireBlockRuntimeId);
 
         return catalog;
     }
 
-    private void Register(uint netId, StackId id, int groupIndex)
+    private void Register(uint netId, StackId id, int groupIndex, int wireBlockRuntimeId = 0)
     {
         if (_frozen)
             throw new InvalidOperationException("CreativeCatalog is frozen; register before Freeze().");
         if (_byNetId.ContainsKey(netId))
             throw new InvalidOperationException($"Duplicate creative net id {netId}.");
-        _byNetId[netId] = new Entry(netId, id, 1, groupIndex);
+        _byNetId[netId] = new Entry(netId, id, 1, groupIndex, wireBlockRuntimeId == 0 && id.IsBlock ? id.Value : wireBlockRuntimeId);
     }
 
     /// <summary>
@@ -95,7 +97,7 @@ sealed class CreativeCatalog
     {
         var list = new List<CatalogSnapshot>(_byNetId.Count);
         foreach (var e in _byNetId.Values)
-            list.Add(new CatalogSnapshot(e.NetId, e.Id, e.BaseCount, e.GroupIndex));
+            list.Add(new CatalogSnapshot(e.NetId, e.Id, e.BaseCount, e.GroupIndex, e.WireBlockRuntimeId));
         list.Sort((a, b) => a.NetId.CompareTo(b.NetId));
         return list;
     }

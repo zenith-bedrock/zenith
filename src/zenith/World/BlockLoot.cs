@@ -76,7 +76,7 @@ static class BlockLoot
     {
         if (Blocks.Catalog.States.FamilyOf(blockRuntimeId) is { } family && Drops.TryGetValue(family.Name, out var drops))
             return Select(family, blockRuntimeId, drops).Main;
-        return new BlockDrop(StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(blockRuntimeId)), 1);
+        return new BlockDrop(StackId.FromBlock(blockRuntimeId), 1);
     }
 
     /// <summary>
@@ -87,7 +87,7 @@ static class BlockLoot
     {
         if (Blocks.Catalog.States.FamilyOf(blockRuntimeId) is not { } family || !Drops.TryGetValue(family.Name, out var drops))
         {
-            into.Add(new BlockDrop(StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(blockRuntimeId)), 1));
+            into.Add(new BlockDrop(StackId.FromBlock(blockRuntimeId), 1));
             return;
         }
 

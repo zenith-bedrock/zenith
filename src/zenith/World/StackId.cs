@@ -36,6 +36,9 @@ readonly record struct StackId
 
     public StackId(StackKind kind, int value, int aux = 0, ItemUserData data = default)
     {
+        if (kind == StackKind.Block && (value == Blocks.Air || value != Blocks.NormalizeMergeRuntimeId(value)))
+            throw new ArgumentOutOfRangeException(nameof(value), value,
+                "a block stack is the block's item form (StackId.FromBlock normalises it) and is never air (that is StackId.Empty)");
         if (aux < 0 || aux > MaxAux)
             throw new ArgumentOutOfRangeException(nameof(aux), aux, $"aux must be 0..{MaxAux}");
         if (kind == StackKind.Block && aux != 0)
@@ -51,7 +54,16 @@ readonly record struct StackId
     /// <summary>The same stack kind with <paramref name="damage"/> points of wear.</summary>
     public StackId WithDamage(int damage) => new(Kind, Value, Aux, new ItemUserData(damage, Data.TagBase64));
 
-    public static StackId FromBlock(int blockRuntimeId) => new(StackKind.Block, blockRuntimeId);
+    /// <summary>
+    /// The stack of a block: its item form (a chest facing is the chest, a block state is its family's default state; ADR §188), or
+    /// <see cref="Empty"/> for air. Every block stack is made here, so two stacks of one item are always equal.
+    /// </summary>
+    public static StackId FromBlock(int blockRuntimeId) =>
+        blockRuntimeId == Blocks.Air ? Empty : new(StackKind.Block, Blocks.NormalizeMergeRuntimeId(blockRuntimeId));
+
+    /// <summary>A stack read back from storage: a block id is normalised as <see cref="FromBlock"/> does (saves may hold a state).</summary>
+    public static StackId Of(StackKind kind, int value, int aux = 0, ItemUserData data = default) =>
+        kind == StackKind.Block ? FromBlock(value) : new(kind, value, aux, data);
 
     public static StackId FromItem(int itemNetworkId, int aux = 0, int damage = 0) =>
         new(StackKind.Item, itemNetworkId, aux, new ItemUserData(damage));
@@ -60,12 +72,9 @@ readonly record struct StackId
 
     public bool IsItem => Kind == StackKind.Item;
 
-    /// <summary>Empty / air block stack (domain empty check also uses count).</summary>
-    public static StackId AirBlock => FromBlock(0);
+    /// <summary>The one empty identity (ADR §188): no kind. Air is not a stack.</summary>
+    public static StackId Empty => default;
 
-    public bool IsAirBlock => Kind == StackKind.Block && (Value == 0 || Value == Blocks.Air);
-
-    /// <summary>Default / unset held stack, or air block identity.</summary>
-    public bool IsEmpty => Kind == default || IsAirBlock;
+    public bool IsEmpty => Kind == default;
 }
 

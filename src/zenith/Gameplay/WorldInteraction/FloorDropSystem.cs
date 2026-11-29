@@ -138,7 +138,7 @@ sealed class FloorDropSystem : IGameSystem
         if (drop.PickupDelayTicks > 0) return;
 
         var pickupId = drop.Id.IsBlock
-            ? StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(drop.Id.Value))
+            ? StackId.FromBlock(drop.Id.Value)
             : drop.Id;
         foreach (var player in online)
         {

@@ -427,7 +427,7 @@ sealed class BlockEditSystem : IGameSystem
             foreach (var stack in container.BrokenContents())
             {
                 if (stack.IsEmpty) continue;
-                var id = stack.Id.IsBlock ? StackId.FromBlock(Blocks.NormalizeMergeRuntimeId(stack.Id.Value)) : stack.Id;
+                var id = stack.Id.IsBlock ? StackId.FromBlock(stack.Id.Value) : stack.Id;
                 requests.Add(new FloorDropFanout.DepositRequest(id, stack.Count));
             }
 
@@ -619,7 +619,7 @@ sealed class BlockEditSystem : IGameSystem
         var outcome = ItemWear.Apply(_durability, player.Inventory.Get(slot), 1, out var after);
         if (outcome == ItemWear.Outcome.NotDurable) return;
 
-        if (!player.Inventory.TrySet(slot, after.IsEmpty ? StackId.FromBlock(Blocks.Air) : after.Id, after.IsEmpty ? 0 : after.Count))
+        if (!player.Inventory.TrySet(slot, after.IsEmpty ? StackId.Empty : after.Id, after.IsEmpty ? 0 : after.Count))
             return;
         // The client predicts its own wear, but only the server's stack is authoritative: resend it, and persist.
         player.Client.Inventory.SendInventoryContent(player.Inventory);
