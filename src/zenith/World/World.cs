@@ -50,6 +50,9 @@ sealed class World
 
     /// <summary>Furnaces, blast furnaces and smokers (ADR §188).</summary>
     public BlockEntityStore<FurnaceEntity> Furnaces { get; }
+
+    /// <summary>Campfires and soul campfires: the food on them (ADR §188).</summary>
+    public BlockEntityStore<CampfireEntity> Campfires { get; }
     public GravityPendingStore GravityPending { get; }
     public FallingBlockStore FallingBlocks { get; }
 
@@ -110,6 +113,7 @@ sealed class World
         Chests = new ChestStore(this);
         BrewingStands = new BlockEntityStore<BrewingStandEntity>(this, static () => new BrewingStandEntity());
         Furnaces = new BlockEntityStore<FurnaceEntity>(this, static () => new FurnaceEntity());
+        Campfires = new BlockEntityStore<CampfireEntity>(this, static () => new CampfireEntity());
         GravityPending = new GravityPendingStore(logger);
         FallingBlocks = new FallingBlockStore(logger);
     }

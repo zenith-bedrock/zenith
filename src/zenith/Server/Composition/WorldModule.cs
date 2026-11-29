@@ -39,6 +39,7 @@ sealed class WorldModule(EntityModuleOutputs entities)
         s.Register(new InventorySystem(s.Players, s.World, s.Recipes, s.Creative, s.ContainerPolicies));
         s.Register(new BrewingStandSystem(s.World, s.Brewing));
         s.Register(new FurnaceSystem(s.World, s.FurnaceRecipes, s.FurnaceFuels, s.EnvironmentPolicies));
+        s.Register(new CampfireSystem(s.World, s.Players, s.FurnaceRecipes));
         // After Inventory: eating also mutates the held stack and must land before Equipment diffs it.
         s.Register(new HungerSystem(s.ItemPalette, s.Players));
         // After movement and hunger: judges where the player ended up this tick (breath, lava).

@@ -121,6 +121,8 @@ sealed class BrewingStandContainer(World.World world, int x, int y, int z) : IBl
 
     public IReadOnlyList<InventorySlot> BrokenContents() => Capture();
 
+    public int ReleaseExperience(InventorySlot[]? before, Random random) => 0;
+
     public void Remove(World.World w, IReadOnlyList<Player.Player> online, IClientChannel? breaker) =>
         _ = w.BrewingStands.TryRemove(x, y, z, out _);
 }

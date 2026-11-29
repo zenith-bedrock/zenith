@@ -250,6 +250,29 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
         _session.SendDataPacket(new BlockActorDataPacket { X = x, Y = y, Z = z, Data = tile });
     }
 
+    public void SendCampfireActor(int x, int y, int z, IReadOnlyList<CampfireItem?> items)
+    {
+        var tile = new Zenith.Nbt.NbtCompound();
+        tile.SetString("id", "Campfire");
+        tile.SetInt("x", x);
+        tile.SetInt("y", y);
+        tile.SetInt("z", z);
+        tile.SetBool("isMovable", true);
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (items[i] is not { } item) continue;
+            var nbt = new Zenith.Nbt.NbtCompound();
+            nbt.SetString("Name", item.Name);
+            nbt.SetByte("Count", (sbyte)1);
+            nbt.SetShort("Damage", item.Damage);
+            nbt.SetBool("WasPickedUp", false);
+            tile.SetCompound("Item" + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), nbt);
+            tile.SetInt("ItemTime" + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), item.CookTicks);
+        }
+
+        _session.SendDataPacket(new BlockActorDataPacket { X = x, Y = y, Z = z, Data = tile });
+    }
+
     public void SendExplosionParticles(float x, float y, float z) =>
         SendLevelEvent(LevelEventPacket.EventParticleExplosion, x, y, z);
 

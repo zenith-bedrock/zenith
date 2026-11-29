@@ -78,6 +78,13 @@ sealed class BlockEditSystem : IGameSystem
                     continue;
                 }
 
+                if (edit.IsCampfireUse)
+                {
+                    if (ApplyCampfireUse(player, edit, online))
+                        updates.Add((edit.X, edit.Y, edit.Z, _appliedId));
+                    continue;
+                }
+
                 if (edit.IsTrample)
                 {
                     if (ApplyTrample(player, edit))
@@ -237,6 +244,11 @@ sealed class BlockEditSystem : IGameSystem
             if (placedContainer.Kind == ContainerKind.Chest)
                 ChestActorFanout.PublishWithPartner(online, _world, edit.X, edit.Y, edit.Z);
         }
+        else if (CampfireType.IsCampfire(placedId))
+        {
+            _ = _world.Campfires.Ensure(edit.X, edit.Y, edit.Z);
+            _world.MarkBlockEntityDirty(edit.X, edit.Z);
+        }
 
         BlockSoundFanout.Place(online, player.Client, edit.X, edit.Y, edit.Z, edit.BlockRuntimeId);
 
@@ -262,6 +274,8 @@ sealed class BlockEditSystem : IGameSystem
 
         // The container is resolved while the broken cell is still its block (a chest's pair still stands, §56 / §36).
         var container = BlockContainers.TryResolveBroken(_world, edit.X, edit.Y, edit.Z, previous, out var resolved) ? resolved : null;
+        // A campfire has no window but holds food, which falls out like a container's contents (ADR §188).
+        var contents = container is { SlotCount: > 0 } ? container.BrokenContents() : Campfires.BrokenContents(_world, edit.X, edit.Y, edit.Z, previous);
 
         // Plan the whole edit (a door takes its other half along) without touching anything, and let the policies judge it.
         _extra.Clear();
@@ -272,7 +286,7 @@ sealed class BlockEditSystem : IGameSystem
             return DenyBreak(player, online, edit, decision);
 
         var shouldDrop = !creative && _world.Rules.DoTileDrops && ShouldDropBrokenBlock(previous, player);
-        if (!TryPlanDrops(player, edit, previous, container, shouldDrop, out var floorDropRequests))
+        if (!TryPlanDrops(player, edit, previous, contents, shouldDrop, out var floorDropRequests))
             return RejectBreak(player, online, edit);
 
         if (!_world.TrySetBlock(edit.X, edit.Y, edit.Z, edit.BlockRuntimeId))
@@ -296,12 +310,18 @@ sealed class BlockEditSystem : IGameSystem
         if (player.Dig.IsBreakTarget(edit.X, edit.Y, edit.Z))
             player.Dig.AbortBreak();
 
+        var containerExperience = 0;
         if (container is not null)
         {
             // Every viewer's window closes, whatever the container (ADR §188): a window left open on a block that no longer exists
             // would have the server refuse everything its client does next, and a crafting table's grid would keep crafting 3x3.
             ContainerWindows.CloseAllCovering(edit.X, edit.Y, edit.Z, online);
+            containerExperience = container.ReleaseExperience(null, _random);
             container.Remove(_world, online, player.Client);
+        }
+        else if (contents is not null)
+        {
+            Campfires.Remove(_world, edit.X, edit.Y, edit.Z);
         }
 
         if (floorDropRequests is { Count: > 0 })
@@ -316,6 +336,9 @@ sealed class BlockEditSystem : IGameSystem
 
         if (shouldDrop && BlockExperience.TryRoll(previous, _random, out var points))
             Zenith.Gameplay.Entities.MobKillReward.Grant(player, points, online, _world, _players, _random, edit.X + .5f, edit.Y + .5f, edit.Z + .5f);
+        // A broken furnace lets out the experience it stored, whoever breaks it and however (ADR §188).
+        if (containerExperience > 0)
+            Zenith.Gameplay.Entities.MobKillReward.Grant(player, containerExperience, online, _world, _players, _random, edit.X + .5f, edit.Y + .5f, edit.Z + .5f);
 
         PublishApplied(player, BlockEditKind.Break);
         return true;
@@ -412,16 +435,16 @@ sealed class BlockEditSystem : IGameSystem
         global::Zenith.Player.Player player,
         in BlockEditIntent edit,
         int previous,
-        IBlockContainer? container,
+        IReadOnlyList<InventorySlot>? contents,
         bool shouldDrop,
         out List<FloorDropFanout.DepositRequest>? requests)
     {
         requests = null;
-        if (container is { SlotCount: > 0 })
+        if (contents is not null)
         {
             // What the container held always falls out; the block itself only when it would drop.
             requests = [];
-            foreach (var stack in container.BrokenContents())
+            foreach (var stack in contents)
             {
                 if (stack.IsEmpty) continue;
                 var id = stack.Id.IsBlock ? StackId.FromBlock(stack.Id.Value) : stack.Id;
@@ -439,7 +462,7 @@ sealed class BlockEditSystem : IGameSystem
             if (requests.Count > 0 && !FloorDropFanout.CanDepositBatch(_world, edit.X, edit.Y, edit.Z, requests))
             {
                 player.Level.Logger?.Debug(
-                    $"Break refused (no {container.Kind} loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
+                    $"Break refused (no loot destination for what the block held) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
                 return false;
             }
 
@@ -549,6 +572,63 @@ sealed class BlockEditSystem : IGameSystem
 
         BlockSoundFanout.Place(online, player.Client, edit.X, edit.Y, edit.Z, after);
         PublishApplied(player, BlockEditKind.Interact);
+        return true;
+    }
+
+    /// <summary>
+    /// A right click on a campfire (ADR §188): food goes on the first free place to cook (one item, taken from the hand in survival); a
+    /// shovel puts a lit campfire out and wears by one. Both are judged as an interaction with the campfire's cell.
+    /// </summary>
+    private bool ApplyCampfireUse(global::Zenith.Player.Player player, in BlockEditIntent edit, IReadOnlyList<global::Zenith.Player.Player> online)
+    {
+        if (!edit.IsInWorldBounds() || !IsWithinReach(player, edit.X, edit.Y, edit.Z) || !PlayerInventory.IsValidHotbarSlot(edit.HotbarSlot))
+            return false;
+        var before = _world.GetBlock(edit.X, edit.Y, edit.Z);
+        var held = player.Inventory.Get(edit.HotbarSlot);
+        if (held.IsEmpty || (edit.HasExpectedPlacementStackId && held.Id != edit.ExpectedPlacementStackId))
+        {
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            return false;
+        }
+
+        var use = Campfires.UseOf(before, held.Id, FurnaceRecipes.Current);
+        if (use == Campfires.Use.None) return false;
+        var after = use == Campfires.Use.Extinguish ? CampfireType.WithExtinguished(before, true) : before;
+        _cells.Clear();
+        _cells.Add(new BlockCellChange(edit.X, edit.Y, edit.Z, before, after));
+        var decision = _policies.Evaluate(new BlockEditProposal(player.Principal, BlockEditKind.Interact, _tick, CollectionsMarshal.AsSpan(_cells)));
+        if (!decision.IsAllowed)
+        {
+            player.Level.Logger?.Debug($"Campfire use denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+            ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
+            player.Client.Inventory.SendInventoryContent(player.Inventory);
+            return false;
+        }
+
+        if (use == Campfires.Use.Extinguish)
+        {
+            if (!_world.TrySetBlock(edit.X, edit.Y, edit.Z, after)) return false;
+            _appliedId = after;
+            if (player.GameMode != GameMode.Creative) WearToolSlot(player, edit.HotbarSlot);
+            PublishApplied(player, BlockEditKind.Interact);
+            return true;
+        }
+
+        var food = held.Id.IsBlock ? StackId.FromBlock(held.Id.Value) : held.Id;
+        if (!Campfires.TryAddFood(_world, edit.X, edit.Y, edit.Z, food))
+        {
+            player.Client.Inventory.SendInventoryContent(player.Inventory);
+            return false;
+        }
+
+        if (player.GameMode != GameMode.Creative)
+        {
+            _ = player.Inventory.TryConsumeOne(edit.HotbarSlot);
+            _world.Persistence.PersistInventory(player);
+        }
+        player.Client.Inventory.SendInventoryContent(player.Inventory);
+        CampfireActorFanout.Publish(online, _world, edit.X, edit.Y, edit.Z);
+        _appliedId = before; // the block is unchanged; resending it settles any client prediction
         return true;
     }
 

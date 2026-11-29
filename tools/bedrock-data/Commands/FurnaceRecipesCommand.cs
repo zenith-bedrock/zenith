@@ -12,14 +12,14 @@ namespace Zenith.BedrockData.Commands;
 
 /// <summary>
 /// Builds <c>data/furnace_recipes.json</c> from the <c>minecraft:recipe_furnace</c> files of a stock BDS install's behaviour packs
-/// (ADR §188): for each input item, what it smelts into and in which of the furnace, the blast furnace and the smoker. Campfire-only and
-/// <c>deprecated</c> recipes are left out (no campfire exists here; deprecated ones are not offered by BDS). Legacy spellings resolve
+/// (ADR §188): for each input item, what it smelts into and in which of the furnace, the blast furnace, the smoker, the campfire and the
+/// soul campfire. <c>deprecated</c> recipes are left out (BDS does not offer them). Legacy spellings resolve
 /// through the recipe alias table; a name the item registry does not have fails the run.
 /// </summary>
 internal sealed class FurnaceRecipesCommand : Command<FurnaceRecipesCommand.Settings>
 {
     public const string File = "furnace_recipes.json";
-    private static readonly string[] Stations = ["furnace", "blast_furnace", "smoker"];
+    private static readonly string[] Stations = ["furnace", "blast_furnace", "smoker", "campfire", "soul_campfire"];
 
     public sealed class Settings : CommandSettings
     {
@@ -77,7 +77,7 @@ internal sealed class FurnaceRecipesCommand : Command<FurnaceRecipesCommand.Sett
         var text = new StringBuilder("{\n");
         text.Append("  \"note\": ").Append(JsonSerializer.Serialize(
             "What each item smelts into, and in which of the furnace, blast furnace and smoker, from the minecraft:recipe_furnace files of the " +
-            "BDS 1.26.63.1 behaviour packs (campfire-only and deprecated recipes left out). Built by `bedrock-data furnace-recipes` (ADR 188).", compact)).Append(",\n");
+            "BDS 1.26.63.1 behaviour packs (deprecated recipes left out). Built by `bedrock-data furnace-recipes` (ADR 188).", compact)).Append(",\n");
         text.Append("  \"recipes\": [\n");
         var i = 0;
         foreach (var (input, (output, count, tags)) in rows)
@@ -91,7 +91,7 @@ internal sealed class FurnaceRecipesCommand : Command<FurnaceRecipesCommand.Sett
         }
         text.Append("  ]\n}\n");
         System.IO.File.WriteAllText(Path.Combine(s.Data, File), text.ToString());
-        AnsiConsole.MarkupLineInterpolated(CultureInfo.InvariantCulture, $"{rows.Count} furnace recipes ({skipped} campfire-only or deprecated left out).");
+        AnsiConsole.MarkupLineInterpolated(CultureInfo.InvariantCulture, $"{rows.Count} furnace recipes ({skipped} deprecated or for no station here left out).");
         return 0;
     }
 

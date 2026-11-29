@@ -167,4 +167,7 @@ static class Tools
 
     public static bool IsHoe(StackId stack) =>
         stack.IsItem && TryAsTool(stack.Value, out var tool) && tool.Kind == ToolKind.Hoe;
+
+    public static bool IsShovel(StackId stack) =>
+        stack.IsItem && TryAsTool(stack.Value, out var tool) && (tool.Kind & ToolKind.Shovel) != 0;
 }

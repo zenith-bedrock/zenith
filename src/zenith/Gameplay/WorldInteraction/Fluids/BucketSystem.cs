@@ -77,6 +77,11 @@ sealed class BucketSystem(
     /// <summary>Flint and steel lights a fire in the open cell its face looks at, and loses one point of wear (survival).</summary>
     private bool TryIgnite(Player.Player player, in BucketIntent use, InventorySlot held)
     {
+        // A campfire that was put out is lit again in place (ADR §188).
+        if (world.TryGetBlock(use.X, use.Y, use.Z, out var clicked) && Zenith.Gameplay.Inventory.CampfireType.IsCampfire(clicked) &&
+            !Zenith.Gameplay.Inventory.CampfireType.IsLit(clicked))
+            return TryRelight(player, use, held, clicked);
+
         var cell = BlockFaces.Offset(use.X, use.Y, use.Z, use.Face);
         if (!BlockEditSystem.IsWithinReach(player, cell.X, cell.Y, cell.Z) || !world.TryGetBlock(cell.X, cell.Y, cell.Z, out var before) ||
             !Blocks.IsAir(before))
@@ -95,6 +100,27 @@ sealed class BucketSystem(
         }
 
         Publish(player, BlockEditKind.Place, cell, before, fire);
+        return true;
+    }
+
+    /// <summary>Flint and steel on a campfire that was put out lights it again, judged as an interaction, and wears by one (survival).</summary>
+    private bool TryRelight(Player.Player player, in BucketIntent use, InventorySlot held, int before)
+    {
+        var cell = (use.X, use.Y, use.Z);
+        if (!BlockEditSystem.IsWithinReach(player, use.X, use.Y, use.Z)) return false;
+        var lit = Zenith.Gameplay.Inventory.CampfireType.WithExtinguished(before, false);
+        if (lit == before || !Judge(player, BlockEditKind.Interact, cell, before, lit)) return false;
+        if (!world.TrySetBlock(use.X, use.Y, use.Z, lit)) return false;
+
+        _updates.Add((use.X, use.Y, use.Z, lit));
+        if (player.GameMode != GameMode.Creative && durability is not null)
+        {
+            _ = ItemWear.Apply(durability, held, 1, out var worn);
+            _ = player.Inventory.TrySet(use.HotbarSlot, worn.IsEmpty ? StackId.Empty : worn.Id, worn.IsEmpty ? 0 : worn.Count);
+            SyncInventory(player);
+        }
+
+        Publish(player, BlockEditKind.Interact, cell, before, lit);
         return true;
     }
 

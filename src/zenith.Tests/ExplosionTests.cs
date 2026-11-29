@@ -1,6 +1,8 @@
 using Xunit;
 using Zenith.Ecs;
 using Zenith.Gameplay.Entities;
+using Zenith.Gameplay.Inventory;
+using Zenith.Player;
 using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.WorldInteraction;
 using Zenith.World;
@@ -175,5 +177,49 @@ public sealed class ExplosionTests
 
         Assert.Equal(1, creeper.ExplosionCount);
         Assert.False(creeper.Stores.Entities.IsAlive(id));
+    }
+    [Fact]
+    public void A_blast_spills_what_containers_and_campfires_hold_and_closes_their_windows()
+    {
+        var (fx, blast, _) = Stage(Blocks.Air);
+        var palette = fx.Context.ItemPalette;
+        StackId Item(string name) => FurnaceRecipes.StackOf(name, palette);
+        Assert.True(Blocks.TryGetDefaultRuntimeId("minecraft:furnace", out var furnaceBlock));
+        Assert.True(Blocks.TryGetDefaultRuntimeId("minecraft:campfire", out var campfireBlock));
+
+        fx.World.SetBlock(Cx + 1, Cy, Cz, Blocks.Chest);
+        fx.World.Chests.Ensure(Cx + 1, Cy, Cz);
+        Assert.True(fx.World.Chests.TrySet(Cx + 1, Cy, Cz, 0, new InventorySlot(Item("minecraft:diamond"), 3)));
+        fx.World.SetBlock(Cx - 1, Cy, Cz, furnaceBlock);
+        var furnace = fx.World.Furnaces.Ensure(Cx - 1, Cy, Cz);
+        furnace.Slots[FurnaceEntity.OutputSlot] = new InventorySlot(Item("minecraft:iron_ingot"), 4);
+        furnace.StoredExperience = 5f;
+        fx.World.SetBlock(Cx, Cy, Cz + 1, campfireBlock);
+        fx.World.Campfires.Ensure(Cx, Cy, Cz + 1).Slots[0] = new InventorySlot(Item("minecraft:beef"), 1);
+
+        var viewer = fx.AddInGamePlayer("viewer", GameMode.Creative);
+        (viewer.PositionX, viewer.PositionY, viewer.PositionZ) = (Cx + 1.5f, Cy, Cz + 2.5f);
+        var recorder = new RecordingClientChannel();
+        viewer.AttachClient(recorder);
+        Assert.True(viewer.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenChest(Cx + 1, Cy, Cz)));
+        fx.TickInventory();
+        Assert.NotNull(viewer.Windows.OpenBlockContainer);
+
+        Detonate(fx, blast, power: 4f);
+
+        Assert.Equal(Blocks.Air, fx.World.GetBlock(Cx + 1, Cy, Cz));
+        Assert.Equal(Blocks.Air, fx.World.GetBlock(Cx - 1, Cy, Cz));
+        Assert.Equal(Blocks.Air, fx.World.GetBlock(Cx, Cy, Cz + 1));
+        Assert.False(fx.World.Chests.TryGetSlots(Cx + 1, Cy, Cz, out _));
+        Assert.False(fx.World.Furnaces.TryGet(Cx - 1, Cy, Cz, out _));
+        Assert.False(fx.World.Campfires.TryGet(Cx, Cy, Cz + 1, out _));
+        Assert.Null(viewer.Windows.OpenContainer);
+        Assert.Equal(1, recorder.Count("SendContainerClose"));
+
+        var drops = fx.World.FloorDrops.Snapshot();
+        Assert.Contains(drops, d => d.Id == Item("minecraft:diamond") && d.Count == 3);
+        Assert.Contains(drops, d => d.Id == Item("minecraft:iron_ingot") && d.Count == 4);
+        Assert.Contains(drops, d => d.Id == Item("minecraft:beef"));
+        Assert.Equal(5, fx.World.ExperienceOrbs.Active.Sum(o => o.Value));
     }
 }

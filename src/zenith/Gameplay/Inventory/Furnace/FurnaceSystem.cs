@@ -70,6 +70,7 @@ sealed class FurnaceSystem : IGameSystem
                     furnace.Slots[FurnaceEntity.OutputSlot] = new InventorySlot(product, (output.IsEmpty ? 0 : output.Count) + productCount);
                     furnace.Slots[FurnaceEntity.IngredientSlot] = ingredient.Count > 1 ? ingredient with { Count = ingredient.Count - 1 } : InventorySlot.Empty;
                     furnace.CookTime -= type.CookTicks;
+                    furnace.StoredExperience += _recipes.ExperienceOf(product) * productCount;
                     slotsChanged = true;
                 }
             }

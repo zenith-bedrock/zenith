@@ -70,7 +70,12 @@ sealed record ServerResources(
         var brewing = LoadStage("brewing recipes", () => BrewingRecipeRegistry.CreateDefault(items));
         var durability = LoadStage("item durability", () => ItemDurability.Load(items, VanillaItems.Current));
         // Smelting from the BDS packs and fuel times (ADR §188); the fuel table is process-wide, like the other item tables.
-        var furnaceRecipes = LoadStage("furnace recipes", () => FurnaceRecipes.LoadEmbedded(items));
+        var furnaceRecipes = LoadStage("furnace recipes", () =>
+        {
+            var recipes = FurnaceRecipes.LoadEmbedded(items);
+            FurnaceRecipes.SetCurrent(recipes);
+            return recipes;
+        });
         var furnaceFuels = LoadStage("furnace fuels", () =>
         {
             var fuels = FurnaceFuels.LoadEmbedded(items);

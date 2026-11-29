@@ -81,7 +81,36 @@ sealed class Explosion(
         {
             if (!world.TryGetBlock(x, y, z, out var current) || Blocks.IsAir(current)) continue;
             if (!policies.Allows(EnvironmentCause.Explosion, tick, x, y, z, current, World.World.AirRuntimeId)) continue;
+
+            // What a container or a campfire holds falls out, as when a player breaks it (ADR §188); one whose contents have nowhere
+            // to go stands.
+            var container = Zenith.Gameplay.Inventory.BlockContainers.TryResolveBroken(world, x, y, z, current, out var resolved) ? resolved : null;
+            var contents = container is { SlotCount: > 0 } ? container.BrokenContents()
+                : Zenith.Gameplay.Inventory.Campfires.BrokenContents(world, x, y, z, current);
+            List<FloorDropFanout.DepositRequest>? spilled = null;
+            if (contents is not null)
+            {
+                spilled = [.. contents.Where(stack => !stack.IsEmpty).Select(stack => new FloorDropFanout.DepositRequest(stack.Id, stack.Count))];
+                if (spilled.Count > 0 && !FloorDropFanout.CanDepositBatch(world, x, y, z, spilled)) continue;
+            }
+
             if (!world.TrySetBlock(x, y, z, World.World.AirRuntimeId)) continue;
+
+            if (container is not null)
+            {
+                Zenith.Gameplay.Inventory.ContainerWindows.CloseAllCovering(x, y, z, online);
+                var experience = container.ReleaseExperience(null, random);
+                container.Remove(world, online, null);
+                Zenith.Gameplay.Entities.MobKillReward.Scatter(experience, online, world, players, random, x + .5f, y + .5f, z + .5f);
+            }
+            else if (contents is not null)
+            {
+                Zenith.Gameplay.Inventory.Campfires.Remove(world, x, y, z);
+            }
+
+            if (spilled is { Count: > 0 } && !FloorDropFanout.TryDepositBatch(world, players, online, x, y, z, spilled,
+                    velocityX: BlockSpill.PopSideways(random), velocityY: BlockSpill.PopUp, velocityZ: BlockSpill.PopSideways(random)))
+                throw new InvalidOperationException("Prevalidated explosion spill failed.");
 
             _destroyed.Add((x, y, z, World.World.AirRuntimeId));
             if (random.NextSingle() < chance && !Blocks.IsFire(current))

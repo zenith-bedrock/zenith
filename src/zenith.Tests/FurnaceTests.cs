@@ -295,6 +295,7 @@ public sealed class FurnaceTests
         furnace.CookTime = 77;
         furnace.BurnTime = 900;
         furnace.BurnDuration = 1600;
+        furnace.StoredExperience = 2.45f;
 
         WorldColumn? column = null;
         fx.World.ForEachLoadedColumn(c => { if (c.Coord == new ChunkCoord(0, 0)) column = c; });
@@ -304,6 +305,126 @@ public sealed class FurnaceTests
         Assert.True(decoded.TryGetEntity(X, Y, Z, out var raw));
         var back = Assert.IsType<FurnaceEntity>(raw);
         Assert.Equal((77, 900, 1600), ((int)back.CookTime, (int)back.BurnTime, (int)back.BurnDuration));
+        Assert.Equal(furnace.StoredExperience, back.StoredExperience);
         Assert.Equal(furnace.Slots, back.Slots);
+    }
+    private static int OrbPoints(IntentTestFixture fx) => fx.World.ExperienceOrbs.Active.Sum(o => o.Value);
+
+    [Fact]
+    public void Every_recipe_output_has_its_Bedrock_experience()
+    {
+        var fx = new IntentTestFixture();
+        var recipes = FurnaceRecipes.LoadEmbedded(fx.Context.ItemPalette);
+        Assert.Equal(0.7f, recipes.ExperienceOf(Item(fx, "minecraft:iron_ingot")));
+        Assert.Equal(1.0f, recipes.ExperienceOf(Item(fx, "minecraft:gold_ingot")));
+        Assert.Equal(0.35f, recipes.ExperienceOf(Item(fx, "minecraft:cooked_beef")));
+        Assert.Equal(0.2f, recipes.ExperienceOf(Item(fx, "minecraft:green_dye")));   // Bedrock: 0.2 (Java gives 1)
+        Assert.Equal(0.2f, recipes.ExperienceOf(Item(fx, "minecraft:lime_dye")));    // Bedrock: 0.2 (Java gives 0.1)
+        Assert.Equal(2.0f, recipes.ExperienceOf(Item(fx, "minecraft:netherite_scrap")));
+    }
+
+    [Fact]
+    public void Smelting_stores_the_experience_of_each_item_made()
+    {
+        var fx = new IntentTestFixture();
+        var (system, furnace) = Furnace(fx);
+        furnace.Slots[FurnaceEntity.IngredientSlot] = new InventorySlot(Item(fx, "minecraft:raw_gold"), 2);
+        furnace.Slots[FurnaceEntity.FuelSlot] = new InventorySlot(Item(fx, "minecraft:coal"), 1);
+
+        Run(fx, system, 2 * FurnaceType.Furnace.CookTicks);
+
+        Assert.Equal(2, furnace.Slots[FurnaceEntity.OutputSlot].Count);
+        Assert.Equal(2.0f, furnace.StoredExperience);
+    }
+
+    private static (IntentTestFixture Fx, Player.Player Player, FurnaceEntity Furnace) CookAt(float stored, int output)
+    {
+        var fx = new IntentTestFixture();
+        var (_, furnace) = Furnace(fx);
+        furnace.Slots[FurnaceEntity.OutputSlot] = new InventorySlot(Item(fx, "minecraft:iron_ingot"), output);
+        furnace.StoredExperience = stored;
+        var player = fx.AddInGamePlayer("cook");
+        player.Inventory.Clear();
+        player.PositionX = X + 0.5f;
+        player.PositionY = Y;
+        player.PositionZ = Z + 2.5f;
+        player.AttachClient(new RecordingClientChannel());
+        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.OpenBlock(X, Y, Z, OpenContainerSession.TargetKind.BlockStorage)));
+        fx.TickInventory();
+        Assert.NotNull(player.Windows.OpenBlockContainer);
+        return (fx, player, furnace);
+    }
+
+    private static void TakeOutput(IntentTestFixture fx, Player.Player player, int count, int hotbar, int requestId)
+    {
+        var session = player.Windows.OpenContainer!.Value;
+        Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(requestId,
+            [InventoryStackAction.Transfer(InventorySlotReference.OpenContainer(FurnaceEntity.OutputSlot), InventorySlotReference.Player(hotbar), count,
+                new WireSlot(FurnaceType.OutputWire, FurnaceEntity.OutputSlot), new WireSlot(InventoryContainerMap.Hotbar, (byte)hotbar))],
+            session.Generation, requiresOpenContainer: true, OpenContainerSession.TargetKind.BlockStorage)));
+        fx.TickInventory();
+    }
+
+    [Fact]
+    public void Taking_output_pays_its_share_of_the_stored_experience()
+    {
+        var (fx, player, furnace) = CookAt(stored: 8f, output: 10);
+
+        TakeOutput(fx, player, 5, hotbar: 0, requestId: 1);
+        Assert.Equal(5, player.Inventory.Get(0).Count);
+        Assert.Equal(4, OrbPoints(fx));               // half the output: half of the 8 stored points
+        Assert.Equal(4f, furnace.StoredExperience);   // the five left keep theirs
+
+        TakeOutput(fx, player, 5, hotbar: 1, requestId: 2);
+        Assert.True(furnace.Slots[FurnaceEntity.OutputSlot].IsEmpty);
+        Assert.Equal(8, OrbPoints(fx));
+        Assert.Equal(0f, furnace.StoredExperience);
+    }
+
+    [Fact]
+    public void A_refused_take_pays_nothing()
+    {
+        var (fx, player, furnace) = CookAt(stored: 8f, output: 10);
+        Assert.True(player.Inventory.TrySet(0, Item(fx, "minecraft:stick"), 1));
+
+        TakeOutput(fx, player, 5, hotbar: 0, requestId: 1);   // the hotbar slot holds a stick: the request is refused
+
+        Assert.Equal(10, furnace.Slots[FurnaceEntity.OutputSlot].Count);
+        Assert.Equal(0, OrbPoints(fx));
+        Assert.Equal(8f, furnace.StoredExperience);
+    }
+
+    [Fact]
+    public void Breaking_a_furnace_lets_out_all_its_stored_experience()
+    {
+        var fx = new IntentTestFixture();
+        var (_, furnace) = Furnace(fx);
+        furnace.StoredExperience = 3f;
+        var player = fx.AddInGamePlayer("breaker", GameMode.Creative);
+        StandNear(player, X, Y, Z);
+
+        Assert.True(player.Intents.SubmitBlockEdit(BlockEditIntent.Set(X, Y, Z, Blocks.Air)));
+        new BlockEditSystem(fx.Players, fx.World, fx.Context.Durability).Tick(fx.Clock, fx.Players.Online);
+
+        Assert.Equal(3, OrbPoints(fx));
+    }
+
+    [Fact]
+    public void A_fraction_of_a_point_is_a_chance_of_one_more()
+    {
+        var fx = new IntentTestFixture();
+        Furnace(fx);
+        var container = new FurnaceContainer(fx.World, X, Y, Z, FurnaceType.Furnace);
+        var paid = new List<int>();
+        for (var seed = 0; seed < 200; seed++)
+        {
+            Assert.True(fx.World.Furnaces.TryGet(X, Y, Z, out var furnace));
+            furnace.StoredExperience = 1.5f;
+            paid.Add(container.ReleaseExperience(null, new Random(seed)));
+            Assert.Equal(0f, furnace.StoredExperience);
+        }
+        Assert.All(paid, p => Assert.InRange(p, 1, 2));
+        Assert.Contains(1, paid);
+        Assert.Contains(2, paid);
     }
 }

@@ -101,6 +101,15 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             return;
         }
 
+        // A campfire takes food to cook and is put out by a shovel (ADR §188); neither is a block a player places.
+        if (stack.Count > 0 && Campfires.UseOf(clicked, stack.Id, FurnaceRecipes.Current) != Campfires.Use.None)
+        {
+            var campfireUse = BlockEditIntent.CampfireUse(blockX, blockY, blockZ, hotbarSlot, stack.Id) with { SwingOnApply = "build" };
+            if (!player.Intents.SubmitBlockEdit(campfireUse))
+                log?.Debug($"Dropped campfire use from {player.Username}: block-edit queue full.");
+            return;
+        }
+
         // Chest / crafting table / brewing stand (§56 / ADR §139): empty hand or not sneaking opens; sneaking with a block places on
         // the face. Movement already applied this tick's input, so IsSneaking is the sneak bit of the packet that carried the use.
         var emptyHand = stack.IsEmpty || stack.Count <= 0;
@@ -206,8 +215,8 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             else if (heldItemName == ItemNames.BrewingStand)
                 runtimeId = Blocks.BrewingStand;
             else if (Blocks.TryGetDefaultRuntimeId(heldItemName, out var blockOfItem) &&
-                     Blocks.Catalog.KindOf(blockOfItem) == BlockKind.Door)
-                runtimeId = blockOfItem; // doors are items in the catalogue; their block form is placed
+                     (Blocks.Catalog.KindOf(blockOfItem) == BlockKind.Door || CampfireType.IsCampfire(blockOfItem)))
+                runtimeId = blockOfItem; // doors and campfires are items in the catalogue; their block form is placed
             else
                 return false;
         }

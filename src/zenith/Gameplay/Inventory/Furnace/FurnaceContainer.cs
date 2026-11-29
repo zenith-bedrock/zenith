@@ -114,6 +114,30 @@ sealed class FurnaceContainer(World.World world, int x, int y, int z, FurnaceTyp
 
     public IReadOnlyList<InventorySlot> BrokenContents() => Capture();
 
+    /// <summary>
+    /// Taking output pays the experience stored for it, in proportion to what was taken; what stays in the output keeps its share.
+    /// Breaking the furnace pays all of it (minecraft.wiki, Smelting; Dragonfly pays it on taking too).
+    /// </summary>
+    public int ReleaseExperience(InventorySlot[]? before, Random random)
+    {
+        if (Entity is not { } furnace || furnace.StoredExperience <= 0) return 0;
+        float share;
+        if (before is null) share = furnace.StoredExperience;
+        else
+        {
+            if (before.Length != FurnaceEntity.SlotCount) return 0;
+            var had = before[FurnaceEntity.OutputSlot].IsEmpty ? 0 : before[FurnaceEntity.OutputSlot].Count;
+            var output = furnace.Slots[FurnaceEntity.OutputSlot];
+            var left = output.IsEmpty ? 0 : output.Count;
+            if (had <= left) return 0;
+            share = left == 0 ? furnace.StoredExperience : furnace.StoredExperience * (had - left) / had;
+        }
+        furnace.StoredExperience = share >= furnace.StoredExperience ? 0 : furnace.StoredExperience - share;
+        var points = (int)MathF.Floor(share);
+        if (random.NextSingle() < share - points) points++;
+        return points;
+    }
+
     public void Remove(World.World w, IReadOnlyList<Player.Player> online, IClientChannel? breaker) =>
         _ = w.Furnaces.TryRemove(x, y, z, out _);
 }

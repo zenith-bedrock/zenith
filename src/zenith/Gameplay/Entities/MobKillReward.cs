@@ -37,8 +37,22 @@ static class MobKillReward
         Player.Player recipient, int amount, IReadOnlyList<Player.Player> online, World.World world, PlayerManager players,
         Random random, float x, float y, float z)
     {
-        if (amount <= 0) return;
-        var killer = recipient;
+        var credited = Scatter(amount, online, world, players, random, x, y, z);
+        if (credited > 0)
+        {
+            recipient.AddExperience(credited);
+            recipient.Client.Entity.SendPlayerAttributes(recipient);
+        }
+    }
+
+    /// <summary>
+    /// Pops <paramref name="amount"/> points out as orbs at the spot for whoever touches them; returns the points the orb store had no
+    /// room for (a caller with a recipient credits them; an explosion has none, and they are lost with the orbs it could not spawn).
+    /// </summary>
+    public static int Scatter(
+        int amount, IReadOnlyList<Player.Player> online, World.World world, PlayerManager players, Random random, float x, float y, float z)
+    {
+        if (amount <= 0) return 0;
         var credited = 0;
         foreach (var points in ExperienceOrbSizes.Split(amount))
         {
@@ -55,10 +69,6 @@ static class MobKillReward
             ExperienceOrbSystem.Announce(online, orb);
         }
 
-        if (credited > 0)
-        {
-            killer.AddExperience(credited);
-            killer.Client.Entity.SendPlayerAttributes(killer);
-        }
+        return credited;
     }
 }

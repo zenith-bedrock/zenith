@@ -20,6 +20,7 @@ sealed class StackRequestApplier
     private readonly RecipeRegistry _recipes;
     private readonly CreativeCatalog _creative;
     private readonly InventorySlots _slots;
+    private readonly Random _random = new();
 
     public StackRequestApplier(
         PlayerManager players, World.World world, RecipeRegistry recipes, CreativeCatalog creative, InventorySlots slots)
@@ -111,7 +112,12 @@ sealed class StackRequestApplier
             container.SendContent(protocol, window.WindowId);
             // Every other player looking into the same storage sees the change too (ADR §184, §188).
             ContainerWindows.SendToOtherViewers(container, player, online);
+            // A furnace pays the experience stored for the output the player took (ADR §188).
+            var experience = container.ReleaseExperience(before.ContainerSlots, _random);
             container.Changed(_world, online);
+            if (experience > 0)
+                Zenith.Gameplay.Entities.MobKillReward.Grant(player, experience, online, _world, _players, _random,
+                    player.PositionX, player.PositionY + 0.5f, player.PositionZ);
         }
         _world.Persistence.PersistInventory(player);
 
@@ -342,6 +348,9 @@ sealed class StackRequestApplier
 
         /// <summary>The block container open when the request started, if any.</summary>
         public IBlockContainer? Container { get; }
+
+        /// <summary>Its slots when the request started.</summary>
+        public InventorySlot[]? ContainerSlots => _containerSlots;
 
         private RequestSnapshot(
             InventorySnapshot inventory,

@@ -45,6 +45,9 @@
     <EmbeddedResource Include="data\furnace_recipes.json">
       <LogicalName>furnace_recipes.json</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="data\furnace_experience.json">
+      <LogicalName>furnace_experience.json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="data\furnace_fuels.json">
       <LogicalName>furnace_fuels.json</LogicalName>
     </EmbeddedResource>

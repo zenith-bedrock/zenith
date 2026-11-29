@@ -57,5 +57,7 @@ sealed class CraftingTableContainer(int x, int y, int z) : IBlockContainer
     public void SendContent(IInventoryChannel channel, byte windowId) { }
     public void Changed(World.World world, IReadOnlyList<Player.Player> online) { }
     public IReadOnlyList<InventorySlot> BrokenContents() => [];
+
+    public int ReleaseExperience(InventorySlot[]? before, Random random) => 0;
     public void Remove(World.World world, IReadOnlyList<Player.Player> online, IClientChannel? breaker) { }
 }

@@ -94,6 +94,8 @@ sealed class ChestContainer(World.World world, (int X, int Y, int Z) cell, OpenC
         if (View.TryGetPartner(out var x, out _, out var z)) w.MarkBlockEntityDirty(x, z);
     }
 
+    public int ReleaseExperience(InventorySlot[]? before, Random random) => 0;
+
     public IReadOnlyList<InventorySlot> BrokenContents() =>
         world.Chests.TryGetSlots(Cell.X, Cell.Y, Cell.Z, out var slots) ? slots : [];
 

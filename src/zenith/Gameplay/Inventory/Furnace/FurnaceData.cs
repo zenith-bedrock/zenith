@@ -41,21 +41,39 @@ sealed record FurnaceType(string Block, string LitBlock, string Station, short C
 sealed class FurnaceRecipes
 {
     public const string ResourceName = "furnace_recipes.json";
+    public const string ExperienceResourceName = "furnace_experience.json";
 
     private readonly record struct Recipe(StackId Output, int Count, FrozenSet<string> Stations);
 
     private readonly FrozenDictionary<string, Recipe> _byInput;
     private readonly (string Tag, Recipe Recipe)[] _byTag;
+    private readonly FrozenDictionary<StackId, float> _experience;
     private readonly ItemPalette _palette;
 
-    private FurnaceRecipes(FrozenDictionary<string, Recipe> byInput, (string, Recipe)[] byTag, ItemPalette palette)
+    private FurnaceRecipes(FrozenDictionary<string, Recipe> byInput, (string, Recipe)[] byTag, FrozenDictionary<StackId, float> experience,
+        ItemPalette palette)
     {
         _byInput = byInput;
         _byTag = byTag;
+        _experience = experience;
         _palette = palette;
     }
 
     public int Count => _byInput.Count + _byTag.Length;
+
+    /// <summary>The item palette the recipes resolve against.</summary>
+    public ItemPalette Palette => _palette;
+
+    private static volatile FurnaceRecipes? _current;
+
+    /// <summary>The recipe table <c>ServerResources.Load</c> loaded (a campfire click reads it); a read before that throws.</summary>
+    public static FurnaceRecipes Current => _current
+        ?? throw new InvalidOperationException("The furnace recipes are not loaded: ServerResources.Load loads them (a test calls FurnaceRecipes.SetCurrent).");
+
+    public static void SetCurrent(FurnaceRecipes recipes) => _current = recipes ?? throw new ArgumentNullException(nameof(recipes));
+
+    /// <summary>Experience one smelted <paramref name="output"/> earns (<c>data/furnace_experience.json</c>); every recipe output has one.</summary>
+    public float ExperienceOf(StackId output) => _experience.GetValueOrDefault(output);
 
     /// <summary>What <paramref name="input"/> smelts into at <paramref name="station"/>; false when it does not smelt there.</summary>
     public bool TryMatch(StackId input, string station, out StackId output, out int count)
@@ -93,18 +111,39 @@ sealed class FurnaceRecipes
         using var stream = typeof(FurnaceRecipes).Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"Embedded resource '{ResourceName}' not found.");
         using var doc = JsonDocument.Parse(stream);
+        var experienceByName = LoadExperience();
         var byInput = new Dictionary<string, Recipe>(StringComparer.Ordinal);
         var byTag = new List<(string, Recipe)>();
+        var experience = new Dictionary<StackId, float>();
         foreach (var row in doc.RootElement.GetProperty("recipes").EnumerateArray())
         {
+            var outputName = row.GetProperty("output").GetString()!;
+            if (!experienceByName.TryGetValue(outputName, out var points))
+                throw new InvalidDataException($"{ExperienceResourceName}: no experience for the furnace output '{outputName}'.");
             var recipe = new Recipe(
-                StackOf(row.GetProperty("output").GetString()!, palette),
+                StackOf(outputName, palette),
                 row.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
                 row.GetProperty("stations").EnumerateArray().Select(s => s.GetString()!).ToFrozenSet(StringComparer.Ordinal));
+            experience[recipe.Output] = points;
             if (row.TryGetProperty("input_tag", out var tag)) byTag.Add((tag.GetString()!, recipe));
             else byInput.Add(row.GetProperty("input").GetString()!, recipe);
         }
-        return new FurnaceRecipes(byInput.ToFrozenDictionary(StringComparer.Ordinal), [.. byTag], palette);
+        return new FurnaceRecipes(byInput.ToFrozenDictionary(StringComparer.Ordinal), [.. byTag], experience.ToFrozenDictionary(), palette);
+    }
+
+    private static Dictionary<string, float> LoadExperience()
+    {
+        using var stream = typeof(FurnaceRecipes).Assembly.GetManifestResourceStream(ExperienceResourceName)
+            ?? throw new InvalidOperationException($"Embedded resource '{ExperienceResourceName}' not found.");
+        using var doc = JsonDocument.Parse(stream);
+        var byName = new Dictionary<string, float>(StringComparer.Ordinal);
+        foreach (var row in doc.RootElement.GetProperty("experience").EnumerateObject())
+        {
+            var points = row.Value.GetSingle();
+            if (!(points >= 0)) throw new InvalidDataException($"{ExperienceResourceName}: '{row.Name}' has negative experience.");
+            byName.Add(row.Name, points);
+        }
+        return byName;
     }
 }
 

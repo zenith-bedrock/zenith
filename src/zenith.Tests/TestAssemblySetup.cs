@@ -23,5 +23,6 @@ internal static class TestAssemblySetup
         BlockLoot.Load(palette);
         ItemDurability.Load(palette, VanillaItems.Current);
         FurnaceFuels.SetCurrent(FurnaceFuels.LoadEmbedded(palette));
+        FurnaceRecipes.SetCurrent(FurnaceRecipes.LoadEmbedded(palette));
     }
 }

@@ -48,7 +48,7 @@ static class ColumnSend
         }
     }
 
-    /// <summary>The chest tiles of one column, so a double chest streamed in later still draws as one.</summary>
+    /// <summary>The chest and campfire tiles of one column, so a double chest streamed in later still draws as one and a campfire shows its food.</summary>
     public static void EmitChestActorsInColumn(NetworkSession session, World.World world, int chunkX, int chunkZ)
     {
         if (!world.TryGetLoadedColumn(chunkX, chunkZ, out var column)) return;
@@ -59,6 +59,8 @@ static class ColumnSend
         {
             if (entity is ContainerEntity)
                 ChestActorFanout.Describe(channel, world, originX + lx, y, originZ + lz);
+            else if (entity is CampfireEntity)
+                CampfireActorFanout.Describe(channel, world, originX + lx, y, originZ + lz);
         });
     }
 

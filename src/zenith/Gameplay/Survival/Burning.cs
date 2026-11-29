@@ -26,7 +26,8 @@ static class Burning
             var fluid = Blocks.FluidOf(below);
             if (fluid == FluidType.Water || Blocks.IsPowderSnow(below)) return Extinguish;
             if (fluid == FluidType.Lava) return LavaIgniteTicks;
-            if (Blocks.IsFire(below)) return FireIgniteTicks;
+            // Bedrock sets a body standing in a lit campfire alight (ADR §188).
+            if (Blocks.IsFire(below) || Zenith.Gameplay.Inventory.CampfireType.IsLit(below)) return FireIgniteTicks;
         }
 
         if (world.TryGetBlock(bx, feet + 1, bz, out var above))

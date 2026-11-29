@@ -40,6 +40,22 @@ readonly struct BlockEditIntent
     /// <summary>Landing on farmland after a fall: turns it back into dirt.</summary>
     public bool IsTrample { get; init; }
 
+    /// <summary>Right-click on a campfire with food (it goes on to cook) or a shovel (it puts the fire out).</summary>
+    public bool IsCampfireUse { get; init; }
+
+    public static BlockEditIntent CampfireUse(int x, int y, int z, int hotbarSlot, StackId expectedHeld) => new()
+    {
+        HasValue = true,
+        X = x,
+        Y = y,
+        Z = z,
+        BlockRuntimeId = World.World.AirRuntimeId,
+        HotbarSlot = hotbarSlot,
+        ExpectedPlacementStackId = expectedHeld,
+        HasExpectedPlacementStackId = !expectedHeld.IsEmpty,
+        IsCampfireUse = true
+    };
+
     public static BlockEditIntent Toggle(int x, int y, int z) => new()
     {
         HasValue = true,

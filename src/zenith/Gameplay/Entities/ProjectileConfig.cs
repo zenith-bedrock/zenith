@@ -222,10 +222,15 @@ static class PotionSplash
         int z,
         ref List<(int X, int Y, int Z, int BlockRuntimeId)>? changes)
     {
-        if (!world.TryGetBlock(x, y, z, out var id) || !Blocks.IsFire(id)) return;
-        if (!policies.Allows(EnvironmentCause.FluidFlow, tick, x, y, z, id, Blocks.Air)) return;
-        if (world.TrySetBlock(x, y, z, Blocks.Air))
-            (changes ??= []).Add((x, y, z, Blocks.Air));
+        if (!world.TryGetBlock(x, y, z, out var id)) return;
+        // Water puts out fire and a lit campfire (which keeps its food, uncooked, ADR §188).
+        var after = Blocks.IsFire(id) ? Blocks.Air
+            : Zenith.Gameplay.Inventory.CampfireType.IsLit(id) ? Zenith.Gameplay.Inventory.CampfireType.WithExtinguished(id, true)
+            : id;
+        if (after == id) return;
+        if (!policies.Allows(EnvironmentCause.FluidFlow, tick, x, y, z, id, after)) return;
+        if (world.TrySetBlock(x, y, z, after))
+            (changes ??= []).Add((x, y, z, after));
     }
 
     private static bool WithinSplashBox(float sx, float sy, float sz, float ex, float ey, float ez) =>

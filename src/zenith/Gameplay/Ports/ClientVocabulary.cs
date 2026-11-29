@@ -44,3 +44,6 @@ enum TransientActorKind : byte
 
 /// <summary>The other half of a double chest, as the client needs to be told: where it is, and whether this cell leads the pair.</summary>
 readonly record struct ChestLink(int PartnerX, int PartnerZ, bool Lead);
+
+/// <summary>One item lying on a campfire, as its tile tells the client (ADR §188).</summary>
+readonly record struct CampfireItem(string Name, short Damage, int CookTicks);

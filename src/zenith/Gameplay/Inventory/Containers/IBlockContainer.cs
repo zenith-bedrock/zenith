@@ -87,6 +87,13 @@ interface IBlockContainer
     /// <summary>What falls out when the block at <see cref="Cell"/> breaks (the broken half of a double chest only).</summary>
     IReadOnlyList<InventorySlot> BrokenContents();
 
+    /// <summary>
+    /// Experience points a player earns from this container, paid out now: by a request that turned <paramref name="before"/> into the
+    /// current slots (a furnace pays its stored smelting experience for the share of the output taken), or, with <paramref name="before"/>
+    /// null, by breaking the block (all of it). A fraction left over is a chance of one more point. 0 for a container that keeps none.
+    /// </summary>
+    int ReleaseExperience(InventorySlot[]? before, Random random);
+
     /// <summary>The block was broken: what was inside (already planned as floor drops), then the storage goes.</summary>
     void Remove(World.World world, IReadOnlyList<Player.Player> online, IClientChannel? breaker);
 }
