@@ -236,6 +236,15 @@ static class Blocks
     /// <summary>Blocks BDS turns into a falling block when unsupported (sand, gravel, concrete powder, anvils…; ADR §186).</summary>
     public static bool IsGravity(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId)?.Falls ?? false;
 
+    /// <summary>How the block meets water, as BDS answered for its type (ADR §189).</summary>
+    public static WaterContact WaterContactOf(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId)?.Water ?? WaterContact.None;
+
+    /// <summary>
+    /// Whether the block can hold water in its liquid layer (waterlogging, ADR §189). BDS answers yes for air too; water in an empty cell
+    /// is the cell's own block, never a held liquid, so air does not count.
+    /// </summary>
+    public static bool CanHoldWater(int runtimeId) => !IsAir(runtimeId) && (WaterContactOf(runtimeId) & WaterContact.Holds) != 0;
+
     /// <summary>True for blocks that take random ticks (the <c>RandomTick</c> trait in block_definitions.json).</summary>
     public static bool IsRandomTicking(int runtimeId) =>
         Current.Catalog.States.FamilyOf(runtimeId) is { } family && (family.Traits & BlockTraits.RandomTick) != 0;

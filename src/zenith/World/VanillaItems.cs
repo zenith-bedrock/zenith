@@ -3,8 +3,11 @@ using System.Text.Json;
 
 namespace Zenith.World;
 
-/// <summary>What a stock BDS reports about one item type (ADR §186). <see cref="MaxDurability"/> is 0 for an item that does not wear.</summary>
-readonly record struct ItemFact(FrozenSet<string> Tags, int MaxStack, int MaxDurability)
+/// <summary>
+/// What a stock BDS reports about one item type (ADR §186). <see cref="MaxDurability"/> is 0 for an item that does not wear;
+/// <see cref="Enchantments"/> are the enchantments BDS lets it take (empty when none, ADR §189).
+/// </summary>
+readonly record struct ItemFact(FrozenSet<string> Tags, int MaxStack, int MaxDurability, FrozenSet<string> Enchantments)
 {
     public bool HasTag(string tag) => Tags.Contains(tag);
 }
@@ -24,7 +27,17 @@ sealed class VanillaItems
     private static volatile VanillaItems? _current;
     private readonly FrozenDictionary<string, ItemFact> _byName;
 
-    private VanillaItems(FrozenDictionary<string, ItemFact> byName) => _byName = byName;
+    private VanillaItems(FrozenDictionary<string, ItemFact> byName, FrozenDictionary<string, int> enchantments)
+    {
+        _byName = byName;
+        Enchantments = enchantments;
+    }
+
+    /// <summary>Every enchantment BDS registers, by its name without namespace (<c>silk_touch</c>), with its max level (ADR §189).</summary>
+    public FrozenDictionary<string, int> Enchantments { get; }
+
+    /// <summary>Whether BDS lets <paramref name="item"/> take <paramref name="enchantment"/>.</summary>
+    public bool Accepts(string item, string enchantment) => _byName.TryGetValue(item, out var fact) && fact.Enchantments.Contains(enchantment);
 
     public static VanillaItems Current => _current
         ?? throw new InvalidOperationException("The vanilla item facts are not loaded: ServerResources.Load sets them (a test calls VanillaItems.EnsureLoaded).");
@@ -75,8 +88,23 @@ sealed class VanillaItems
             if (maxStack is < 1 or > DefaultMaxStack) throw new InvalidOperationException($"{ResourceName}: '{item.Name}' max_stack {maxStack}.");
             var durability = row.TryGetProperty("max_durability", out var d) ? d.GetInt32() : 0;
             if (durability < 0) throw new InvalidOperationException($"{ResourceName}: '{item.Name}' max_durability {durability}.");
-            map.Add(item.Name, new ItemFact(tags, maxStack, durability));
+            var accepted = row.TryGetProperty("enchantments", out var en)
+                ? en.EnumerateArray().Select(e => e.GetString()!).ToFrozenSet(StringComparer.Ordinal)
+                : FrozenSet<string>.Empty;
+            map.Add(item.Name, new ItemFact(tags, maxStack, durability, accepted));
         }
-        return new VanillaItems(map.ToFrozenDictionary(StringComparer.Ordinal));
+
+        var enchantments = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (doc.RootElement.TryGetProperty("enchantments", out var list))
+            foreach (var e in list.EnumerateObject())
+            {
+                var max = e.Value.GetInt32();
+                if (max < 1) throw new InvalidOperationException($"{ResourceName}: enchantment '{e.Name}' max level {max}.");
+                enchantments.Add(e.Name, max);
+            }
+        foreach (var (name, fact) in map)
+            foreach (var e in fact.Enchantments)
+                if (!enchantments.ContainsKey(e)) throw new InvalidOperationException($"{ResourceName}: '{name}' accepts unknown enchantment '{e}'.");
+        return new VanillaItems(map.ToFrozenDictionary(StringComparer.Ordinal), enchantments.ToFrozenDictionary(StringComparer.Ordinal));
     }
 }

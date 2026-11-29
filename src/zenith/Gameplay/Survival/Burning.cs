@@ -23,7 +23,7 @@ static class Burning
         var feet = (int)MathF.Floor(y + 0.1f);
         if (world.TryGetBlock(bx, feet, bz, out var below))
         {
-            var fluid = Blocks.FluidOf(below);
+            var fluid = world.FluidAt(bx, feet, bz); // the water a waterlogged block holds counts too (ADR §189)
             if (fluid == FluidType.Water || Blocks.IsPowderSnow(below)) return Extinguish;
             if (fluid == FluidType.Lava) return LavaIgniteTicks;
             // Bedrock sets a body standing in a lit campfire alight (ADR §188).

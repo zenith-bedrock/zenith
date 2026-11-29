@@ -69,7 +69,10 @@ public sealed class WorldWriterInventoryTests
         [("Zenith.World.World", "SetBlock")] = new(Kind.WorldInternals, "setup-time write API"),
         [("Zenith.World.World", "TrySetBlock")] = new(Kind.WorldInternals, "the write API"),
         [("Zenith.World.World", "BuildColumn")] = new(Kind.WorldInternals, "terrain generation installs generated sections"),
-        [("Zenith.World.ColumnCodec", "Decode")] = new(Kind.WorldInternals, "loading a saved column"),
+        [("Zenith.World.ColumnCodec", "ReadSections")] = new(Kind.WorldInternals, "loading a saved column's sections, either layer"),
+        [("Zenith.World.World", "TrySetLiquid")] = new(Kind.WorldInternals, "the liquid-layer write API (ADR §189)"),
+        [("Zenith.World.World", "KeepLiquidLayer")] = new(Kind.WorldInternals, "the liquid layer following a main-layer write (ADR §189)"),
+        [("Zenith.World.WorldColumn", "SetSection")] = new(Kind.WorldInternals, "installing a section into a column being built"),
         [("Zenith.World.WorldColumn", "Set")] = new(Kind.WorldInternals, "column storage"),
     };
 

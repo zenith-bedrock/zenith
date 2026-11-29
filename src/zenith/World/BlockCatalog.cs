@@ -97,6 +97,7 @@ sealed class BlockCatalog
             family.Surface = Surfaces.GetValueOrDefault(family.Name, BlockSurface.Normal);
             var fact = facts.TryGetValue(family.Name, out var reported) ? reported : (BlockFact?)null;
             family.Falls = fact?.Falls ?? false;
+            family.Water = fact?.Water ?? WaterContact.None;
             family.Dig = DeriveDig(family, fact);
             if (properties.TryGetValue(family.Name, out var property))
             {

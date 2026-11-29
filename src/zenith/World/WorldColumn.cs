@@ -20,6 +20,10 @@ sealed class WorldColumn
     private const byte BiomePaletteHeader = 1;
 
     private readonly Section?[] _sections = new Section?[SectionCount];
+
+    // The liquid layer (Bedrock's block layer 1, ADR §189): water held inside the block of the main layer. Sparse: a section exists only
+    // once one of its cells has held something there.
+    private readonly Section?[] _liquid = new Section?[SectionCount];
     private readonly Dictionary<int, BlockEntity> _entities = new();
     private readonly Lock _wireGate = new();
     private int _editVersion;
@@ -64,6 +68,9 @@ sealed class WorldColumn
 
     public Section? SectionAt(int index) => (uint)index < SectionCount ? _sections[index] : null;
 
+    public Section? SectionAt(int index, BlockLayer layer) =>
+        (uint)index >= SectionCount ? null : layer == BlockLayer.Main ? _sections[index] : _liquid[index];
+
     /// <summary>Install a section while the column is still being built (generation, decode) — never on a published column.</summary>
     public void SetSection(int index, Section section)
     {
@@ -71,30 +78,54 @@ sealed class WorldColumn
         RefreshTickBit(index);
     }
 
+    /// <summary>As <see cref="SetSection(int, Section)"/>, for either layer. The liquid layer never random-ticks.</summary>
+    public void SetSection(int index, Section section, BlockLayer layer)
+    {
+        if (layer == BlockLayer.Main) SetSection(index, section);
+        else _liquid[index] = section;
+    }
+
+    /// <summary>Whether any cell of the column holds something in its liquid layer.</summary>
+    public bool HasLiquidLayer
+    {
+        get
+        {
+            foreach (var section in _liquid)
+                if (section is { IsAllAir: false }) return true;
+            return false;
+        }
+    }
+
     public static bool InRange(int y) => y is >= MinY and <= MaxY;
 
-    public int Get(int x, int y, int z)
+    public int Get(int x, int y, int z) => Get(x, y, z, BlockLayer.Main);
+
+    public int Get(int x, int y, int z, BlockLayer layer)
     {
         if (!InRange(y)) return Blocks.Air;
-        var section = _sections[(y - MinY) >> ChunkMath.ChunkSizeShift];
+        var section = (layer == BlockLayer.Main ? _sections : _liquid)[(y - MinY) >> ChunkMath.ChunkSizeShift];
         return section is null ? Blocks.Air : section.Get(ChunkMath.ToLocal(x), ChunkMath.ToLocal(y), ChunkMath.ToLocal(z));
     }
 
     /// <summary>Owner-thread write; false when out of range or already that block.</summary>
-    public bool Set(int x, int y, int z, int runtimeId)
+    public bool Set(int x, int y, int z, int runtimeId) => Set(x, y, z, runtimeId, BlockLayer.Main);
+
+    /// <summary>Owner-thread write to either layer; false when out of range or already that block.</summary>
+    public bool Set(int x, int y, int z, int runtimeId, BlockLayer layer)
     {
         if (!InRange(y)) return false;
         var index = (y - MinY) >> ChunkMath.ChunkSizeShift;
-        var section = _sections[index];
+        var sections = layer == BlockLayer.Main ? _sections : _liquid;
+        var section = sections[index];
         if (section is null)
         {
             if (runtimeId == Blocks.Air) return false;
             section = Section.Uniform(Blocks.Air);
-            _sections[index] = section;
+            sections[index] = section;
         }
 
         if (!section.Set(Section.IndexOf(ChunkMath.ToLocal(x), ChunkMath.ToLocal(y), ChunkMath.ToLocal(z)), runtimeId)) return false;
-        RefreshTickBit(index);
+        if (layer == BlockLayer.Main) RefreshTickBit(index);
         _dirty = true;
         Interlocked.Increment(ref _editVersion); // after the section changed — see GetWire
         return true;
@@ -185,14 +216,14 @@ sealed class WorldColumn
         var highest = 0;
         for (var i = SectionCount - 1; i >= 0; i--)
         {
-            if (_sections[i] is not { IsAllAir: false }) continue;
+            if (_sections[i] is not { IsAllAir: false } && _liquid[i] is not { IsAllAir: false }) continue;
             highest = i;
             break;
         }
 
         var writer = new BinaryStream();
         for (var i = 0; i <= highest; i++)
-            SubChunkWire.Write(ref writer, _sections[i], MinSectionIndex + i);
+            SubChunkWire.Write(ref writer, _sections[i], _liquid[i], MinSectionIndex + i);
 
         for (var i = 0; i < SectionCount; i++)
         {

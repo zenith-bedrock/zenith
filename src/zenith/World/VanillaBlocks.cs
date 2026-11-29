@@ -7,7 +7,7 @@ namespace Zenith.World;
 /// What a stock BDS reports about one block type (ADR §186): its tags, the sampled tools whose loot was not empty
 /// (<see cref="LootWith"/>, "hand" for the bare hand; null when BDS could not roll its loot), and whether it falls.
 /// </summary>
-readonly record struct BlockFact(FrozenSet<string> Tags, FrozenSet<string>? LootWith, bool Falls)
+readonly record struct BlockFact(FrozenSet<string> Tags, FrozenSet<string>? LootWith, bool Falls, WaterContact Water = WaterContact.None)
 {
     public const string Hand = "hand";
 
@@ -50,6 +50,25 @@ readonly record struct BlockFact(FrozenSet<string> Tags, FrozenSet<string>? Loot
     }
 }
 
+/// <summary>How a block meets water, as BDS answers for its default state (ADR §189).</summary>
+[Flags]
+enum WaterContact : byte
+{
+    None = 0,
+
+    /// <summary>It can hold water in its liquid layer (waterlogging).</summary>
+    Holds = 1,
+
+    /// <summary>Flowing water destroys it, dropping nothing.</summary>
+    Breaks = 2,
+
+    /// <summary>It stops flowing water.</summary>
+    Blocks = 4,
+
+    /// <summary>Flowing water into it spawns its loot (a torch, a flower).</summary>
+    Drops = 8
+}
+
 enum Harvest : byte
 {
     /// <summary>Any tool, or none, gets the loot.</summary>
@@ -89,9 +108,25 @@ static class VanillaBlocks
             var lootWith = row.TryGetProperty("loot_with", out var l) ? Set(l) : null;
             if (lootWith is null && !(row.TryGetProperty("loot_error", out var e) && e.GetBoolean()))
                 throw new InvalidOperationException($"{ResourceName}: '{block.Name}' has neither loot_with nor loot_error.");
-            map.Add(block.Name, new BlockFact(tags, lootWith, row.TryGetProperty("falls", out var f) && f.GetBoolean()));
+            map.Add(block.Name, new BlockFact(tags, lootWith, row.TryGetProperty("falls", out var f) && f.GetBoolean(), WaterOf(block.Name, row)));
         }
         return map.ToFrozenDictionary(StringComparer.Ordinal);
+    }
+
+    private static WaterContact WaterOf(string name, JsonElement row)
+    {
+        if (!row.TryGetProperty("water", out var water)) return WaterContact.None;
+        var contact = WaterContact.None;
+        foreach (var flag in water.EnumerateArray())
+            contact |= flag.GetString() switch
+            {
+                "holds" => WaterContact.Holds,
+                "breaks" => WaterContact.Breaks,
+                "blocks" => WaterContact.Blocks,
+                "drops" => WaterContact.Drops,
+                var other => throw new InvalidOperationException($"{ResourceName}: '{name}' has unknown water flag '{other}'.")
+            };
+        return contact;
     }
 
     private static FrozenSet<string> Set(JsonElement array) =>

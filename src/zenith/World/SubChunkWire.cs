@@ -4,21 +4,30 @@ using Zenith.Binary;
 namespace Zenith.World;
 
 /// <summary>
-/// Network encoding of one <see cref="Section"/> (subchunk version 9, one block layer, network palette of runtime ids).
-/// Protocol 2168 prefixes the absolute subchunk Y; version 8 omits it and shifts the palette by one byte for such a client.
+/// Network encoding of one subchunk (version 9, network palette of runtime ids): the main <see cref="Section"/>, then the liquid layer
+/// when one of its cells holds something (ADR §189). Protocol 2168 prefixes the absolute subchunk Y; version 8 omits it and shifts the
+/// palette by one byte for such a client.
 /// </summary>
 static class SubChunkWire
 {
     internal const int Version = 9;
-    private const int BlockStorageLayers = 1;
     private const int NetworkBit = 1;
 
-    public static void Write(ref BinaryStream writer, Section? section, int absoluteSubChunkY)
-    {
-        writer.WriteByte(Version);
-        writer.WriteByte(BlockStorageLayers);
-        writer.WriteByte(unchecked((byte)absoluteSubChunkY));
+    public static void Write(ref BinaryStream writer, Section? section, int absoluteSubChunkY) =>
+        Write(ref writer, section, null, absoluteSubChunkY);
 
+    public static void Write(ref BinaryStream writer, Section? section, Section? liquid, int absoluteSubChunkY)
+    {
+        var withLiquid = liquid is { IsAllAir: false };
+        writer.WriteByte(Version);
+        writer.WriteByte((byte)(withLiquid ? 2 : 1));
+        writer.WriteByte(unchecked((byte)absoluteSubChunkY));
+        WriteLayer(ref writer, section);
+        if (withLiquid) WriteLayer(ref writer, liquid);
+    }
+
+    private static void WriteLayer(ref BinaryStream writer, Section? section)
+    {
         if (section is null)
         {
             WriteUniform(ref writer, Blocks.Air);

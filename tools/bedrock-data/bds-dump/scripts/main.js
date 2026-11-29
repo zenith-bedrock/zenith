@@ -20,6 +20,20 @@ const TOOLS = [
   "minecraft:golden_pickaxe", "minecraft:diamond_pickaxe",
 ];
 
+// Every enchantment BDS registers; read once, for the enchantment rows and for what each enchantable item accepts.
+let ENCHANTMENTS = [];
+
+function liquidFacts(permutation) {
+  // How a block meets water: whether it can hold it (waterlogging), whether flowing water breaks it, whether it stops the flow, and
+  // whether flowing into it spawns the block's drops.
+  const facts = {};
+  for (const [key, method] of [["can_contain", "canContainLiquid"], ["destroyed_by_spread", "canBeDestroyedByLiquidSpread"],
+                               ["blocking", "isLiquidBlocking"], ["spread_causes_spawn", "liquidSpreadCausesSpawn"]]) {
+    try { facts[key] = permutation[method](mc.LiquidType.Water); } catch (e) { facts[key] = "error: " + String(e); }
+  }
+  return facts;
+}
+
 function item(type) {
   let stack;
   try { stack = new mc.ItemStack(type.id); } catch (e) { return { name: type.id, error: String(e) }; }
@@ -33,6 +47,9 @@ function item(type) {
     max_durability: durability ? durability.maxDurability : null,
     food: food ? { nutrition: food.nutrition, saturation_modifier: food.saturationModifier, can_always_eat: food.canAlwaysEat, converts_to: food.usingConvertsTo || null } : null,
     enchant_slots: enchantable ? [...enchantable.slots].map(String).sort() : null,
+    enchantments: enchantable ? ENCHANTMENTS.filter(e => {
+      try { return enchantable.canAddEnchantment({ type: e, level: 1 }); } catch { return false; }
+    }).map(e => e.id).sort() : null,
   };
 }
 
@@ -50,7 +67,7 @@ function drops(loot, permutation, tool, samples = LOOT_SAMPLES) {
 function block(type, loot) {
   let permutation;
   try { permutation = mc.BlockPermutation.resolve(type.id); } catch (e) { return { name: type.id, error: String(e) }; }
-  const result = { name: type.id, tags: permutation.getTags().sort(), drops: {} };
+  const result = { name: type.id, tags: permutation.getTags().sort(), water: liquidFacts(permutation), drops: {} };
   try { result.drops.hand = drops(loot, permutation, null, HAND_SAMPLES); } catch (e) { result.drops.hand = { error: String(e) }; }
   for (const tool of TOOLS) {
     try { result.drops[tool] = drops(loot, permutation, tool); } catch (e) { result.drops[tool] = { error: String(e) }; }
@@ -64,11 +81,12 @@ function probeGravity(blocks) {
   // An area left by an earlier run keeps its old bounds: remove it first (the command fails when there is none).
   try { dim.runCommand("tickingarea remove zenith_gravity"); } catch { }
   dim.runCommand(`tickingarea add ${GRID.x} ${GRID.y} ${GRID.z} ${GRID.x + span} ${GRID.y} ${GRID.z + span} zenith_gravity`);
-  // A ticking area loads over the next ticks; place once every chunk of the grid answers.
+  // A ticking area loads over the next ticks; place once every chunk of the grid takes a write (a chunk can answer reads before it
+  // ticks, and only a ticking chunk takes a write). The probe write is air, where the grid's columns are cleared anyway.
   const loaded = () => {
     for (let x = GRID.x; x <= GRID.x + span; x += 16)
       for (let z = GRID.z; z <= GRID.z + span; z += 16)
-        try { dim.getBlock({ x, y: GRID.ground, z }); } catch { return false; }
+        try { dim.setBlockType({ x, y: GRID.y, z }, "minecraft:air"); } catch { return false; }
     return true;
   };
   let waited = 0;
@@ -118,6 +136,8 @@ function probeGravity(blocks) {
 function* dump() {
   try {
     const loot = mc.world.getLootTableManager();
+    ENCHANTMENTS = mc.EnchantmentTypes.getAll();
+    for (const e of ENCHANTMENTS) emit("enchantment", { name: e.id, max_level: e.maxLevel });
     const items = mc.ItemTypes.getAll();
     for (const type of items) emit("item", item(type));
     yield;
@@ -126,7 +146,7 @@ function* dump() {
       try { emit("block", block(type, loot)); } catch (e) { emit("block", { name: type.id, error: String(e) }); }
       yield;
     }
-    emit("counts", { items: items.length, blocks: blocks.length });
+    emit("counts", { items: items.length, blocks: blocks.length, enchantments: ENCHANTMENTS.length });
     probeGravity(blocks);
   } catch (e) {
     emit("error", String(e) + " " + e.stack);

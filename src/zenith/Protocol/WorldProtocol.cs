@@ -196,6 +196,9 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
     void Zenith.Gameplay.Ports.IWorldChannel.SendUpdateBlock(int x, int y, int z, int blockRuntimeId) =>
         SendUpdateBlock(x, y, z, blockRuntimeId);
 
+    void Zenith.Gameplay.Ports.IWorldChannel.SendUpdateBlock(int x, int y, int z, int blockRuntimeId, BlockLayer layer) =>
+        SendUpdateBlock(x, y, z, blockRuntimeId, dataLayerId: (int)layer);
+
     /// <summary>One GamePacket envelope for N UpdateBlocks (ADR §44).</summary>
     public void PublishUpdateBlocks(IReadOnlyList<(int X, int Y, int Z, int BlockRuntimeId)> updates)
     {

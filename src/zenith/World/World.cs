@@ -379,6 +379,25 @@ sealed class World
     public int GetBlock(int x, int y, int z) =>
         !WorldColumn.InRange(y) ? Blocks.Air : ColumnAt(x, z) is { } column ? column.Get(x, y, z) : UnknownEdgeRuntimeId;
 
+    /// <summary>
+    /// The block in one layer of a cell (ADR §189): <see cref="BlockLayer.Main"/> is <see cref="GetBlock(int, int, int)"/>;
+    /// <see cref="BlockLayer.Liquid"/> is the water a block holds (air when none, and outside the world or a column that is not resident).
+    /// </summary>
+    public int GetBlock(int x, int y, int z, BlockLayer layer) =>
+        layer == BlockLayer.Main ? GetBlock(x, y, z)
+        : WorldColumn.InRange(y) && ColumnAt(x, z) is { } column ? column.Get(x, y, z, BlockLayer.Liquid) : Blocks.Air;
+
+    /// <summary>
+    /// The fluid at a cell, whichever layer holds it: the main block's (water, lava) or the water a waterlogged block holds (ADR §189).
+    /// What a body, a flame or a flow meets at the cell.
+    /// </summary>
+    public FluidType FluidAt(int x, int y, int z)
+    {
+        var main = Blocks.FluidOf(GetBlock(x, y, z));
+        if (main != FluidType.None) return main;
+        return Blocks.FluidOf(GetBlock(x, y, z, BlockLayer.Liquid));
+    }
+
     /// <summary>The block at a cell only if its column is resident — what ticking systems use so they never wake a sleeping chunk.</summary>
     public bool TryGetBlock(int x, int y, int z, out int runtimeId)
     {
@@ -401,6 +420,7 @@ sealed class World
     {
         if (!WorldColumn.InRange(y) || ColumnAt(x, z) is not { } column) return false;
         column.Set(x, y, z, blockRuntimeId);
+        KeepLiquidLayer(column, x, y, z, blockRuntimeId);
         if ((flags & SetBlockFlags.NotifyNeighbors) != 0)
         {
             _ = BlockUpdates.Enqueue(x, y, z);
@@ -408,6 +428,32 @@ sealed class World
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Writes the liquid layer of a cell (ADR §189): water into a block that can hold it (waterlogging), or air to empty it. False when the
+    /// main block cannot hold water, when <paramref name="liquidRuntimeId"/> is neither water nor air, outside the world's height, or for a
+    /// column that is not resident. The clients are told by the caller (<c>SendUpdateBlock</c> with <see cref="BlockLayer.Liquid"/>).
+    /// </summary>
+    public bool TrySetLiquid(int x, int y, int z, int liquidRuntimeId)
+    {
+        if (!WorldColumn.InRange(y) || ColumnAt(x, z) is not { } column) return false;
+        var isAir = Blocks.IsAir(liquidRuntimeId);
+        if (!isAir && (Blocks.FluidOf(liquidRuntimeId) != FluidType.Water || !Blocks.CanHoldWater(column.Get(x, y, z)))) return false;
+        column.Set(x, y, z, liquidRuntimeId, BlockLayer.Liquid);
+        return true;
+    }
+
+    /// <summary>
+    /// The liquid layer follows the main block (ADR §189): water held by a block that is replaced by air stays as the cell's water, and
+    /// water held by a block replaced by one that cannot hold it is gone. Either way the liquid layer of the cell is empty afterwards.
+    /// </summary>
+    private static void KeepLiquidLayer(WorldColumn column, int x, int y, int z, int mainRuntimeId)
+    {
+        var held = column.Get(x, y, z, BlockLayer.Liquid);
+        if (Blocks.IsAir(held) || Blocks.CanHoldWater(mainRuntimeId)) return;
+        column.Set(x, y, z, Blocks.Air, BlockLayer.Liquid);
+        if (Blocks.IsAir(mainRuntimeId)) column.Set(x, y, z, held);
     }
 
     /// <summary>

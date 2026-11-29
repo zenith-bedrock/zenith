@@ -13,16 +13,18 @@ namespace Zenith.World;
 /// block entities   7-bit count, then per entity: local x byte, y (7-bit, offset by the world floor), local z byte,
 ///                  type id string, 7-bit length + the type's own bytes
 /// falls (v2)       7-bit count, then per fall: local x byte, local z byte, origin y (7-bit, offset by the world floor), block key string
+/// liquid (v3)      the liquid layer's sections (ADR §189), as <c>sections</c>
 /// </code>
-/// Version 1 blobs (no falls section) still load. Falls in flight are part of the image on purpose: the cell cleared at the origin
+/// Version 1 blobs (no falls section) and version 2 blobs (no liquid layer) still load. Falls in flight are part of the image on purpose: the cell cleared at the origin
 /// and the record of the block that left it are written together or not at all.
 /// Palette entries are <see cref="BlockPalette.CanonicalKeyOf"/> strings, not runtime ids, so a world outlives a block
 /// palette that renumbers.
 /// </summary>
 static class ColumnCodec
 {
-    private const byte Version = 2;
+    private const byte Version = 3;
     private const byte FirstVersionWithFalls = 2;
+    private const byte FirstVersionWithLiquid = 3;
 
     public static byte[] Encode(WorldColumn column, BlockPalette palette)
     {
@@ -34,27 +36,7 @@ static class ColumnCodec
             w.Write(Version);
             w.Write7BitEncodedInt(column.BiomeNetworkId);
 
-            var present = new List<int>(WorldColumn.SectionCount);
-            for (var i = 0; i < WorldColumn.SectionCount; i++)
-                if (column.SectionAt(i) is { IsAllAir: false }) present.Add(i);
-
-            w.Write7BitEncodedInt(present.Count);
-            var cells = ArrayPool<ushort>.Shared.Rent(Section.Volume);
-            var ids = ArrayPool<int>.Shared.Rent(Section.Volume);
-            var remap = ArrayPool<int>.Shared.Rent(Section.Volume);
-            var ordered = ArrayPool<int>.Shared.Rent(Section.Volume);
-            try
-            {
-                foreach (var index in present)
-                    WriteSection(w, column.SectionAt(index)!, index, palette, cells, ids, remap, ordered);
-            }
-            finally
-            {
-                ArrayPool<ushort>.Shared.Return(cells);
-                ArrayPool<int>.Shared.Return(ids);
-                ArrayPool<int>.Shared.Return(remap);
-                ArrayPool<int>.Shared.Return(ordered);
-            }
+            WriteSections(w, column, BlockLayer.Main, palette);
 
             w.Write7BitEncodedInt(column.EntityCount);
             column.ForEachEntity((lx, y, lz, entity) =>
@@ -76,9 +58,35 @@ static class ColumnCodec
                 w.Write7BitEncodedInt(fall.OriginY - WorldColumn.MinY);
                 w.Write(KeyOf(palette, fall.BlockRuntimeId));
             }
+
+            WriteSections(w, column, BlockLayer.Liquid, palette);
         }
 
         return stream.ToArray();
+    }
+
+    private static void WriteSections(BinaryWriter w, WorldColumn column, BlockLayer layer, BlockPalette palette)
+    {
+        var present = new List<int>(WorldColumn.SectionCount);
+        for (var i = 0; i < WorldColumn.SectionCount; i++)
+            if (column.SectionAt(i, layer) is { IsAllAir: false }) present.Add(i);
+        w.Write7BitEncodedInt(present.Count);
+        var cells = ArrayPool<ushort>.Shared.Rent(Section.Volume);
+        var ids = ArrayPool<int>.Shared.Rent(Section.Volume);
+        var remap = ArrayPool<int>.Shared.Rent(Section.Volume);
+        var ordered = ArrayPool<int>.Shared.Rent(Section.Volume);
+        try
+        {
+            foreach (var index in present)
+                WriteSection(w, column.SectionAt(index, layer)!, index, palette, cells, ids, remap, ordered);
+        }
+        finally
+        {
+            ArrayPool<ushort>.Shared.Return(cells);
+            ArrayPool<int>.Shared.Return(ids);
+            ArrayPool<int>.Shared.Return(remap);
+            ArrayPool<int>.Shared.Return(ordered);
+        }
     }
 
     private static void WriteSection(
@@ -163,50 +171,7 @@ static class ColumnCodec
             if (version is < 1 or > Version) throw new InvalidDataException($"Column blob version {version} is not supported.");
 
             var column = new WorldColumn(coord, dimensionId, r.Read7BitEncodedInt());
-            var sections = r.Read7BitEncodedInt();
-            var ids = new int[Section.Volume];
-            for (var s = 0; s < sections; s++)
-            {
-                var index = r.ReadByte();
-                if (index >= WorldColumn.SectionCount) throw new InvalidDataException($"Section index {index} out of range.");
-                var bits = r.ReadByte();
-                var entries = r.Read7BitEncodedInt();
-                if (entries is < 1 or > Section.Volume) throw new InvalidDataException($"Bad palette size {entries}.");
-                var runtime = new int[entries];
-                for (var p = 0; p < entries; p++)
-                {
-                    var key = r.ReadString();
-                    if (!palette.TryGetByCanonicalKey(key, out runtime[p]))
-                        throw new InvalidDataException($"Unknown block '{key.Replace('\0', ' ')}'.");
-                }
-
-                if (bits == 0)
-                {
-                    column.SetSection(index, Section.Uniform(runtime[0]));
-                    continue;
-                }
-
-                if (bits > 12) throw new InvalidDataException($"Bad cell width {bits}.");
-                ulong accumulator = 0;
-                var filled = 0;
-                var mask = (1UL << bits) - 1;
-                for (var i = 0; i < Section.Volume; i++)
-                {
-                    while (filled < bits)
-                    {
-                        accumulator |= (ulong)r.ReadByte() << filled;
-                        filled += 8;
-                    }
-
-                    var cell = (int)(accumulator & mask);
-                    accumulator >>= bits;
-                    filled -= bits;
-                    if (cell >= entries) throw new InvalidDataException("Cell points outside its palette.");
-                    ids[i] = runtime[cell];
-                }
-
-                column.SetSection(index, Section.FromIds(ids));
-            }
+            ReadSections(r, column, BlockLayer.Main, palette);
 
             var entityCount = r.Read7BitEncodedInt();
             for (var e = 0; e < entityCount; e++)
@@ -240,12 +205,61 @@ static class ColumnCodec
                 }
             }
 
+            if (version >= FirstVersionWithLiquid) ReadSections(r, column, BlockLayer.Liquid, palette);
+
             column.ClearDirty();
             return column;
         }
         catch (EndOfStreamException exception)
         {
             throw new InvalidDataException("Column blob is truncated.", exception);
+        }
+    }
+    private static void ReadSections(BinaryReader r, WorldColumn column, BlockLayer layer, BlockPalette palette)
+    {
+        var sections = r.Read7BitEncodedInt();
+        var ids = new int[Section.Volume];
+        for (var s = 0; s < sections; s++)
+        {
+            var index = r.ReadByte();
+            if (index >= WorldColumn.SectionCount) throw new InvalidDataException($"Section index {index} out of range.");
+            var bits = r.ReadByte();
+            var entries = r.Read7BitEncodedInt();
+            if (entries is < 1 or > Section.Volume) throw new InvalidDataException($"Bad palette size {entries}.");
+            var runtime = new int[entries];
+            for (var p = 0; p < entries; p++)
+            {
+                var key = r.ReadString();
+                if (!palette.TryGetByCanonicalKey(key, out runtime[p]))
+                    throw new InvalidDataException($"Unknown block '{key.Replace('\0', ' ')}'.");
+            }
+
+            if (bits == 0)
+            {
+                column.SetSection(index, Section.Uniform(runtime[0]), layer);
+                continue;
+            }
+
+            if (bits > 12) throw new InvalidDataException($"Bad cell width {bits}.");
+            ulong accumulator = 0;
+            var filled = 0;
+            var mask = (1UL << bits) - 1;
+            for (var i = 0; i < Section.Volume; i++)
+            {
+                while (filled < bits)
+                {
+                    accumulator |= (ulong)r.ReadByte() << filled;
+                    filled += 8;
+                }
+
+                var cell = (int)(accumulator & mask);
+                accumulator >>= bits;
+                filled -= bits;
+                if (cell >= entries) throw new InvalidDataException("Cell points outside its palette.");
+                ids[i] = runtime[cell];
+            }
+
+            column.SetSection(index, Section.FromIds(ids), layer);
         }
     }
 }

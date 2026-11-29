@@ -162,6 +162,8 @@ interface IWorldChannel
     void SendWeather(bool raining, bool thundering);
 
     void SendUpdateBlock(int x, int y, int z, int blockRuntimeId);
+    /// <summary>One layer of a cell (ADR §189): <see cref="BlockLayer.Liquid"/> is the water a block holds.</summary>
+    void SendUpdateBlock(int x, int y, int z, int blockRuntimeId, BlockLayer layer);
     void PublishUpdateBlocks(IReadOnlyList<(int X, int Y, int Z, int BlockRuntimeId)> updates);
 
     void SendLevelSoundEvent(string sound, float x, float y, float z, int extraData = -1, bool isGlobal = false);
