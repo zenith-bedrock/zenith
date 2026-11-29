@@ -81,6 +81,10 @@ internal sealed class IntentTestFixture
     /// <summary>Everything the server logged for this fixture.</summary>
     public RecordingLogger Log { get; }
 
+    /// <summary>The effect system for players only: no mob lives in this fixture's own runtime (ADR §191).</summary>
+    public Zenith.Gameplay.Survival.EffectSystem CreateEffectSystem() =>
+        new(new Zenith.Gameplay.Survival.LivingBodies(Players, new Zenith.Ecs.EntityRuntime(), new Zenith.Gameplay.Entities.DamageDispatch()), Context.Gate);
+
     public InventorySystem CreateInventorySystem() =>
         new(Players, World, Context.Recipes, Context.Creative, Context.ContainerPolicies);
 

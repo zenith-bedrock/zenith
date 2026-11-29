@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.Entities;
 
 namespace Zenith.Server.Composition;
@@ -64,9 +65,8 @@ static class EntityModule
         var mobHazards = new MobHazardSystem(world, entities, damage, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id));
         s.Register(mobHazards);
         projectile.MobHazards = mobHazards; // a burning arrow sets the mob it hits alight (ADR §189)
-        var mobEffects = new MobEffectSystem(entities, damage);
-        s.Register(mobEffects);
-        var transients = new TransientActorSystem(players, entities, mobEffects);
+        var bodies = new LivingBodies(players, entities, damage);
+        var transients = new TransientActorSystem(players, entities, bodies);
         s.Register(transients);
         s.Register(new LightningSystem(world, players, entities, damage, mobHazards, transients, s.EnvironmentPolicies));
 
@@ -84,7 +84,7 @@ static class EntityModule
         species.Register("skeleton", skeleton.Owns);
         species.Register("bat", bat.Owns);
         species.Register("villager", villager.Owns);
-        s.Register(new EntityCommandSystem(entities, players, damage, mobEffects, species, s.Spawner.Targeted, s.Gate));
+        s.Register(new EntityCommandSystem(entities, players, damage, bodies, species, s.Spawner.Targeted, s.Gate));
         s.Register(new DeathAnimationSystem(entities));
 
         var spawner = s.Spawner;
@@ -104,6 +104,6 @@ static class EntityModule
         spawner.Freeze(spawnTable);
         s.Register(new NaturalSpawnSystem(world, spawner, spawnTable));
 
-        return new EntityModuleOutputs(projectile, transients, mobEffects, mobHazards);
+        return new EntityModuleOutputs(projectile, transients, bodies, mobHazards);
     }
 }

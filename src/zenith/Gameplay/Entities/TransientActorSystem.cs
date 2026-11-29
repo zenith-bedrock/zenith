@@ -71,16 +71,16 @@ sealed class TransientActorSystem : IGameSystem, ITransientActorSpawner
 
     private readonly PlayerManager _players;
     private readonly EntityRuntime _stores;
-    private readonly MobEffectSystem? _mobEffects;
+    private readonly LivingBodies? _bodies;
     private readonly ComponentStore<TransientState> _transients;
     private readonly ActorReplication _replication;
     private readonly List<EntityId> _tickScratch = [];
 
-    public TransientActorSystem(PlayerManager players, EntityRuntime stores, MobEffectSystem? mobEffects = null)
+    public TransientActorSystem(PlayerManager players, EntityRuntime stores, LivingBodies? bodies = null)
     {
         _players = players;
         _stores = stores;
-        _mobEffects = mobEffects;
+        _bodies = bodies;
         _transients = new ComponentStore<TransientState>(stores.Entities);
         _replication = new ActorReplication(
             stores,
@@ -229,7 +229,7 @@ sealed class TransientActorSystem : IGameSystem, ITransientActorSpawner
             }
         }
 
-        if (_mobEffects is not null)
+        if (_bodies is not null)
         {
             foreach (var mobId in Query.With(_stores.Health, _stores.Positions))
             {
@@ -240,7 +240,7 @@ sealed class TransientActorSystem : IGameSystem, ITransientActorSpawner
                 foreach (var spec in effects)
                 {
                     var ticks = EffectTable.Default.Of(spec.Type).Instant is not null ? 0 : Math.Max(1, spec.DurationTicks / 4);
-                    _mobEffects.Give(mobId, spec.Type, spec.Amplifier, ticks, currentTick, online);
+                    EffectSystem.Give(_bodies.Mob(mobId), spec.Type, spec.Amplifier, ticks, currentTick, online);
                 }
 
                 if (delay > 0) mobCooldowns[mobId] = age + delay;

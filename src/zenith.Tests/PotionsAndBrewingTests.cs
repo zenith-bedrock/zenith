@@ -150,7 +150,7 @@ public sealed class PotionsAndBrewingTests
 
         var stores = new EntityRuntime();
         var damage = new DamageDispatch();
-        var mobEffects = new MobEffectSystem(stores, damage);
+        var mobEffects = new LivingBodies(fx.Players, stores, damage);
         var itemUse = new ItemUseSystem(
             fx.World, fx.Players, palette, fx.Context.EnvironmentPolicies, stores,
             new ProjectileSystem(fx.World, fx.Players, stores, damage, new PlayerSpatialIndex()),
@@ -196,7 +196,7 @@ public sealed class PotionsAndBrewingTests
         var damage = new DamageDispatch();
         var spatial = new PlayerSpatialIndex();
         spatial.Rebuild(fx.Players.Online);
-        var mobEffects = new MobEffectSystem(stores, damage);
+        var mobEffects = new LivingBodies(fx.Players, stores, damage);
         var mobHazards = new MobHazardSystem(fx.World, stores, damage, _ => false);
         var projectiles = new ProjectileSystem(fx.World, fx.Players, stores, damage, spatial, new Random(1));
         var transients = new TransientActorSystem(fx.Players, stores, mobEffects);

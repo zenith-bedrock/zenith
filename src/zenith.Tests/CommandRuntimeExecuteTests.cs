@@ -259,7 +259,7 @@ public sealed class CommandRuntimeExecuteTests
         fx.Context.Commands.Execute(admin, $"/effect give poison 100 0 {target.Username}");
 
         fx.Context.Permissions.Replace(Gameplay.Permissions.PermissionPolicy.Empty);
-        new EffectSystem(fx.Players, fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
+        fx.CreateEffectSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.Empty(target.Effects.Active);
     }

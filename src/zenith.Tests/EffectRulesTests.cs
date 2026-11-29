@@ -102,7 +102,7 @@ public sealed class EffectRulesTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("instant");
-        var system = new EffectSystem(fx.Players, fx.Context.Gate);
+        var system = fx.CreateEffectSystem();
         _ = player.ApplyDamage(DamageSource.Generic, 12f, 0);
 
         player.Effects.SubmitEffect(EffectIntent.Give(EffectType.InstantHealth, 0, 1));
@@ -122,7 +122,7 @@ public sealed class EffectRulesTests
     {
         var fx = new IntentTestFixture();
         var player = Give(fx, "withering", EffectType.Wither);
-        var system = new EffectSystem(fx.Players, fx.Context.Gate);
+        var system = fx.CreateEffectSystem();
         _ = player.ApplyDamage(DamageSource.Generic, 19f, 0);
 
         for (var i = 0; i < 100 && !player.IsDead; i++)
@@ -142,7 +142,7 @@ public sealed class EffectRulesTests
         var commands = new Zenith.Gameplay.Commands.CommandRuntime(fx.Players, fx.Context.Permissions);
 
         commands.Execute(op, "/effect give haste 60 1");
-        new EffectSystem(fx.Players, fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
+        fx.CreateEffectSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.Equal(2, op.Effects.LevelOf(EffectType.Haste));
     }

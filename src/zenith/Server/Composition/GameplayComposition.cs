@@ -57,7 +57,7 @@ sealed record ServerServices(
 sealed record EntityModuleOutputs(
     ProjectileSystem Projectiles,
     ITransientActorSpawner Transients,
-    MobEffectSystem MobEffects,
+    LivingBodies Bodies,
     MobHazardSystem MobHazards);
 
 /// <summary>

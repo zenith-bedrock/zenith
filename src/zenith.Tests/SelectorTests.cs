@@ -198,7 +198,7 @@ public sealed class SelectorTests
         var client = new RecordingClientChannel();
         op.AttachClient(client);
         var system = new EntityCommandSystem(
-            stores, fx.Players, damage, new MobEffectSystem(stores, damage), directory, spawner.Targeted, fx.Context.Gate);
+            stores, fx.Players, damage, new LivingBodies(fx.Players, stores, damage), directory, spawner.Targeted, fx.Context.Gate);
         var commands = new CommandRuntime(fx.Players, fx.Context.Permissions, spawner: spawner);
         return new Rig { Fx = fx, Stores = stores, Zombie = zombie, Commands = commands, System = system, Op = op, Client = client };
     }

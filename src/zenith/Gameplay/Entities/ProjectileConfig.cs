@@ -83,7 +83,7 @@ readonly record struct ProjectileConfig
     public static ProjectileConfig TippedArrow(
         IReadOnlyList<EffectSpec> effects,
         PlayerManager players,
-        MobEffectSystem? mobEffects) =>
+        LivingBodies? bodies) =>
         Arrow with
         {
             OnHit = effects.Count == 0
@@ -98,7 +98,9 @@ readonly record struct ProjectileConfig
                         if (hit.HitPlayer is { } targetPlayer)
                             EffectSystem.Give(targetPlayer, players, spec.Type, spec.Amplifier, ticks, hit.CurrentTick, hit.Online);
                         else if (hit.HitActor is { } targetActor)
-                            mobEffects?.Give(targetActor, spec.Type, spec.Amplifier, ticks, hit.CurrentTick, hit.Online);
+                        {
+                            if (bodies is not null) EffectSystem.Give(bodies.Mob(targetActor), spec.Type, spec.Amplifier, ticks, hit.CurrentTick, hit.Online);
+                        }
                     }
                 }
         };
@@ -140,7 +142,7 @@ static class PotionSplash
         IReadOnlyList<EffectSpec> effects,
         PlayerManager players,
         EntityRuntime stores,
-        MobEffectSystem? mobEffects,
+        LivingBodies? bodies,
         float durationMultiplier = 1f)
     {
         if (effects.Count == 0) return;
@@ -165,7 +167,7 @@ static class PotionSplash
             }
         }
 
-        if (mobEffects is null) return;
+        if (bodies is null) return;
         foreach (var id in Query.With(stores.Health, stores.Positions))
         {
             if (stores.Corpses.Has(id) || !stores.Positions.TryGet(id, out var pos)) continue;
@@ -177,13 +179,13 @@ static class PotionSplash
             {
                 if (EffectTable.Default.Of(spec.Type).Instant is not null)
                 {
-                    mobEffects.Give(id, spec.Type, spec.Amplifier, 0, hit.CurrentTick, hit.Online, potency);
+                    EffectSystem.Give(bodies.Mob(id), spec.Type, spec.Amplifier, 0, hit.CurrentTick, hit.Online, potency);
                     continue;
                 }
 
                 var duration = (int)(spec.DurationTicks * durationMultiplier * potency);
                 if (duration >= MinimumSplashDurationTicks)
-                    mobEffects.Give(id, spec.Type, spec.Amplifier, duration, hit.CurrentTick, hit.Online);
+                    EffectSystem.Give(bodies.Mob(id), spec.Type, spec.Amplifier, duration, hit.CurrentTick, hit.Online);
             }
         }
     }

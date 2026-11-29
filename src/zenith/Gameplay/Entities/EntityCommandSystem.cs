@@ -34,12 +34,12 @@ sealed class MobDirectory
 /// Runs the commands that act on selected entities (<c>/effect @e[type=zombie] speed</c>, <c>/kill @e[r=10]</c>, <c>/gamemode creative @a</c>):
 /// the one place a selector meets the world. It gathers the players and mobs that exist this tick, lets <see cref="SelectorResolver"/> pick,
 /// re-checks the caller's authority for each pick (acting on yourself and on others are separate grants), and acts through each target's own
-/// owner: a player's effects and game mode through their intents, a mob's effects through <see cref="MobEffectSystem"/>, a death through the
+/// owner: a player's effects and game mode through their intents, a mob's effects through <see cref="EffectSystem"/>, a death through the
 /// species' damage path so loot and consequences are kept. The caller is told how many it reached.
 /// </summary>
 [GameSystem("entity-command")]
 sealed class EntityCommandSystem(
-    EntityRuntime stores, PlayerManager players, DamageDispatch damage, MobEffectSystem mobEffects,
+    EntityRuntime stores, PlayerManager players, DamageDispatch damage, LivingBodies bodies,
     MobDirectory directory, EntityCommandQueue queue, AuthorityGate gate, Random? random = null) : IGameSystem
 {
     /// <summary>Damage large enough to end any mob or player whatever their absorption; Void ignores the invulnerability window and the armor.</summary>
@@ -149,8 +149,8 @@ sealed class EntityCommandSystem(
         if (target.Entity is not { } id) return false;
         return action.Kind switch
         {
-            EntityActionKind.GiveEffect => mobEffects.Give(id, action.Effect, action.Amplifier, action.DurationTicks, clock, online),
-            EntityActionKind.ClearEffects => action.OnlyThisEffect ? mobEffects.Remove(id, action.Effect, online) : mobEffects.Clear(id, online),
+            EntityActionKind.GiveEffect => EffectSystem.Give(bodies.Mob(id), action.Effect, action.Amplifier, action.DurationTicks, clock.CurrentTick, online),
+            EntityActionKind.ClearEffects => action.OnlyThisEffect ? EffectSystem.Remove(bodies.Mob(id), action.Effect, online) : EffectSystem.Clear(bodies.Mob(id), online),
             EntityActionKind.Kill => damage.TryApplyDamage(id, DamageSource.Void, KillDamage, online, clock.CurrentTick),
             _ => false // a mob has no game mode
         };

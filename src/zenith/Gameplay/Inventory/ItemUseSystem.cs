@@ -24,7 +24,7 @@ sealed class ItemUseSystem : IGameSystem
     private readonly EntityRuntime _entities;
     private readonly ProjectileSystem _projectiles;
     private readonly ITransientActorSpawner _transients;
-    private readonly MobEffectSystem _mobEffects;
+    private readonly LivingBodies _bodies;
     private readonly MobHazardSystem _mobHazards;
 
     public ItemUseSystem(
@@ -35,7 +35,7 @@ sealed class ItemUseSystem : IGameSystem
         EntityRuntime entities,
         ProjectileSystem projectiles,
         ITransientActorSpawner transients,
-        MobEffectSystem mobEffects,
+        LivingBodies bodies,
         MobHazardSystem mobHazards)
     {
         _world = world;
@@ -45,7 +45,7 @@ sealed class ItemUseSystem : IGameSystem
         _entities = entities;
         _projectiles = projectiles;
         _transients = transients;
-        _mobEffects = mobEffects;
+        _bodies = bodies;
         _mobHazards = mobHazards;
     }
 
@@ -158,7 +158,7 @@ sealed class ItemUseSystem : IGameSystem
 
             case ThrowableKind.Arrow:
                 return plan.Potion is { Effects.Count: > 0 } tipped
-                    ? ProjectileConfig.TippedArrow(tipped.Effects, _players, _mobEffects)
+                    ? ProjectileConfig.TippedArrow(tipped.Effects, _players, _bodies)
                     : ProjectileConfig.Arrow;
 
             case ThrowableKind.SplashPotion:
@@ -169,7 +169,7 @@ sealed class ItemUseSystem : IGameSystem
                     if (potion.Id == PotionTable.WaterId)
                         PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _entities, _mobHazards);
                     else if (potion.Effects.Count > 0)
-                        PotionSplash.ApplyEffects(in hit, potion.Effects, _players, _entities, _mobEffects);
+                        PotionSplash.ApplyEffects(in hit, potion.Effects, _players, _entities, _bodies);
                 });
             }
 

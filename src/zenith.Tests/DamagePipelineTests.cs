@@ -6,7 +6,7 @@ using Zenith.World;
 
 namespace Zenith.Tests;
 
-/// <summary>ADR §191: a hit on a mob runs the body stages players and mobs share, and returns what each stage did.</summary>
+/// <summary>ADR §191: a hit on a mob runs the body stages players and mobs share, and returns what each stage did; an effect is one code for both.</summary>
 public sealed class DamagePipelineTests
 {
     private static (IntentTestFixture Fx, EntityRuntime Stores, DamageDispatch Damage, EntityId Zombie) Stage()
@@ -59,5 +59,33 @@ public sealed class DamagePipelineTests
         var (fx, stores, damage, _) = Stage();
         var stray = stores.Entities.Create();
         Assert.False(damage.Apply(stray, DamageSource.Generic, 5f, fx.Players.Online, 1).Applied);
+    }
+
+    [Fact]
+    public void One_effect_given_through_the_living_handle_acts_alike_on_a_player_and_a_mob()
+    {
+        var (fx, stores, damage, zombie) = Stage();
+        var player = fx.AddInGamePlayer("alike");
+        var bodies = new LivingBodies(fx.Players, stores, damage);
+        var effects = new EffectSystem(bodies, fx.Context.Gate);
+        Assert.True(stores.TryGetBody(zombie, out var mobBody));
+
+        foreach (var living in new[] { bodies.Player(player), bodies.Mob(zombie) })
+        {
+            Assert.True(EffectSystem.Give(living, EffectType.HealthBoost, 0, 40, fx.Clock.CurrentTick, fx.Players.Online));
+            Assert.False(EffectSystem.Give(living, EffectType.HealthBoost, 0, 10, fx.Clock.CurrentTick, fx.Players.Online)); // weaker: ignored
+        }
+        Assert.Equal(player.Body.Health.BaseMaximum + 4f, player.Body.Health.Maximum);
+        Assert.Equal(mobBody.Health.BaseMaximum + 4f, mobBody.Health.Maximum);
+
+        for (var i = 0; i < 41; i++)
+        {
+            fx.Clock.Advance();
+            effects.Tick(fx.Clock, fx.Players.Online);
+        }
+        Assert.Empty(player.Body.Effects.Active);   // both expire on the same tick rule
+        Assert.Empty(mobBody.Effects.Active);
+        Assert.Equal(player.Body.Health.BaseMaximum, player.Body.Health.Maximum);
+        Assert.Equal(mobBody.Health.BaseMaximum, mobBody.Health.Maximum);
     }
 }

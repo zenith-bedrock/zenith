@@ -81,7 +81,7 @@ public sealed class BodyTests
     {
         player.Effects.SubmitEffect(EffectIntent.Give(type, amplifier, ticks));
         fx.Clock.AdvanceBy(1);
-        new EffectSystem(fx.Players, fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
+        fx.CreateEffectSystem().Tick(fx.Clock, fx.Players.Online);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class BodyTests
         Assert.Equal(5f, player.Body.Health.Absorption);
 
         fx.Clock.AdvanceBy(60);
-        new EffectSystem(fx.Players, fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
+        fx.CreateEffectSystem().Tick(fx.Clock, fx.Players.Online);
         Assert.Empty(player.Effects.Active);
         Assert.Equal(0f, player.Body.Health.Absorption);
     }
@@ -223,7 +223,7 @@ public sealed class BodyTests
 
     // ---- mobs: the same body -----------------------------------------------------------------------------------------
 
-    private static async Task<(IntentTestFixture Fx, EntityRuntime Stores, ZombieSystem Zombies, DamageDispatch Damage, MobEffectSystem Effects, EntityId Id)> Mob()
+    private static async Task<(IntentTestFixture Fx, EntityRuntime Stores, ZombieSystem Zombies, DamageDispatch Damage, LivingBodies Effects, EntityId Id)> Mob()
     {
         var fx = new IntentTestFixture();
         await fx.World.GetOrCreateColumnAsync(0, 0);
@@ -239,7 +239,7 @@ public sealed class BodyTests
         var damage = new DamageDispatch(stores);
         damage.Register(zombies);
         var id = zombies.SpawnZombie(8.5f, 200f, 8.5f);
-        return (fx, stores, zombies, damage, new MobEffectSystem(stores, damage), id);
+        return (fx, stores, zombies, damage, new LivingBodies(fx.Players, stores, damage), id);
     }
 
     private static float HealthOf(EntityRuntime stores, EntityId id) => stores.Health.TryGet(id, out var h) ? h.State.Current : -1f;
@@ -249,12 +249,12 @@ public sealed class BodyTests
     {
         var (fx, stores, _, _, effects, id) = await Mob();
         var start = HealthOf(stores, id);
-        Assert.True(effects.Give(id, EffectType.Poison, 0, 1000, fx.Clock, fx.Players.Online));
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.Poison, 0, 1000, fx.Clock.CurrentTick, fx.Players.Online));
 
         for (var i = 0; i < 200; i++)
         {
             fx.Clock.AdvanceBy(1);
-            effects.Tick(fx.Clock, fx.Players.Online);
+            new EffectSystem(effects, fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
         }
 
         Assert.True(HealthOf(stores, id) < start);
@@ -268,21 +268,21 @@ public sealed class BodyTests
         stores.Health.TryGet(id, out var health);
         health.State.Apply(DamageSource.Generic, 6f, 0);
         var hurt = HealthOf(stores, id);
-        Assert.True(effects.Give(id, EffectType.Regeneration, 1, 1000, fx.Clock, fx.Players.Online));
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.Regeneration, 1, 1000, fx.Clock.CurrentTick, fx.Players.Online));
         for (var i = 0; i < 100; i++)
         {
             fx.Clock.AdvanceBy(1);
-            effects.Tick(fx.Clock, fx.Players.Online);
+            new EffectSystem(effects, fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
         }
 
         Assert.True(HealthOf(stores, id) > hurt);
 
         var (fx2, stores2, _, _, effects2, id2) = await Mob();
-        Assert.True(effects2.Give(id2, EffectType.Wither, 3, 100000, fx2.Clock, fx2.Players.Online));
+        Assert.True(EffectSystem.Give(effects2.Mob(id2), EffectType.Wither, 3, 100000, fx2.Clock.CurrentTick, fx2.Players.Online));
         for (var i = 0; i < 2000 && stores2.Health.Has(id2) && HealthOf(stores2, id2) > 0f; i++)
         {
             fx2.Clock.AdvanceBy(1);
-            effects2.Tick(fx2.Clock, fx2.Players.Online);
+            new EffectSystem(effects2, fx2.Context.Gate).Tick(fx2.Clock, fx2.Players.Online);
         }
 
         Assert.False(stores2.Health.TryGet(id2, out var left) && left.State.Current > 0f && !left.State.IsDead);
@@ -294,12 +294,12 @@ public sealed class BodyTests
         var (fx, stores, _, damage, effects, id) = await Mob();
         stores.Health.TryGet(id, out var health);
         var maximum = health.State.Maximum;
-        Assert.True(effects.Give(id, EffectType.HealthBoost, 0, 1000, fx.Clock, fx.Players.Online));
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.HealthBoost, 0, 1000, fx.Clock.CurrentTick, fx.Players.Online));
         Assert.Equal(maximum + 4f, health.State.Maximum);
 
-        Assert.True(effects.Give(id, EffectType.Absorption, 0, 1000, fx.Clock, fx.Players.Online));
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.Absorption, 0, 1000, fx.Clock.CurrentTick, fx.Players.Online));
         Assert.Equal(4f, health.State.Absorption);
-        Assert.True(effects.Give(id, EffectType.Resistance, 3, 1000, fx.Clock, fx.Players.Online)); // level 4: a fifth of the hit is left
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.Resistance, 3, 1000, fx.Clock.CurrentTick, fx.Players.Online)); // level 4: a fifth of the hit is left
         Assert.True(damage.TryApplyDamage(id, DamageSource.Generic, 5f, fx.Players.Online, fx.Clock.CurrentTick));
         Assert.Equal(3f, health.State.Absorption); // 5 * 0.2 = 1 taken by the shield
     }
@@ -308,15 +308,15 @@ public sealed class BodyTests
     public async Task A_weaker_effect_does_not_replace_a_stronger_one_on_a_mob_and_instants_act_at_once()
     {
         var (fx, stores, _, _, effects, id) = await Mob();
-        Assert.True(effects.Give(id, EffectType.Speed, 2, 1000, fx.Clock, fx.Players.Online));
-        Assert.False(effects.Give(id, EffectType.Speed, 0, 1000, fx.Clock, fx.Players.Online));
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.Speed, 2, 1000, fx.Clock.CurrentTick, fx.Players.Online));
+        Assert.False(EffectSystem.Give(effects.Mob(id), EffectType.Speed, 0, 1000, fx.Clock.CurrentTick, fx.Players.Online));
         stores.TryGetBody(id, out var body);
         Assert.Equal(0.1f * (1f + 0.6f), body.Attributes.Value(Attr.Movement), 4);
 
         stores.Health.TryGet(id, out var health);
         health.State.Apply(DamageSource.Generic, 5f, 0);
         var before = health.State.Current;
-        Assert.True(effects.Give(id, EffectType.InstantHealth, 0, 1, fx.Clock, fx.Players.Online));
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.InstantHealth, 0, 1, fx.Clock.CurrentTick, fx.Players.Online));
         Assert.Equal(before + 4f, health.State.Current);
     }
 
@@ -325,9 +325,9 @@ public sealed class BodyTests
     {
         var (fx, stores, _, _, effects, id) = await Mob();
         Assert.False(stores.Bodies.Has(id));
-        effects.Tick(fx.Clock, fx.Players.Online);
+        new EffectSystem(effects, fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
         Assert.False(stores.Bodies.Has(id));
-        Assert.True(effects.Give(id, EffectType.Speed, 0, 100, fx.Clock, fx.Players.Online));
+        Assert.True(EffectSystem.Give(effects.Mob(id), EffectType.Speed, 0, 100, fx.Clock.CurrentTick, fx.Players.Online));
         Assert.True(stores.Bodies.Has(id));
     }
 
