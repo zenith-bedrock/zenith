@@ -35,6 +35,9 @@ class ServerContext
     public CreativeCatalog Creative { get; }
     /// <summary>The join packets that carry vanilla data, the same for every player (ADR §185).</summary>
     public Zenith.Packets.JoinData JoinData { get; }
+
+    /// <summary>The join packets every client is sent unchanged, encoded at boot (ADR §190).</summary>
+    public Zenith.Protocol.JoinPackets JoinPackets { get; }
     public PermissionAuthority Permissions { get; }
     public AuthorityGate Gate { get; }
     public BlockEditPolicies BlockPolicies { get; }
@@ -70,6 +73,7 @@ class ServerContext
         Durability = resources.Durability;
         Creative = resources.Creative;
         JoinData = resources.JoinData;
+        JoinPackets = resources.JoinPackets;
         Buckets = buckets;
         Diagnostics = diagnostics;
         Permissions = authority.Permissions;

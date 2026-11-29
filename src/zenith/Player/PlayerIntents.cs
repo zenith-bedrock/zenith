@@ -37,6 +37,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     private readonly PendingValue<GameModeRequest> _gameMode = new();
     private readonly PendingSignal _respawn = new();
     private readonly PendingSignal _spawnReady = new();
+    private readonly PendingSignal _worldEntry = new();
 
     public void SubmitMovementInput(in MovementInputState input)
     {
@@ -158,6 +159,14 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     /// join/session transition in ChunkStreamSystem.
     /// </summary>
     public void SubmitSpawnReady() => _spawnReady.Submit();
+
+    /// <summary>
+    /// The client completed the resource-pack stage (ADR §190). The network thread records only this one-shot; the loop sends the world
+    /// entry (<c>JoinSystem</c>).
+    /// </summary>
+    public void SubmitWorldEntry() => _worldEntry.Submit();
+
+    public bool TryConsumeWorldEntry() => _worldEntry.TryConsume();
 
     public bool TryConsumeSpawnReady() => _spawnReady.TryConsume();
 

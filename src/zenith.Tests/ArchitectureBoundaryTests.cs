@@ -87,6 +87,7 @@ public class ArchitectureBoundaryTests
         const string Login = "Zenith.Session.Handler.LoginSessionHandler";
         const string PlayerType = "Zenith.Player.Player";
         const string ChunkStream = "Zenith.Session.ChunkStreamSystem";
+        const string Join = "Zenith.Session.JoinSequence";
         const string Departure = "Zenith.Gameplay.Replication.DepartureSystem";
         const string PeerRelay = "Zenith.Session.PeerRelaySystem";
 
@@ -121,10 +122,10 @@ public class ArchitectureBoundaryTests
             ["SkinRgba"] = [Login, PeerRelay],
             ["SkinWidth"] = [Login, PeerRelay],
             ["SkinHeight"] = [Login, PeerRelay],
-            // The player's place in the world is written only on the loop (ADR §183): the chunk stream moves it in, the departure
-            // step moves it out. Session handlers carry no lifecycle hooks.
-            ["IsInGame"] = [ChunkStream, Departure],
-            ["IsSpawning"] = [ChunkStream, Departure],
+            // The player's place in the world is written only on the loop (ADR §183, §190): the chunk stream releases the spawn, the
+            // join's client-ready step moves it in, the departure step moves it out. Session handlers carry no lifecycle hooks.
+            ["IsInGame"] = [Join, Departure],
+            ["IsSpawning"] = [ChunkStream, Join, Departure],
         };
 
         var playerType = typeof(Zenith.Player.Player);

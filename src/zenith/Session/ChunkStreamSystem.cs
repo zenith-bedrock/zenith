@@ -60,7 +60,6 @@ sealed class ChunkStreamSystem : IGameSystem
                     ColumnSend.EmitExperienceOrbsInColumn(player.Session, _world, published.X, published.Z);
                     ColumnSend.EmitChestActorsInColumn(player.Session, _world, published.X, published.Z);
                 }
-            ApplySpawnReady(player, online, clock.CurrentTick);
             player.Chunks.ApplyPendingRadius();
             DrainCompletedStreams(player);
             if (!player.IsInGame && !player.IsSpawning) continue;
@@ -121,35 +120,6 @@ sealed class ChunkStreamSystem : IGameSystem
         player.Session.Context.Logger.Debug(
             $"ChunkStream start @ {chunkX},{chunkZ} for {player.Username}");
         _ = StreamAsync(player.Chunks, chunkX, chunkZ, epoch);
-    }
-
-    private static void ApplySpawnReady(
-        global::Zenith.Player.Player player,
-        IReadOnlyList<global::Zenith.Player.Player> online,
-        ulong tick)
-    {
-        if (!player.Intents.TryConsumeSpawnReady())
-            return;
-
-        if (!player.IsSpawning || player.IsInGame || player.Session.IsClosed)
-            return;
-
-        player.Session.Context.Logger.Info($"{player.Username} finished spawning; entering in-game phase.");
-        PlayerVisibility.AnnounceJoin(player, online);
-        player.Session.Protocol.Inventory.SendInventoryContent(player.Inventory);
-        player.Session.Protocol.Inventory.SendUiInventoryContent(player);
-        player.Session.Protocol.Inventory.SendArmorContent(player.Inventory);
-        player.Session.Protocol.Inventory.SendOffhandContent(player.Inventory);
-        // The loop owns the player's place in the world (ADR §183).
-        player.IsSpawning = false;
-        player.IsInGame = true;
-        // Catch-up overlays placed while we were PreSpawn/SpawnResponse (§14).
-        player.Chunks.NeedsColumnResync = true;
-        player.Session.SetHandler(new InGameSessionHandler());
-        player.Session.Context.Logger.Info($"{player.Username} is now in-game.");
-
-        // Only now is the player part of the world: observers hear about it once, from the owner, as values.
-        player.Session.Context.EventBus.Publish(new PlayerEnteredWorld(player.Uuid, player.Username, player.RuntimeId, tick));
     }
 
     private void StartPendingPreSpawn(global::Zenith.Player.Player player)
@@ -320,18 +290,8 @@ sealed class ChunkStreamSystem : IGameSystem
                     || session.WorldStreamCompletedThrough < publication.ReadyBarrierSequence)
                     return;
 
-                session.Protocol.World.SendWorldSpawnPosition(snapshot.BlockX, snapshot.BlockY, snapshot.BlockZ);
-                session.Protocol.Inventory.SendInventoryContent(player.Inventory);
-                session.Protocol.Inventory.SendUiInventoryContent(player);
-                session.Protocol.Inventory.SendArmorContent(player.Inventory);
-                session.Protocol.Inventory.SendOffhandContent(player.Inventory);
-                session.Protocol.Entity.SendSelectedHotbarSlot(player.SelectedHotbarSlot);
-                session.Protocol.Entity.SendMovePlayerTeleport(
-                    (ulong)player.RuntimeId,
-                    player.PositionX, player.PositionY, player.PositionZ,
-                    player.Pitch, player.Yaw, player.HeadYaw);
-                session.Protocol.World.SendSpawnComplete();
-                session.Protocol.World.SendWeather(session.Context.World.Weather.Raining, session.Context.World.Weather.Thunder);
+                // The join's spawn release (ADR §190): health, position, the spawn signal, recipes, weather.
+                JoinSequence.SpawnRelease(player);
                 publication.SpawnReleased = true;
                 session.Context.Logger.Info(
                     $"PreSpawn readiness reached for {player.Username}: " +

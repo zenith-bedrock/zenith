@@ -302,6 +302,13 @@ Then (5e): smelting pays its Bedrock experience when the output is taken or the 
 
 Phase 5 did not cover: barrels, hoppers, shulkers and anvils (each is now one implementation of the contract), and campfire waterlogging, silk touch and flaming arrows (Zenith has no waterlogged blocks, enchantments or burning projectiles).
 
+**Phase 6 — done (ADR §190); the real-client check waits with phase 5's.** Every "done when" of phase 6 holds:
+- `JoinSequence` is the one description of the join, and its stages follow the BDS capture. The world entry and the spawn release run on the loop, so the resource-pack handler no longer reads world state.
+- The immutable packets are encoded once at boot (`JoinPackets`).
+- Nothing is sent twice: the four inventory windows go once, before crafting data.
+- `JoinSequenceGoldenTests` compares Zenith's join with the capture's 58 packets, in order and with counts. The differences are declared next to the description.
+- "Refused" and "send packs" no longer leave a client waiting.
+
 **Foundations after phase 5 — done (ADR §189).** Asked for before phase 6. The base now expresses what phase 5 had to leave out:
 - two block layers per cell (waterlogging), stored, saved and sent;
 - typed enchantments, with names, levels and acceptance from BDS, wire ids checked against the creative capture, and silk touch read by loot;

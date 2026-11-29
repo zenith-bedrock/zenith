@@ -19,25 +19,13 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
 
     public InventoryProtocol(NetworkSession session) => _session = session;
 
-    public void SendItemRegistry() => _session.SendDataPacket(ItemRegistryBuilder.Build(_session.Context.ItemPalette));
-
-    public void SendCreativeContent()
-    {
-        _session.SendDataPacket(CreativeContentBuilder.Build(_session.Context.Creative, _session.Context.ItemPalette));
-    }
-
-    public void SendCraftingData() =>
-        _session.SendDataPacket(CraftingDataBuilder.Build(_session.Context.Recipes, _session.Context.ItemPalette, _session.Context.Brewing));
+    /// <summary>The creative catalog, as the bytes encoded at boot (ADR §190): a game-mode change re-seeds it.</summary>
+    public void SendCreativeContent() => _session.SendDataPacket(_session.Context.JoinPackets.CreativeContent);
 
     /// <summary>
-    /// Expose all registered grid recipes until progressive discovery is modeled (ADR §156).
-    /// This affects book visibility; ingredient/station validation still happens on the tick.
+    /// Expose all registered grid recipes until progressive discovery is modeled (ADR §156). This affects book visibility; ingredient and
+    /// station validation still happen on the tick. Built once at boot (<see cref="JoinPackets"/>).
     /// </summary>
-    public void SendInitiallyUnlockedRecipes()
-    {
-        _session.SendDataPacket(BuildInitiallyUnlockedRecipes(_session.Context.Recipes));
-    }
-
     internal static UnlockedRecipesPacket BuildInitiallyUnlockedRecipes(RecipeRegistry recipes) =>
         new()
         {

@@ -108,12 +108,7 @@ class LoginSessionHandler : ISessionHandler
         session.Player = player;
         session.HasGameIdentity = true;
 
-        session.Protocol.Login.SendLoginSuccess();
-        session.Protocol.ResourcePacks.SendInfo(
-            mustAccept: true,
-            hasAddons: false,
-            hasScripts: false,
-            worldTemplateVersion: "");
+        JoinSequence.LoginAccepted(session);
         session.SetHandler(new ResourcePacksSessionHandler());
     }
 

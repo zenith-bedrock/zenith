@@ -68,6 +68,23 @@ or whose type changed, is dropped with a warning that names it.
 - `respawn` (1 vs 3) and `update_abilities` (1 vs 2): sequencing, unchanged.
 - `start_game` scalar diffs below: unchanged.
 
+## Phase 6: one join sequence, in BDS's order (ADR §190, 2026-11-29)
+
+`Session/JoinSequence.cs` is now the one description of what a joining client is sent, stage by stage, in the capture's order. The world entry and the spawn release run on the loop. `JoinSequenceGoldenTests` runs a real join through the session host and checks that the packets Zenith sends, without the additions it declares, are the capture's 58 without the omissions it declares, in order and with the same counts.
+
+What changed from the sections above:
+- **Inventory and hotbar:** the four inventory windows and the hotbar go before crafting data, as in BDS, and only once: the spawn-release and client-ready resends are gone (8 → 4).
+- **Spawn position:** sent right after the item registry.
+- **Abilities and game rules:** adventure settings, abilities and game rules come before the biomes.
+- **Health:** sent just before the spawn signal.
+- **Recipe book:** follows the spawn signal.
+- **Resource packs:** `resource_packs_info` says the packs need not be accepted, with template version `0.0.0`, as BDS does. "Refused" proceeds; "send packs" disconnects with a message.
+- **Encoding:** the immutable packets are encoded once at boot.
+
+Still declared differences:
+- **Not sent by Zenith:** the encryption handshake, the sleep-state level event, the player's own player-list entry, the structure feature, and the respawn packets. BDS's second `update_abilities` follows that player-list entry, so Zenith sends it once.
+- **Added by Zenith:** local actor data, attributes, the teleport, the weather, the chunk publisher and chunks, and the pack stack. The pack stack answers "have all packs"; the capture's client went straight to completed.
+
 ## `start_game` fields that differ
 
 | Field | Zenith | BDS | Note |

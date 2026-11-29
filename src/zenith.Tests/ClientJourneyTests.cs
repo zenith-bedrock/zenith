@@ -73,6 +73,9 @@ public sealed class ClientJourneyTests
         received.AddRange(client.Drain());
         client.Send(ClientPacket.ResourcePackResponse(ResourcePackClientResponsePacket.STATUS_COMPLETED));
         received.AddRange(client.Drain());
+        // The loop sends the world entry (ADR §190).
+        new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online);
+        received.AddRange(client.Drain());
         client.Send(new RequestChunkRadiusPacket { Radius = 4, MaxRadius = 4 });
 
         var streaming = new Zenith.Session.ChunkStreamSystem(fx.World);
@@ -113,7 +116,7 @@ public sealed class ClientJourneyTests
         fx.World.SetBlock(X, Y, Z, Blocks.Stone);
 
         client.Send(new SetLocalPlayerAsInitializedPacket { ActorRuntimeId = (ulong)player.RuntimeId });
-        new Zenith.Session.ChunkStreamSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
+        new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online);
         Assert.True(player.IsInGame, string.Join(Environment.NewLine, fx.Log.Lines.Where(l => !l.StartsWith("debug"))));
         client.Drain();
 
@@ -136,7 +139,7 @@ public sealed class ClientJourneyTests
         var (fx, client, _) = await JoinAsync(name, gameMode, configure);
         var player = fx.Players.Get(name)!;
         client.Send(new SetLocalPlayerAsInitializedPacket { ActorRuntimeId = (ulong)player.RuntimeId });
-        new Zenith.Session.ChunkStreamSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
+        new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online);
         Assert.True(player.IsInGame, string.Join(Environment.NewLine, fx.Log.Lines.Where(l => !l.StartsWith("debug"))));
         client.Drain();
         return (fx, client, player);
@@ -258,7 +261,7 @@ public sealed class ClientJourneyTests
         var presence = new Presence();
         var (fx, _, player) = await InGameAsync("Entrant", "Survival", presence.Watch);
 
-        new Zenith.Session.ChunkStreamSystem(fx.World).Tick(fx.Clock, fx.Players.Online); // a later tick must not repeat it
+        new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online); // a later tick must not repeat it
 
         var entered = Assert.Single(presence.Entered);
         Assert.Equal(player.Uuid, entered.PlayerId);

@@ -49,6 +49,7 @@ sealed class WorldModule(EntityModuleOutputs entities)
         s.Register(new EffectSystem(s.Players, s.Gate));
         // Inventory/blocks may change the selected held stack; replicate the final same-tick state.
         s.Register(new EquipmentSystem());
+        s.Register(new JoinSystem());
         s.Register(new ChunkStreamSystem(s.World, s.Diagnostics.Worldgen));
         s.Register(new ChunkResidencySystem(s.World, s.ChunkResidencySweepIntervalTicks));
         // Last: a departure is announced only after everything this tick that finishes a departed player's work has run.

@@ -19,7 +19,8 @@ sealed record ServerResources(
     CreativeCatalog Creative,
     Zenith.Packets.JoinData JoinData,
     FurnaceRecipes FurnaceRecipes,
-    FurnaceFuels FurnaceFuels)
+    FurnaceFuels FurnaceFuels,
+    Zenith.Protocol.JoinPackets JoinPackets)
 {
     public static ServerResources Load(ILogger logger)
     {
@@ -103,7 +104,9 @@ sealed record ServerResources(
             MobDefinitions.ValidateLoot(items);
             return true;
         });
-        return new ServerResources(blocks, items, recipes, brewing, durability, creative, joinData, furnaceRecipes, furnaceFuels);
+        // What every joining client is sent unchanged, encoded once (ADR §190).
+        var joinPackets = LoadStage("join packets", () => Zenith.Protocol.JoinPackets.Build(joinData, items, creative, recipes, brewing));
+        return new ServerResources(blocks, items, recipes, brewing, durability, creative, joinData, furnaceRecipes, furnaceFuels, joinPackets);
 
         T LoadStage<T>(string name, Func<T> load)
         {

@@ -204,5 +204,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 187 | [Rewrite the pack-owned fields of the mob, loot, spawn and biome tables from the BDS packs](0187-mob-loot-spawn-and-biome-tables-from-the-packs.md) |
 | 188 | [One block-container contract, window ids per open, stack ids that follow the stack](0188-one-block-container-contract.md) |
 | 189 | [Give the world two block layers, items typed enchantments, projectiles fire, blocks contact effects and containers a machine port](0189-foundations-for-waterlogging-enchantments-burning-projectiles-contact-and-machines.md) |
+| 190 | [Describe the join once, run it on the loop, and send the immutable packets as bytes encoded at boot](0190-one-join-sequence-on-the-loop.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

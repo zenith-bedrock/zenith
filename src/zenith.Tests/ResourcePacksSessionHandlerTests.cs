@@ -73,6 +73,69 @@ public class ResourcePacksSessionHandlerTests
         Assert.NotEmpty(fx.Transport.Captured);
     }
 
+    private static int Sent(IntentTestFixture fx, Zenith.Player.Player player, int status, string name)
+    {
+        var before = fx.Transport.Captured.Count;
+        var stream = new BinaryStream(BuildStatusOnlyBatch(status, name));
+        player.Session.HandleGamePacket(ref stream);
+        player.Session.Transport.FlushOutgoing();
+        return fx.Transport.Captured.Count - before;
+    }
+
+    /// <summary>ADR §190: Zenith offers no packs and none must be accepted, so a client that refuses them goes on with the pack stack.</summary>
+    [Fact]
+    public void Refused_status_goes_on_with_the_pack_stack_once()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddPlayer("refuses-packs");
+        player.Session.SetHandler(new ResourcePacksSessionHandler());
+
+        Assert.True(Sent(fx, player, ResourcePackClientResponsePacket.STATUS_REFUSED, "refused") > 0);
+        Assert.False(player.Session.IsClosed);
+        Assert.Equal(0, Sent(fx, player, ResourcePackClientResponsePacket.STATUS_HAVE_ALL_PACKS, "have_all_packs")); // the stack goes once
+    }
+
+    /// <summary>ADR §190: a client asking for packs names packs this server does not have; it is told so instead of waiting forever.</summary>
+    [Fact]
+    public void Send_packs_status_disconnects_with_a_message()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddPlayer("wants-packs");
+        player.Session.SetHandler(new ResourcePacksSessionHandler());
+
+        var header = new BinaryStream();
+        header.WriteUnsignedVarInt((int)ProtocolInfo.RESOURCE_PACK_CLIENT_RESPONSE_PACKET);
+        var body = new BinaryStream();
+        body.WriteUnsignedVarInt(ResourcePackClientResponsePacket.STATUS_SEND_PACKS);
+        body.WriteVarString("send_packs");
+        body.WriteUnsignedVarInt(1);
+        body.WriteVarString("00000000-0000-0000-0000-000000000001_1.0.0");
+        header.Write(body.TakeOwnedBuffer());
+        var entry = header.TakeOwnedBuffer();
+        var writer = new BinaryStream();
+        writer.WriteUnsignedVarInt(entry.Length);
+        writer.Write(entry);
+        var stream = new BinaryStream(writer.TakeOwnedBuffer());
+        player.Session.HandleGamePacket(ref stream);
+
+        Assert.True(player.Session.IsClosed);
+        Assert.False(player.IsSpawning);
+    }
+
+    /// <summary>A repeated "completed" queues the world entry once: the loop sends it a single time.</summary>
+    [Fact]
+    public void Completed_twice_enters_the_world_once()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddPlayer("completes-twice");
+        player.Session.SetHandler(new ResourcePacksSessionHandler());
+        _ = Sent(fx, player, ResourcePackClientResponsePacket.STATUS_COMPLETED, "completed");
+        _ = Sent(fx, player, ResourcePackClientResponsePacket.STATUS_COMPLETED, "completed");
+
+        Assert.True(player.Intents.TryConsumeWorldEntry());
+        Assert.False(player.Intents.TryConsumeWorldEntry());
+    }
+
     /// <summary>
     /// STATUS_COMPLETED triggers the whole pre-spawn seed sequence: JigsawStructureData,
     /// StartGame, ItemRegistry, CreativeContent, CraftingData,
@@ -92,7 +155,9 @@ public class ResourcePacksSessionHandlerTests
 
         var batch = BuildStatusOnlyBatch(ResourcePackClientResponsePacket.STATUS_COMPLETED, "completed");
         var stream = new BinaryStream(batch);
-        player.Session.HandleGamePacket(ref stream); // throws if any step in the sequence fails
+        player.Session.HandleGamePacket(ref stream);
+        // The world entry is the loop's (ADR §190): the handler only records that the client completed.
+        new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online); // throws if any step in the sequence fails
         player.Session.Transport.FlushOutgoing();
 
         Assert.NotEmpty(fx.Transport.Captured);
@@ -113,6 +178,7 @@ public class ResourcePacksSessionHandlerTests
         var completedBatch = BuildStatusOnlyBatch(ResourcePackClientResponsePacket.STATUS_COMPLETED, "completed");
         var completedStream = new BinaryStream(completedBatch);
         player.Session.HandleGamePacket(ref completedStream);
+        new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online);
         var sentAfterCompleted = fx.Transport.Captured.Count;
 
         // ClientCacheStatus is a silent no-op recognized by BOTH handlers, so it can't discriminate

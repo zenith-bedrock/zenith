@@ -310,14 +310,14 @@ public class ChunkStreamIntentTests
 
 
     [Fact]
-    public void ChunkStreamSystem_applies_spawn_ready_only_while_spawn_is_current()
+    public void JoinSystem_applies_spawn_ready_only_while_spawn_is_current()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddPlayer("spawn-ready", isInGame: false);
         player.IsSpawning = true;
         player.Intents.SubmitSpawnReady();
 
-        new ChunkStreamSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
+        new JoinSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.True(player.IsInGame);
         Assert.False(player.IsSpawning);
@@ -325,13 +325,13 @@ public class ChunkStreamIntentTests
 
 
     [Fact]
-    public void ChunkStreamSystem_discards_late_spawn_ready_after_spawn_is_no_longer_current()
+    public void JoinSystem_discards_late_spawn_ready_after_spawn_is_no_longer_current()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddPlayer("stale-spawn-ready", isInGame: false);
         player.Intents.SubmitSpawnReady();
 
-        new ChunkStreamSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
+        new JoinSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.False(player.IsInGame);
         Assert.False(player.IsSpawning);
