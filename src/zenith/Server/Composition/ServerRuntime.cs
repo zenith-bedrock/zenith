@@ -62,7 +62,9 @@ sealed class ServerRuntime
             config.World.ChunkResidencySweepIntervalTicks,
             resources.Brewing,
             new MovementAllowancePolicy(config.Movement.EnforceAllowance, config.Movement.StrikesBeforeCorrection, config.Movement.ToleranceMultiplier),
-            buckets);
+            buckets,
+            resources.FurnaceRecipes,
+            resources.FurnaceFuels);
 
         var context = new ServerContext(
             logger, players, events, clock, world, config, resources, authority, buckets, commands, diagnostics);

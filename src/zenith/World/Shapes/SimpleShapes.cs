@@ -9,6 +9,15 @@ sealed class CuratedShape : BlockShape
 /// <summary>No server-decided state — placed as held.</summary>
 sealed class CubeShape : BlockShape;
 
+/// <summary>The front faces the player: the cardinal direction is the opposite of where they look (a furnace, ADR §188).</summary>
+sealed class FacingShape : BlockShape
+{
+    public override IReadOnlyList<StateKey> RequiredKeys => [StateKeys.CardinalDirection];
+
+    public override bool TryResolve(ref int runtimeId, in PlaceContext context) =>
+        States.TrySet(ref runtimeId, StateKeys.CardinalDirection, context.Look.Opposite());
+}
+
 sealed class PillarShape : BlockShape
 {
     public override IReadOnlyList<StateKey> RequiredKeys => [StateKeys.PillarAxis];

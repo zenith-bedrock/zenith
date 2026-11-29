@@ -55,7 +55,10 @@ enum BlockKind : byte
     Crop,
 
     /// <summary>Snow cover (height 0..7); needs solid non-ice ground underneath and is passable at 1 layer.</summary>
-    SnowLayer
+    SnowLayer,
+
+    /// <summary>Its front faces the player who placed it (cardinal direction from the yaw): furnaces, blast furnaces, smokers.</summary>
+    Facing
 }
 
 /// <summary>

@@ -291,6 +291,15 @@ Phase 3 did not cover, by design: the classic block palette is still the 1.26.52
 
 Phase 4 did not cover: flammability of the 159 block types new in 1.26 (no available source has it; they read as not flammable); the drop model itself (`block_definitions.json` drops stay Zenith's rules; BDS loot only decides who gets them).
 
+**Phase 5 — implemented (ADR §188); the real-client check in Cinnabar waits for the user's approval.** Commits `702ce2c` (5a), `91288da` (5b), `681fb93` (5c) and the 5d commit after them. Every other "done when" of phase 5 holds:
+- Chest (single and double), crafting table, brewing stand and the furnaces implement `IBlockContainer`. One open path and one close path serve them all, and `BlockContainers` is the one place that names container blocks.
+- Every viewer is sent every change; breaking any container closes every viewer's window; every open is re-checked on the tick (block and reach); window ids are allocated per open, 1 to 99; the craft result and the furnace output are take-only.
+- Stack network ids follow the stack and are checked strictly (positive = the slot's id, negative = the request that last changed the slot, 0 = empty), so two pipelined takes both succeed. They live per session, not on the stored slot; ADR §188 gives the reason.
+- `StackId.FromBlock` normalises a block stack to its item form, and `StackId.Empty` is the only empty value.
+- The furnace, blast furnace and smoker are one implementation plus data: recipes from the BDS packs (`bedrock-data furnace-recipes`, in `refresh --check`), fuel times from PocketMine's Bedrock table.
+
+Phase 5 did not cover: furnace experience (no source gives it per recipe), campfires, and barrels, hoppers, shulkers and anvils (each is now one implementation of the contract).
+
 The last item of phase 3 (S3, table row "Loot tables, spawn rules, mob stats, biome tags/climate") is done in ADR §187: `bedrock-data pack-tables` rewrites every pack-owned field of `mobs.json`, `loot_tables.json`, `spawns.json` and `biome_tags.json` from the BDS packs and keeps the fields the server decides; `refresh` runs it. It corrected the spider's damage (2), the skeleton's lightning immunity (it has none), the iron golem's and bat's fall immunity, the cod's health (3) and missing biome tags. The tables still marked hand-authored are `effects.json`, `potions.json`, `entity_rules.json` (no pack source) and `brewing_recipes.json` (normalized by hand from the pack).
 
 Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands still run on the network thread and return feedback (ADR §100).

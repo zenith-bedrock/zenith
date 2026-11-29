@@ -22,5 +22,6 @@ internal static class TestAssemblySetup
         ItemStackLimits.Load(palette, VanillaItems.Current);
         BlockLoot.Load(palette);
         ItemDurability.Load(palette, VanillaItems.Current);
+        FurnaceFuels.SetCurrent(FurnaceFuels.LoadEmbedded(palette));
     }
 }

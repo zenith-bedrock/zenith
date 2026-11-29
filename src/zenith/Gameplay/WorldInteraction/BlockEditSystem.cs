@@ -229,16 +229,13 @@ sealed class BlockEditSystem : IGameSystem
         _appliedId = placedId;
         CommitExtraWrites();
 
-        if (Blocks.IsChest(edit.BlockRuntimeId))
+        // A placed container gets its block entity now (ADR §188); a chest also tells the clients its tile (and its new partner's).
+        if (BlockContainers.TryResolve(_world, edit.X, edit.Y, edit.Z, out var placedContainer) && placedContainer.SlotCount > 0)
         {
-            _world.Chests.Ensure(edit.X, edit.Y, edit.Z);
+            placedContainer.Prepare(_world);
             _world.MarkBlockEntityDirty(edit.X, edit.Z);
-            ChestActorFanout.PublishWithPartner(online, _world, edit.X, edit.Y, edit.Z);
-        }
-        else if (Blocks.IsBrewingStand(edit.BlockRuntimeId))
-        {
-            _world.BrewingStands.Ensure(edit.X, edit.Y, edit.Z);
-            _world.MarkBlockEntityDirty(edit.X, edit.Z);
+            if (placedContainer.Kind == ContainerKind.Chest)
+                ChestActorFanout.PublishWithPartner(online, _world, edit.X, edit.Y, edit.Z);
         }
 
         BlockSoundFanout.Place(online, player.Client, edit.X, edit.Y, edit.Z, edit.BlockRuntimeId);

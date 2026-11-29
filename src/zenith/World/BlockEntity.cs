@@ -134,6 +134,43 @@ sealed class BrewingStandEntity : BlockEntity
     }
 }
 
+/// <summary>
+/// A furnace, blast furnace or smoker (ADR §188): slot 0 the ingredient, 1 the fuel, 2 the output; how far the current item has cooked,
+/// and how long the burning fuel lasts and lasted when lit.
+/// </summary>
+sealed class FurnaceEntity : BlockEntity
+{
+    public const int SlotCount = 3;
+    public const int IngredientSlot = 0;
+    public const int FuelSlot = 1;
+    public const int OutputSlot = 2;
+
+    public InventorySlot[] Slots { get; }
+
+    /// <summary>Ticks the current item has cooked.</summary>
+    public short CookTime { get; set; }
+
+    /// <summary>Ticks of fuel left (0 = not burning).</summary>
+    public short BurnTime { get; set; }
+
+    /// <summary>How long the fuel now burning lasts in total (the client's flame bar).</summary>
+    public short BurnDuration { get; set; }
+
+    public FurnaceEntity(InventorySlot[]? slots = null, short cookTime = 0, short burnTime = 0, short burnDuration = 0)
+    {
+        Slots = slots ?? Enumerable.Repeat(InventorySlot.Empty, SlotCount).ToArray();
+        CookTime = cookTime;
+        BurnTime = burnTime;
+        BurnDuration = burnDuration;
+    }
+
+    public override BlockEntityType Type => BlockEntityTypes.Furnace;
+
+    public InventorySlot[] CaptureSnapshot() => (InventorySlot[])Slots.Clone();
+
+    public void RestoreSnapshot(InventorySlot[] snapshot) => Array.Copy(snapshot, Slots, SlotCount);
+}
+
 /// <summary>The registry of block entity types; one place knows which blocks carry which.</summary>
 static class BlockEntityTypes
 {
@@ -175,7 +212,33 @@ static class BlockEntityTypes
                 : null;
         });
 
-    private static readonly BlockEntityType[] All = [Chest, BrewingStand];
+    public static readonly BlockEntityType Furnace = new(
+        "furnace",
+        static () => new FurnaceEntity(),
+        static entity =>
+        {
+            var furnace = (FurnaceEntity)entity;
+            var packedSlots = SlotBlob.Pack(furnace.Slots);
+            var blob = new byte[6 + packedSlots.Length];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(blob.AsSpan(0, 2), furnace.CookTime);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(blob.AsSpan(2, 2), furnace.BurnTime);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(blob.AsSpan(4, 2), furnace.BurnDuration);
+            packedSlots.CopyTo(blob, 6);
+            return blob;
+        },
+        static bytes =>
+        {
+            var span = bytes.Span;
+            if (span.Length < 6) return null;
+            var cook = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(span[..2]);
+            var burn = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(span.Slice(2, 2));
+            var duration = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(span.Slice(4, 2));
+            if (cook < 0 || burn < 0 || duration < 0) return null;
+            var slots = new InventorySlot[FurnaceEntity.SlotCount];
+            return SlotBlob.TryUnpack(span[6..], slots) ? new FurnaceEntity(slots, cook, burn, duration) : null;
+        });
+
+    private static readonly BlockEntityType[] All = [Chest, BrewingStand, Furnace];
 
     public static bool TryGet(string id, out BlockEntityType type)
     {

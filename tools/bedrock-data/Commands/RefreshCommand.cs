@@ -7,7 +7,7 @@ namespace Zenith.BedrockData.Commands;
 
 /// <summary>
 /// Regenerates every derived file of <c>src/zenith/data</c> from its sources, in one step (ADR §185, §186): the catalogs, join packets and
-/// captured join bodies from the BDS join capture, the recipes from the BDS behaviour packs (verified against the CraftingData capture),
+/// captured join bodies from the BDS join capture, the recipes from the BDS behaviour packs (verified against the CraftingData capture), the furnace recipes from the same packs,
 /// the item and block facts from the BDS dump, the block properties from minecraft-data, the pack-owned fields of the mob, loot, spawn
 /// and biome tables from the behaviour packs, then the manifest hashes. With <c>--check</c> it
 /// writes into a scratch copy and fails when any file differs from the committed one, which proves the committed data is reproducible.
@@ -68,6 +68,12 @@ internal sealed class RefreshCommand : Command<RefreshCommand.Settings>
                 ItemRegistry = Path.Combine(s.Reference, "out", "item_registry.json"),
                 Output = Path.Combine(target, "recipes.json.gz"),
                 Verify = Path.Combine(s.Reference, "out"),
+            })),
+            ("furnace-recipes", () => new FurnaceRecipesCommand().Execute(context, new FurnaceRecipesCommand.Settings
+            {
+                BdsRoot = Path.Combine(s.Reference, "bds"),
+                ItemRegistry = Path.Combine(s.Reference, "out", "item_registry.json"),
+                Data = target,
             })),
             ("vanilla-dump", () => new VanillaDumpCommand().Execute(context, new VanillaDumpCommand.Settings
                 { Dump = Path.Combine(s.Reference, "out", "vanilla_dump.txt"), Data = target })),

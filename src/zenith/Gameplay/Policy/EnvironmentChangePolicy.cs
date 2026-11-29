@@ -13,7 +13,10 @@ enum EnvironmentCause
     SupportLoss,
     Growth,
     Decay,
-    Spread
+    Spread,
+
+    /// <summary>A furnace lighting up while its fuel burns, or going out (ADR §188).</summary>
+    Smelting
 }
 
 /// <summary>One cell, one cause. The unit of decision is a cell; there is no batch form.</summary>

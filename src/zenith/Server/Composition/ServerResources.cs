@@ -17,7 +17,9 @@ sealed record ServerResources(
     BrewingRecipeRegistry Brewing,
     ItemDurability Durability,
     CreativeCatalog Creative,
-    Zenith.Packets.JoinData JoinData)
+    Zenith.Packets.JoinData JoinData,
+    FurnaceRecipes FurnaceRecipes,
+    FurnaceFuels FurnaceFuels)
 {
     public static ServerResources Load(ILogger logger)
     {
@@ -67,6 +69,14 @@ sealed record ServerResources(
         var recipes = LoadStage("recipes", () => RecipeRegistry.CreateDefault(items));
         var brewing = LoadStage("brewing recipes", () => BrewingRecipeRegistry.CreateDefault(items));
         var durability = LoadStage("item durability", () => ItemDurability.Load(items, VanillaItems.Current));
+        // Smelting from the BDS packs and fuel times (ADR §188); the fuel table is process-wide, like the other item tables.
+        var furnaceRecipes = LoadStage("furnace recipes", () => FurnaceRecipes.LoadEmbedded(items));
+        var furnaceFuels = LoadStage("furnace fuels", () =>
+        {
+            var fuels = FurnaceFuels.LoadEmbedded(items);
+            FurnaceFuels.SetCurrent(fuels);
+            return fuels;
+        });
         // The vanilla join packets that are the same for every player, typed and checked against BDS (ADR §185).
         var joinData = LoadStage("join data", () => Zenith.Packets.JoinData.LoadEmbedded());
         var creative = LoadStage("creative catalog", () =>
@@ -81,7 +91,7 @@ sealed record ServerResources(
             MobDefinitions.ValidateLoot(items);
             return true;
         });
-        return new ServerResources(blocks, items, recipes, brewing, durability, creative, joinData);
+        return new ServerResources(blocks, items, recipes, brewing, durability, creative, joinData, furnaceRecipes, furnaceFuels);
 
         T LoadStage<T>(string name, Func<T> load)
         {

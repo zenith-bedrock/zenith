@@ -47,6 +47,9 @@ sealed class World
     public ExperienceOrbStore ExperienceOrbs { get; }
     public ChestStore Chests { get; }
     public BlockEntityStore<BrewingStandEntity> BrewingStands { get; }
+
+    /// <summary>Furnaces, blast furnaces and smokers (ADR §188).</summary>
+    public BlockEntityStore<FurnaceEntity> Furnaces { get; }
     public GravityPendingStore GravityPending { get; }
     public FallingBlockStore FallingBlocks { get; }
 
@@ -106,6 +109,7 @@ sealed class World
         ExperienceOrbs = new ExperienceOrbStore(logger);
         Chests = new ChestStore(this);
         BrewingStands = new BlockEntityStore<BrewingStandEntity>(this, static () => new BrewingStandEntity());
+        Furnaces = new BlockEntityStore<FurnaceEntity>(this, static () => new FurnaceEntity());
         GravityPending = new GravityPendingStore(logger);
         FallingBlocks = new FallingBlockStore(logger);
     }

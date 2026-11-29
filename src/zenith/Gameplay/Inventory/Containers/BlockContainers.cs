@@ -7,7 +7,7 @@ namespace Zenith.Gameplay.Inventory;
 static class BlockContainers
 {
     public static bool IsContainer(int runtimeId) =>
-        Blocks.IsChest(runtimeId) || Blocks.IsCraftingTable(runtimeId) || Blocks.IsBrewingStand(runtimeId);
+        Blocks.IsChest(runtimeId) || Blocks.IsCraftingTable(runtimeId) || Blocks.IsBrewingStand(runtimeId) || FurnaceType.IsFurnace(runtimeId);
 
     /// <summary>What window a container block opens (decided when it is clicked, re-checked on the tick).</summary>
     public static OpenContainerSession.TargetKind TargetOf(int runtimeId) =>
@@ -20,6 +20,7 @@ static class BlockContainers
         container = Blocks.IsChest(block) ? new ChestContainer(world, (x, y, z), ChestPairing.ViewFor(world, x, y, z))
             : Blocks.IsBrewingStand(block) ? new BrewingStandContainer(world, x, y, z)
             : Blocks.IsCraftingTable(block) ? new CraftingTableContainer(x, y, z)
+            : FurnaceType.TryOf(block, out var furnace, out _) ? new FurnaceContainer(world, x, y, z, furnace)
             : null;
         return container is not null;
     }

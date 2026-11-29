@@ -23,7 +23,8 @@ public class BlockCatalogTests
     [InlineData("minecraft:oak_sapling", "Plant")]
     [InlineData("minecraft:wooden_door", "Door")]
     [InlineData("minecraft:water", "Unsupported")]
-    [InlineData("minecraft:furnace", "Unsupported")]
+    [InlineData("minecraft:hopper", "Unsupported")]
+    [InlineData("minecraft:furnace", "Facing")]
     public void Blocks_are_classified_by_state_signature_and_name(string name, string expected) =>
         Assert.Equal(Enum.Parse<BlockKind>(expected), Blocks.Catalog.KindOf(name));
 
@@ -52,7 +53,7 @@ public class BlockCatalogTests
         AssertDig("minecraft:obsidian", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe, ToolTier.Diamond.HarvestLevel());
         AssertDig("minecraft:iron_bars", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe);
         Assert.False(Blocks.TryGetDigProfile(Id("minecraft:bedrock"), out _), "unbreakable stays undiggable");
-        Assert.False(Blocks.TryGetDigProfile(Id("minecraft:furnace"), out _), "unsupported blocks are not derived");
+        Assert.False(Blocks.TryGetDigProfile(Id("minecraft:hopper"), out _), "unsupported blocks are not derived");
     }
 
     [Fact]
@@ -108,7 +109,7 @@ public class BlockCatalogTests
     public void Double_slabs_and_unsupported_blocks_cannot_be_placed_from_an_item()
     {
         Assert.False(BlockShapes.TryResolve(Id("minecraft:oak_double_slab"), 1, 0.5f, 0f, out _));
-        Assert.False(BlockShapes.TryResolve(Id("minecraft:furnace"), 1, 0.5f, 0f, out _));
+        Assert.False(BlockShapes.TryResolve(Id("minecraft:hopper"), 1, 0.5f, 0f, out _));
     }
 
     [Fact]

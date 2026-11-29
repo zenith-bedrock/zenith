@@ -27,6 +27,9 @@ app.Configure(config =>
     config.AddCommand<BlockPropertiesCommand>("block-properties")
         .WithDescription("Rebuild block_properties.json: hardness, blast resistance and light from a minecraft-data Bedrock blocks.json (ADR 186).");
 
+    config.AddCommand<FurnaceRecipesCommand>("furnace-recipes")
+        .WithDescription("Build furnace_recipes.json from the minecraft:recipe_furnace files of the BDS behaviour packs (ADR 188).");
+
     config.AddCommand<PackTablesCommand>("pack-tables")
         .WithDescription("Rewrite the pack-owned fields of mobs.json, loot_tables.json, spawns.json and biome_tags.json from the BDS behaviour packs (ADR 187).");
 

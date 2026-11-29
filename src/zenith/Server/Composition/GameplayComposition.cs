@@ -39,7 +39,9 @@ sealed record ServerServices(
     int ChunkResidencySweepIntervalTicks,
     BrewingRecipeRegistry Brewing,
     MovementAllowancePolicy MovementAllowance,
-    BucketItems Buckets)
+    BucketItems Buckets,
+    FurnaceRecipes FurnaceRecipes,
+    FurnaceFuels FurnaceFuels)
 {
     /// <summary>Registers <paramref name="system"/> on the loop under the timing name its class declares with <see cref="GameSystemAttribute"/>.</summary>
     public void Register(IGameSystem system) =>

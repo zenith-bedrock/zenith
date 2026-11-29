@@ -39,7 +39,7 @@ public class SolidBuildingBlockTests
             Assert.True(Blocks.TryGetDigProfile(id, out var profile), name);
             Assert.True(profile.DestroySpeed > 0, name);
         }
-        Assert.False(Blocks.IsPlaceable(palette.Require("minecraft:furnace")));
+        Assert.False(Blocks.IsPlaceable(palette.Require("minecraft:hopper")));
         Assert.True(Blocks.IsPlaceable(palette.Require("minecraft:wooden_door")), "doors are placed as two blocks and toggle");
     }
 

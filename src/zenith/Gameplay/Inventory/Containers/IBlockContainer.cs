@@ -10,7 +10,8 @@ enum ContainerKind : byte
 {
     Chest = 1,
     CraftingTable = 2,
-    BrewingStand = 3
+    BrewingStand = 3,
+    Furnace = 4
 }
 
 /// <summary>
