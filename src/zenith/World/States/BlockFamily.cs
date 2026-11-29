@@ -138,6 +138,9 @@ sealed class BlockFamily
 
     public DigProfile? Dig { get; internal set; }
 
+    /// <summary>Turns into a falling block when nothing holds it up, as BDS reported (ADR §186).</summary>
+    public bool Falls { get; internal set; }
+
     /// <summary>The data row this family was classified from; null for blocks the definitions file does not list.</summary>
     public BlockDefinition? Definition { get; internal set; }
 

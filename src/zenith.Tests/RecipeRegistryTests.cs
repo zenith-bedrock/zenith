@@ -154,7 +154,8 @@ public class RecipeRegistryTests
 
         foreach (var tag in used)
         {
-            var anyMember = Palette.Entries.Any(e => ItemTags.Contains(tag, e.Name));
+            // Recipe tags are BDS item tags (ADR §186): every one the recipes use has a member BDS reports.
+            var anyMember = Palette.Entries.Any(e => VanillaItems.Current.HasTag(e.Name, tag));
             Assert.True(anyMember, $"tag {tag} has no member in the item palette");
         }
     }

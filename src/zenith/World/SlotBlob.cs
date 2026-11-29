@@ -245,7 +245,6 @@ static class SlotBlob
         var need = 1 + destination.Length * 8;
         if (data.Length < need) return false;
 
-        Tools.EnsureLoaded();
         for (var i = 0; i < destination.Length; i++)
         {
             var o = 1 + i * 8;

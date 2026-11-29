@@ -54,7 +54,7 @@ internal sealed class ManifestCommand : Command<ManifestCommand.Settings>
             AnsiConsole.MarkupLineInterpolated(System.Globalization.CultureInfo.InvariantCulture, $"updated {name} (check that its source still describes it)");
         }
 
-        var options = new JsonSerializerOptions { WriteIndented = true, IndentSize = 1, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        var options = new JsonSerializerOptions { WriteIndented = true, IndentSize = 1, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         File.WriteAllText(path, manifest.ToJsonString(options) + "\n");
         AnsiConsole.MarkupLineInterpolated(System.Globalization.CultureInfo.InvariantCulture, $"{files.Count} files, {changed} hashes updated");
         return 0;

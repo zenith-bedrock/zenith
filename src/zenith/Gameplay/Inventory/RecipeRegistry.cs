@@ -29,8 +29,6 @@ sealed class RecipeRegistry
         }
     }
 
-    public static RecipeRegistry CreateDefault() => CreateDefault(ItemPaletteLoader.FromEmbeddedResource());
-
     public static RecipeRegistry CreateDefault(ItemPalette itemPalette)
     {
         using var stream = typeof(RecipeRegistry).Assembly.GetManifestResourceStream(EmbeddedLogicalName)

@@ -39,26 +39,29 @@ public class BlockCatalogTests
     [Fact]
     public void Derived_dig_profiles_use_the_right_tool_and_tier()
     {
-        AssertDig("minecraft:oak_stairs", ToolKind.Axe, false, ToolTier.None);
-        AssertDig("minecraft:stone_stairs", ToolKind.Pickaxe, true, ToolTier.Wood);
-        AssertDig("minecraft:sandstone", ToolKind.Pickaxe, true, ToolTier.Wood);
-        AssertDig("minecraft:clay", ToolKind.Shovel, false, ToolTier.None);
-        AssertDig("minecraft:glass", ToolKind.None, false, ToolTier.None);
-        AssertDig("minecraft:glowstone", ToolKind.None, false, ToolTier.None);
-        AssertDig("minecraft:cobbled_deepslate", ToolKind.Pickaxe, true, ToolTier.Wood);
-        AssertDig("minecraft:diamond_block", ToolKind.Pickaxe, true, ToolTier.Iron);
-        AssertDig("minecraft:iron_block", ToolKind.Pickaxe, true, ToolTier.Stone);
-        AssertDig("minecraft:obsidian", ToolKind.Pickaxe, true, ToolTier.Diamond);
-        Assert.False(DigProfiles.TryGet(Id("minecraft:bedrock"), out _), "unbreakable stays undiggable");
-        Assert.False(DigProfiles.TryGet(Id("minecraft:furnace"), out _), "unsupported blocks are not derived");
+        // What BDS 1.26.63.1 reported (ADR §186): effective tools from the block's tags, the loot rule from what each tool got.
+        AssertDig("minecraft:oak_stairs", ToolKind.Axe, Harvest.Any);
+        AssertDig("minecraft:stone_stairs", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe);
+        AssertDig("minecraft:sandstone", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe);
+        AssertDig("minecraft:clay", ToolKind.Shovel, Harvest.Any);
+        AssertDig("minecraft:glass", ToolKind.None, Harvest.Never);
+        AssertDig("minecraft:glowstone", ToolKind.None, Harvest.Any);
+        AssertDig("minecraft:cobbled_deepslate", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe);
+        AssertDig("minecraft:diamond_block", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe, ToolTier.Iron.HarvestLevel());
+        AssertDig("minecraft:iron_block", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe, ToolTier.Stone.HarvestLevel());
+        AssertDig("minecraft:obsidian", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe, ToolTier.Diamond.HarvestLevel());
+        AssertDig("minecraft:iron_bars", ToolKind.Pickaxe, Harvest.Tools, ToolKind.Pickaxe);
+        Assert.False(Blocks.TryGetDigProfile(Id("minecraft:bedrock"), out _), "unbreakable stays undiggable");
+        Assert.False(Blocks.TryGetDigProfile(Id("minecraft:furnace"), out _), "unsupported blocks are not derived");
     }
 
     [Fact]
     public void Hardness_comes_from_the_imported_properties()
     {
+        // Bedrock's obsidian is 35 (50 is the Java value the old table carried).
         Assert.True(Blocks.Catalog.TryGetProperty("minecraft:obsidian", out var obsidian));
-        Assert.Equal(50, obsidian.Hardness);
-        Assert.True(DigProfiles.TryGet(Id("minecraft:clay"), out var clay));
+        Assert.Equal(35, obsidian.Hardness);
+        Assert.True(Blocks.TryGetDigProfile(Id("minecraft:clay"), out var clay));
         Assert.Equal(0.6, clay.DestroySpeed, 3);
     }
 
@@ -120,12 +123,13 @@ public class BlockCatalogTests
         Assert.Equal(StackId.FromBlock(Id("minecraft:oak_planks")), BlockLoot.DropOf(Id("minecraft:oak_planks")).Id);
     }
 
-    private static void AssertDig(string name, ToolKind tool, bool requires, ToolTier tier)
+    private static void AssertDig(string name, ToolKind effective, Harvest harvest, ToolKind harvestTools = ToolKind.None, int minLevel = 0)
     {
-        Assert.True(DigProfiles.TryGet(Id(name), out var profile), name + " has a dig profile");
-        Assert.Equal(tool, profile.EffectiveTool);
-        Assert.Equal(requires, profile.RequiresCorrectToolForDrops);
-        Assert.Equal(tier, profile.MinHarvestTier);
+        Assert.True(Blocks.TryGetDigProfile(Id(name), out var profile), name + " has a dig profile");
+        Assert.Equal(effective, profile.EffectiveTools);
+        Assert.Equal(harvest, profile.Harvest);
+        Assert.Equal(harvestTools, profile.HarvestTools);
+        Assert.Equal(minLevel, profile.MinHarvestLevel);
     }
 
     private static IEnumerable<string> AllNames()

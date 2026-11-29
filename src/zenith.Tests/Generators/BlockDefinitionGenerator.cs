@@ -16,7 +16,7 @@ static class BlockDefinitionGenerator
     public const string OutputVariable = "ZENITH_REGEN_BLOCK_DEFINITIONS";
 
     private const string Note =
-        "Server rules per block type: kind, harvest tool/tier, traits, drop and slab merge target. Blocks not listed are unsupported " +
+        "Server rules per block type: kind, traits, drop and slab merge target. Dig and harvest tools come from vanilla_blocks.json (ADR 186). Blocks not listed are unsupported " +
         "(neither placeable nor breakable). Edit rows freely; tests/Generators/BlockDefinitionGenerator adds rows for new palette blocks " +
         "without touching existing ones.";
 
@@ -43,9 +43,8 @@ static class BlockDefinitionGenerator
             if (family.Kind == BlockKind.Unsupported) continue;
             family.Traits = BlockSupportRules.TraitsOf(family);
 
-            var (tool, requires, tier) = BlockToolRules.Classify(family.Name);
             rows[family.Name] = new BlockDefinition(
-                family.Kind, tool, tier, requires, family.Traits, DropOf(family),
+                family.Kind, family.Traits, DropOf(family),
                 family.Kind == BlockKind.Slab ? DoubleSlabOf(family.Name) : null);
         }
         return rows;
@@ -81,9 +80,6 @@ static class BlockDefinitionGenerator
     private static string Row(BlockDefinition row)
     {
         var parts = new List<string> { $"\"kind\":\"{row.Kind}\"" };
-        if (row.Tool != ToolKind.None) parts.Add($"\"tool\":\"{row.Tool}\"");
-        if (row.Tier != ToolTier.None) parts.Add($"\"tier\":\"{row.Tier}\"");
-        if (row.RequiresTool) parts.Add("\"requiresTool\":true");
         if (row.Traits != BlockTraits.None)
         {
             var names = Enum.GetValues<BlockTraits>().Where(t => t != BlockTraits.None && row.Traits.HasFlag(t));

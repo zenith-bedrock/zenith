@@ -50,9 +50,6 @@ sealed class BrewingRecipeRegistry
     public IReadOnlyList<BrewingMixRecipe> Mixes => _mixes;
     public IReadOnlyList<BrewingContainerRecipe> Containers => _containers;
 
-    public static BrewingRecipeRegistry CreateDefault() =>
-        CreateDefault(ItemPaletteLoader.FromEmbeddedResource());
-
     public static BrewingRecipeRegistry CreateDefault(ItemPalette palette)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName)

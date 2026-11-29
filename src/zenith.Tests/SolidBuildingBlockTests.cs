@@ -8,16 +8,35 @@ namespace Zenith.Tests;
 
 public class SolidBuildingBlockTests
 {
+    /// <summary>The full-cube building families ADR §161 made placeable; their rules now come from the catalog like every other block.</summary>
+    private static IEnumerable<string> BuildingFamilies()
+    {
+        string[] woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped", "pale_oak"];
+        string[] colors = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+            "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"];
+        foreach (var wood in woods) yield return $"minecraft:{wood}_planks";
+        foreach (var color in colors)
+        {
+            yield return $"minecraft:{color}_wool";
+            yield return $"minecraft:{color}_concrete";
+            yield return $"minecraft:{color}_terracotta";
+        }
+        foreach (var name in new[] { "hardened_clay", "granite", "polished_granite", "diorite", "polished_diorite", "andesite",
+                     "polished_andesite", "stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "chiseled_stone_bricks", "brick_block",
+                     "mossy_cobblestone", "polished_blackstone_bricks", "cracked_polished_blackstone_bricks", "nether_brick", "red_nether_brick" })
+            yield return "minecraft:" + name;
+    }
+
     [Fact]
     public void Every_supported_name_resolves_to_a_placeable_solid_with_a_dig_profile()
     {
         var palette = BlockPaletteLoader.FromEmbeddedResource();
-        foreach (var name in SolidBuildingBlocks.Names)
+        foreach (var name in BuildingFamilies())
         {
             Assert.True(palette.TryGet(name, out var id), name);
             Assert.True(Blocks.IsPlaceable(id), name);
             Assert.True(Blocks.BlocksMovement(id), name);
-            Assert.True(DigProfiles.TryGet(id, out var profile), name);
+            Assert.True(Blocks.TryGetDigProfile(id, out var profile), name);
             Assert.True(profile.DestroySpeed > 0, name);
         }
         Assert.False(Blocks.IsPlaceable(palette.Require("minecraft:furnace")));

@@ -40,7 +40,7 @@ public class BlockDefinitionTests
         var palette = BlockPaletteLoader.FromEmbeddedResource();
         var bad = new Dictionary<string, BlockDefinition> { ["minecraft:stone"] = new(BlockKind.Door) }.ToFrozenDictionaryForTest();
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            new BlockCatalog(palette, BlockPropertiesLoader.FromEmbeddedResource(), bad));
+            new BlockCatalog(palette, BlockPropertiesLoader.FromEmbeddedResource(), bad, VanillaBlocks.LoadEmbedded()));
         Assert.Contains("minecraft:stone", ex.Message);
         Assert.Contains("upper_block_bit", ex.Message);
     }
@@ -51,19 +51,20 @@ public class BlockDefinitionTests
         var palette = BlockPaletteLoader.FromEmbeddedResource();
         var bad = new Dictionary<string, BlockDefinition> { ["minecraft:oak_slab"] = new(BlockKind.Slab) }.ToFrozenDictionaryForTest();
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            new BlockCatalog(palette, BlockPropertiesLoader.FromEmbeddedResource(), bad));
+            new BlockCatalog(palette, BlockPropertiesLoader.FromEmbeddedResource(), bad, VanillaBlocks.LoadEmbedded()));
         Assert.Contains("mergesInto", ex.Message);
     }
 
     [Fact]
-    public void Blocks_the_file_does_not_list_are_unsupported_and_undiggable()
+    public void Blocks_the_file_does_not_list_are_unsupported_and_not_placeable()
     {
         var palette = BlockPaletteLoader.FromEmbeddedResource();
         var catalog = new BlockCatalog(
             palette, BlockPropertiesLoader.FromEmbeddedResource(),
-            new Dictionary<string, BlockDefinition>().ToFrozenDictionaryForTest());
+            new Dictionary<string, BlockDefinition>().ToFrozenDictionaryForTest(), VanillaBlocks.LoadEmbedded());
         Assert.Equal(BlockKind.Unsupported, catalog.KindOf(palette.Require("minecraft:stone")));
-        Assert.False(catalog.TryGetDigProfile(palette.Require("minecraft:stone"), out _));
+        // How stone digs is a fact about stone (ADR §186); whether survival may dig an unsupported block is Blocks.TryGetDigProfile's call.
+        Assert.False(catalog.IsPlaceable(palette.Require("minecraft:stone")));
     }
 
     [Fact]

@@ -14,7 +14,6 @@ public class MiningProgressionTests
     public MiningProgressionTests()
     {
         Blocks.EnsureLoaded();
-        Tools.EnsureLoaded();
     }
 
     private static Zenith.Player.Player MineAt(IntentTestFixture fx, int x, int y, int z, int blockRuntimeId, int toolNetworkId)
@@ -47,7 +46,7 @@ public class MiningProgressionTests
     public void Wood_pickaxe_breaks_diamond_ore_but_yields_no_drop()
     {
         var fx = new IntentTestFixture();
-        var wood = Tools.Require("minecraft:wooden_pickaxe");
+        var wood = ItemPalette.Current.Require("minecraft:wooden_pickaxe");
         var player = MineAt(fx, 5, 64, 5, Blocks.DiamondOre, wood);
 
         // Under MinHarvestTier — block breaks, nothing lands in inventory or on the floor.
@@ -74,7 +73,7 @@ public class MiningProgressionTests
     public void Iron_pickaxe_breaks_diamond_ore_and_the_diamond_item_lands_in_inventory()
     {
         var fx = new IntentTestFixture();
-        var iron = Tools.Require("minecraft:iron_pickaxe");
+        var iron = ItemPalette.Current.Require("minecraft:iron_pickaxe");
         var player = MineAt(fx, 6, 64, 6, Blocks.DiamondOre, iron);
 
         var diamond = fx.Context.ItemPalette.Require("minecraft:diamond");
@@ -88,7 +87,7 @@ public class MiningProgressionTests
     public void Stone_pickaxe_harvests_iron_ore_which_drops_raw_iron()
     {
         var fx = new IntentTestFixture();
-        var stone = Tools.Require("minecraft:stone_pickaxe");
+        var stone = ItemPalette.Current.Require("minecraft:stone_pickaxe");
         var player = MineAt(fx, 7, 64, 7, Blocks.IronOre, stone);
 
         var rawIron = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:raw_iron"));
@@ -102,7 +101,7 @@ public class MiningProgressionTests
     public void Wood_pickaxe_harvests_coal_ore_and_gets_the_coal_item()
     {
         var fx = new IntentTestFixture();
-        var wood = Tools.Require("minecraft:wooden_pickaxe");
+        var wood = ItemPalette.Current.Require("minecraft:wooden_pickaxe");
         var player = MineAt(fx, 8, 64, 8, Blocks.CoalOre, wood);
 
         var coal = fx.Context.ItemPalette.Require("minecraft:coal");
@@ -110,5 +109,40 @@ public class MiningProgressionTests
         var slot = player.Inventory.Get(1);
         Assert.Equal(StackId.FromItem(coal), slot.Id);
         Assert.Equal(1, slot.Count);
+    }
+
+    /// <summary>
+    /// Diagnosis S4 / ADR §186: a netherite or golden pickaxe used to be unknown, so stone dug at bare-hand speed and dropped nothing. Every
+    /// pickaxe tier now harvests stone into cobblestone, each faster than the hand, and the faster tiers dig in fewer ticks.
+    /// </summary>
+    [Theory]
+    [InlineData("wooden")]
+    [InlineData("stone")]
+    [InlineData("copper")]
+    [InlineData("iron")]
+    [InlineData("golden")]
+    [InlineData("diamond")]
+    [InlineData("netherite")]
+    public void Every_pickaxe_tier_mines_stone_into_cobblestone(string tier)
+    {
+        var fx = new IntentTestFixture();
+        var pickaxe = ItemPalette.Current.Require($"minecraft:{tier}_pickaxe");
+        Assert.True(Blocks.BreakTicks(Blocks.Stone, StackId.FromItem(pickaxe)) < Blocks.BreakTicks(Blocks.Stone));
+
+        var player = MineAt(fx, 9, 64, 9, Blocks.Stone, pickaxe);
+
+        PickUpMinedLoot(fx, player, StackId.FromBlock(Blocks.Cobblestone));
+        Assert.Equal(StackId.FromBlock(Blocks.Cobblestone), player.Inventory.Get(1).Id);
+    }
+
+    [Fact]
+    public void Better_pickaxes_dig_stone_in_fewer_ticks()
+    {
+        // Mining efficiency by tier: wood 2, stone 4, copper 5, iron 6, diamond 8, netherite 9, gold 12.
+        string[] bySpeed = ["wooden", "stone", "copper", "iron", "diamond", "netherite", "golden"];
+        var ticks = bySpeed.Select(t => Blocks.BreakTicks(Blocks.Stone, StackId.FromItem(ItemPalette.Current.Require($"minecraft:{t}_pickaxe")))).ToArray();
+        for (var i = 1; i < ticks.Length; i++)
+            Assert.True(ticks[i] <= ticks[i - 1], $"{bySpeed[i]} ({ticks[i]}) is not faster than {bySpeed[i - 1]} ({ticks[i - 1]})");
+        Assert.True(ticks[^1] < ticks[0]);
     }
 }

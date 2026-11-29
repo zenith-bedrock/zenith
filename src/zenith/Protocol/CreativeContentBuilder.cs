@@ -53,7 +53,7 @@ static class CreativeContentBuilder
 
     /// <summary>
     /// Group icons are display-only, so resolution is deliberately looser than an item entry's:
-    /// any name the block palette / item palette already knows works, with no <see cref="DigProfiles"/>
+    /// any name the block palette / item palette already knows works, with no dig profile
     /// or <see cref="Tools"/> gate. An empty <see cref="StackId"/> (real vanilla groups use a
     /// "minecraft:empty" sentinel — client falls back to the group's first item) maps to
     /// <see cref="NetworkItemStack.Empty"/>, matching what this builder already sent before ADR §142.

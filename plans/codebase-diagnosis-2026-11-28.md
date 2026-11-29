@@ -276,7 +276,22 @@ Phases 1 and 2 come first because every later fix needs an honest harness and a 
 - No join packet is replayed opaquely. Biomes, voxel shapes, camera and aim-assist presets, camera spline, player fog, trim data, entity identifiers, entity properties and jigsaw structures are typed models (or NBT trees) built from `data/join` and checked against the capture by hash. `join_static` keeps only the world clocks, default game rules and unlocked recipes, each decoded into a model at load.
 - `data/manifest.json` lists every data file with its source and sha256 and is verified at boot.
 
-Phase 3 did not cover, by design: the classic block palette is still the 1.26.52 Endstone export apart from the six replaced families (regenerating it needs the Endstone plugin); the hand-authored gameplay tables (loot, spawns, biome tags, tools, armor) are still hand-authored, and generating them from the packs is phase 4.
+Two of phase 3's "done when" items, settled after it:
+- `bedrock-data refresh` exists since phase 4 (ADR §186): it regenerates every derived data file from `bds-reference` and the capture, and `--check` proves the committed files are what their sources produce.
+- CraftingData is **not** byte-equal to the capture, by design. BDS also sends furnace, smithing, stonecutter and multi recipes, 44 tipped-arrow and 41 stack-NBT recipes Zenith cannot craft; sending them would show recipes the server refuses. What holds instead: the recipe data comes from the BDS behaviour packs and the `recipes --verify` oracle proves every aux-free grid recipe BDS sends has an equivalent (0 missing of 4045). Making the packet byte-equal means implementing those stations first; it is the user's call whether that is wanted.
+
+Phase 3 did not cover, by design: the classic block palette is still the 1.26.52 Endstone export apart from the six replaced families (regenerating it needs the Endstone plugin).
+
+**Phase 4 — done (ADR §186).** Every "done when" of phase 4 holds:
+- Tool kind and tier (gold, copper and netherite included), stack sizes, durability, recipe tags, effective and harvest tools, minimum harvest tier and gravity are read from `vanilla_items.json` and `vanilla_blocks.json`, which a behaviour pack dumped from a stock BDS 1.26.63.1. Hardness, blast resistance and light come from minecraft-data 1.26.60 (`block_properties.json`, all 1480 block types; obsidian is 35, not the Java 50 the old table carried).
+- `DigProfiles` and `SolidBuildingBlocks` are gone, and so is the name-guessing tool generator: every dig profile is derived. The 59 wrong "requires tool" flags, the 20 wrong tiers and the 99 missing effective tools the old rows had are corrected by construction, and the 159 block types new in 1.26 can be mined.
+- No lookup falls back to the embedded data: tools, stack sizes, drops, durability and the block palette throw when not loaded (source test); `Player` no longer parses durability.
+- A test mines stone with every pickaxe tier and gets cobblestone; another checks the server's harvest verdict against BDS loot for all 1480 blocks and 13 sampled tools.
+- Food and armor values stay hand-authored (BDS does not report them for native items); BDS's tags now check their coverage, which added copper armor, the turtle helmet and the elytra.
+
+Phase 4 did not cover: flammability of the 159 block types new in 1.26 (no available source has it; they read as not flammable); the drop model itself (`block_definitions.json` drops stay Zenith's rules; BDS loot only decides who gets them).
+
+Still owed from phase 3 (S3, table row "Loot tables, spawn rules, mob stats, biome tags/climate"): those four tables are hand copies of the BDS packs, and phase 3's criterion is that `refresh` regenerates them from the packs. They are the next step.
 
 Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands still run on the network thread and return feedback (ADR §100).
 

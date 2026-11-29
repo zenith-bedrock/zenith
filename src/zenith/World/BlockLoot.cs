@@ -15,15 +15,8 @@ static class BlockLoot
 
     public static void EnsureLoaded() => _ = Drops;
 
-    private static FrozenDictionary<string, FamilyDrops> Drops
-    {
-        get
-        {
-            if (_drops is { } table) return table;
-            lock (LoadGate)
-                return _drops ??= Build(ItemPaletteLoader.FromEmbeddedResource());
-        }
-    }
+    private static FrozenDictionary<string, FamilyDrops> Drops => _drops
+        ?? throw new InvalidOperationException("The block drops are not loaded: ServerResources.Load builds them (a test calls BlockLoot.Load).");
 
     public static void Load(ItemPalette palette)
     {

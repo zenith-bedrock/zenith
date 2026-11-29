@@ -713,13 +713,12 @@ sealed class BlockEditSystem : IGameSystem
     }
 
     /// <summary>
-    /// Survival block loot gate (ADR §74): when the dig profile requires the correct tool,
-    /// empty hand / wrong tool breaks the cell but drops nothing.
+    /// Survival block loot gate (ADR §74, §186): the held tool must be one that gets the block's loot in BDS. A wrong tool or an empty hand
+    /// breaks the cell but drops nothing, and a block BDS never drops (glass, packed ice) drops nothing whatever the tool.
     /// </summary>
     private static bool ShouldDropBrokenBlock(int previousRuntimeId, global::Zenith.Player.Player player)
     {
-        if (!DigProfiles.TryGet(previousRuntimeId, out var profile) ||
-            !profile.RequiresCorrectToolForDrops)
+        if (!Blocks.TryGetDigProfile(previousRuntimeId, out var profile) || profile.Harvest == Harvest.Any)
             return true;
 
         var held = player.Inventory.Get(player.SelectedHotbarSlot);

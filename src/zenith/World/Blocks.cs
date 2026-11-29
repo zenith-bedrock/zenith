@@ -40,7 +40,6 @@ static class Blocks
         public int ChestWest { get; set; }
         public HashSet<int> ChestIds { get; set; } = [];
         public HashSet<int> PlaceableIds { get; set; } = [];
-        public HashSet<int> GravityIds { get; set; } = [];
         public HashSet<int> PassableIds { get; set; } = [];
         public Dictionary<int, string> NameByRuntime { get; set; } = [];
         public BlockPalette Palette { get; set; } = null!;
@@ -150,7 +149,7 @@ static class Blocks
     {
         var b = new Loaded();
         b.Palette = palette;
-        b.Catalog = new BlockCatalog(palette, DefaultProperties.Value, DefaultDefinitions.Value);
+        b.Catalog = new BlockCatalog(palette, DefaultProperties.Value, DefaultDefinitions.Value, DefaultFacts.Value);
         b.Ids = KnownBlocks.Resolve(palette);
         b.FireFamily = b.Catalog.States.FamilyOf(b[KnownBlock.Fire])!;
         b.FarmlandFamily = b.Catalog.States.FamilyOf(b[KnownBlock.Farmland])!;
@@ -187,7 +186,6 @@ static class Blocks
             b[KnownBlock.CraftingTable],
             b[KnownBlock.BrewingStand]
         ];
-        b.GravityIds = [b[KnownBlock.Sand], b[KnownBlock.Gravel]];
         b.PassableIds = [b[KnownBlock.ShortGrass], b[KnownBlock.Dandelion], b[KnownBlock.Poppy], b[KnownBlock.Torch]];
         b.NameByRuntime = KnownBlocks.NamesByRuntimeId(b.Ids);
         foreach (var chest in new[] { b.ChestSouth, b.ChestWest, b.ChestNorth, b.ChestEast })
@@ -218,15 +216,25 @@ static class Blocks
     /// </summary>
     public static bool IsPlaceable(int runtimeId)
     {
-        return Current.PlaceableIds.Contains(runtimeId) || SolidBuildingBlocks.TryGet(runtimeId, out _) ||
-               Current.Catalog.IsPlaceable(runtimeId);
+        return Current.PlaceableIds.Contains(runtimeId) || Current.Catalog.IsPlaceable(runtimeId);
     }
 
-    /// <summary>Sand / gravel — cell-tick gravity set (ADR §57). Not on DigProfiles.</summary>
-    public static bool IsGravity(int runtimeId)
+    /// <summary>
+    /// The dig profile of a block survival may break: one its definition supports, or one the server handles in code (chests, the crafting
+    /// table, the brewing stand: <c>PlaceableIds</c>). False for unsupported and unbreakable blocks.
+    /// </summary>
+    public static bool TryGetDigProfile(int runtimeId, out DigProfile profile)
     {
-        return Current.GravityIds.Contains(runtimeId);
+        profile = default;
+        var current = Current;
+        if (current.Catalog.States.FamilyOf(runtimeId) is not { Dig: { } dig } family) return false;
+        if (family.Kind == BlockKind.Unsupported && !current.PlaceableIds.Contains(runtimeId)) return false;
+        profile = dig;
+        return true;
     }
+
+    /// <summary>Blocks BDS turns into a falling block when unsupported (sand, gravel, concrete powder, anvils…; ADR §186).</summary>
+    public static bool IsGravity(int runtimeId) => Current.Catalog.States.FamilyOf(runtimeId)?.Falls ?? false;
 
     /// <summary>True for blocks that take random ticks (the <c>RandomTick</c> trait in block_definitions.json).</summary>
     public static bool IsRandomTicking(int runtimeId) =>
@@ -397,27 +405,30 @@ static class Blocks
 
     public static void EnsureLoaded() => _ = Current;
 
+    /// <summary>Tests and tools that do not boot a server: load the embedded palette, explicitly.</summary>
+    public static void EnsureLoadedEmbedded()
+    {
+        if (_loaded is not null) return;
+        lock (LoadGate) _loaded ??= Build(BlockPaletteLoader.FromEmbeddedResource());
+    }
+
     private static readonly Lazy<System.Collections.Frozen.FrozenDictionary<string, BlockProperty>> DefaultProperties =
         new(() => BlockPropertiesLoader.FromEmbeddedResource());
 
     private static readonly Lazy<System.Collections.Frozen.FrozenDictionary<string, BlockDefinition>> DefaultDefinitions =
         new(() => BlockDefinitionLoader.FromEmbeddedResource());
 
+    private static readonly Lazy<System.Collections.Frozen.FrozenDictionary<string, BlockFact>> DefaultFacts =
+        new(() => VanillaBlocks.LoadEmbedded());
+
     /// <summary>State-driven classification, placement kinds and derived dig profiles for the loaded palette.</summary>
     internal static BlockCatalog Catalog => Current.Catalog;
 
     internal static BlockPalette Palette => Current.Palette;
 
-    /// <summary>The loaded generation; the first access loads the embedded palette.</summary>
-    private static Loaded Current
-    {
-        get
-        {
-            if (_loaded is { } loaded) return loaded;
-            lock (LoadGate)
-                return _loaded ??= Build(BlockPaletteLoader.FromEmbeddedResource());
-        }
-    }
+    /// <summary>The loaded generation. <c>ServerResources.Load</c> loads it; a read before that throws instead of loading a palette nobody chose.</summary>
+    private static Loaded Current => _loaded
+        ?? throw new InvalidOperationException("The block palette is not loaded: ServerResources.Load loads it (a test calls Blocks.EnsureLoadedEmbedded).");
 
     private static readonly Lock LoadGate = new();
 }

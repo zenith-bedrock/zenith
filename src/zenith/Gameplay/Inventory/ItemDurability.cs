@@ -1,44 +1,38 @@
-using System.Text.Json;
 using Zenith.World;
 
 namespace Zenith.Gameplay.Inventory;
 
 /// <summary>
-/// Max durability per item, from the embedded <c>item_durability.json</c> (built by <c>bedrock-data durability</c>
-/// from an open-source extraction, see that file's <c>source</c>). Resolved against this build's item palette, so an
-/// unknown name or a non-positive value fails the load instead of leaving an inert entry. An item that is not in the
-/// table has no durability (it never wears), which is the truth for everything the source does not list.
+/// Max durability per item network id, from the BDS item facts (<see cref="VanillaItems"/>, ADR §186). An item BDS reports no durability
+/// for never wears. Built once per item palette by <c>ServerResources.Load</c>, which also publishes it as <see cref="Current"/> for the
+/// static wear rules; a read before that throws.
 /// </summary>
 sealed class ItemDurability
 {
-    public const string EmbeddedLogicalName = "item_durability.json";
-
+    private static volatile ItemDurability? _current;
     private readonly Dictionary<int, int> _maxByItemId;
 
     private ItemDurability(Dictionary<int, int> maxByItemId) => _maxByItemId = maxByItemId;
 
-    public static ItemDurability CreateDefault(ItemPalette palette)
+    public static ItemDurability Current => _current
+        ?? throw new InvalidOperationException("The durability table is not loaded: ServerResources.Load builds it (a test calls ItemDurability.Load).");
+
+    /// <summary>Builds the table for <paramref name="palette"/> and publishes it as <see cref="Current"/>.</summary>
+    public static ItemDurability Load(ItemPalette palette, VanillaItems items)
     {
-        using var stream = typeof(ItemDurability).Assembly.GetManifestResourceStream(EmbeddedLogicalName)
-            ?? throw new InvalidOperationException($"Embedded resource '{EmbeddedLogicalName}' not found.");
-        return FromStream(stream, palette);
+        var table = Create(palette, items);
+        _current = table;
+        return table;
     }
 
-    public static ItemDurability FromStream(Stream json, ItemPalette palette)
+    public static ItemDurability Create(ItemPalette palette, VanillaItems items)
     {
-        using var doc = JsonDocument.Parse(json);
         var map = new Dictionary<int, int>();
-        foreach (var entry in doc.RootElement.GetProperty("items").EnumerateObject())
+        foreach (var entry in palette.Entries)
         {
-            if (!palette.TryGet(entry.Name, out var id))
-                throw new InvalidDataException($"Durability data: unknown item '{entry.Name}'.");
-            var max = entry.Value.GetInt32();
-            if (max <= 0)
-                throw new InvalidDataException($"Durability data: '{entry.Name}' has max durability {max}.");
-            if (!map.TryAdd(id, max))
-                throw new InvalidDataException($"Durability data: duplicate item '{entry.Name}'.");
+            var max = items.MaxDurabilityOf(entry.Name);
+            if (max > 0) map.Add(entry.NetworkId, max);
         }
-
         return new ItemDurability(map);
     }
 

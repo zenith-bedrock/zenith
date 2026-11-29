@@ -6,7 +6,8 @@ namespace Zenith.Gameplay.Survival;
 /// <summary>
 /// Concrete armor identity + protection table for the first armor slice (Phase XI.2). A data
 /// lookup, same shape as <see cref="FoodItems"/> — not an item-component or stats framework.
-/// Protection points are vanilla-parity (full diamond/netherite set totals 20, the vanilla cap).
+/// Protection points are vanilla-parity (full diamond/netherite set totals 20, the vanilla cap). BDS does not report them for native
+/// items, so they stay here; every item BDS tags <c>minecraft:is_armor</c> must have a row (<c>VanillaItemFactsTests</c>, ADR §186).
 /// </summary>
 static class ArmorItems
 {
@@ -16,6 +17,11 @@ static class ArmorItems
         ["minecraft:leather_chestplate"] = (PlayerInventory.ArmorChestplateSlot, 3),
         ["minecraft:leather_leggings"] = (PlayerInventory.ArmorLeggingsSlot, 2),
         ["minecraft:leather_boots"] = (PlayerInventory.ArmorBootsSlot, 1),
+
+        ["minecraft:copper_helmet"] = (PlayerInventory.ArmorHelmetSlot, 2),
+        ["minecraft:copper_chestplate"] = (PlayerInventory.ArmorChestplateSlot, 4),
+        ["minecraft:copper_leggings"] = (PlayerInventory.ArmorLeggingsSlot, 3),
+        ["minecraft:copper_boots"] = (PlayerInventory.ArmorBootsSlot, 1),
 
         ["minecraft:chainmail_helmet"] = (PlayerInventory.ArmorHelmetSlot, 2),
         ["minecraft:chainmail_chestplate"] = (PlayerInventory.ArmorChestplateSlot, 5),
@@ -41,6 +47,10 @@ static class ArmorItems
         ["minecraft:netherite_chestplate"] = (PlayerInventory.ArmorChestplateSlot, 8),
         ["minecraft:netherite_leggings"] = (PlayerInventory.ArmorLeggingsSlot, 6),
         ["minecraft:netherite_boots"] = (PlayerInventory.ArmorBootsSlot, 3),
+
+        ["minecraft:turtle_helmet"] = (PlayerInventory.ArmorHelmetSlot, 2),
+        // Worn in the chest slot; gives no protection.
+        ["minecraft:elytra"] = (PlayerInventory.ArmorChestplateSlot, 0),
     };
 
     /// <summary>The armor slot an item belongs in, and its vanilla-parity protection points.</summary>

@@ -4,7 +4,8 @@ using Zenith.World;
 namespace Zenith.Gameplay.Survival;
 
 /// <summary>
-/// Concrete food and drinkable-item facts used by the hunger tick (plan 005 phase H).
+/// Concrete food and drinkable-item facts used by the hunger tick (plan 005 phase H). BDS does not report them for native items, so they
+/// stay here; every item BDS tags <c>minecraft:is_food</c> must have a row (<c>VanillaItemFactsTests</c>, ADR §186).
 /// </summary>
 readonly record struct FoodDefinition(int Nutrition, float Saturation, int UseTicks = 32,
     bool AlwaysEdible = false, string? Remainder = null, bool ClearsEffects = false,

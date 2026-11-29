@@ -16,12 +16,12 @@ public class CraftingDataPacketTests
         Blocks.EnsureLoaded();
     }
 
-    private static CraftingDataPacket Build() => InventoryProtocol.BuildCraftingData(RecipeRegistry.CreateDefault(), Palette);
+    private static CraftingDataPacket Build() => InventoryProtocol.BuildCraftingData(RecipeRegistry.CreateDefault(ItemPalette.Current), Palette);
 
     [Fact]
     public void Every_registry_recipe_is_sent_once_under_its_net_id_and_the_book_is_cleared()
     {
-        var registry = RecipeRegistry.CreateDefault();
+        var registry = RecipeRegistry.CreateDefault(ItemPalette.Current);
         var packet = Build();
 
         Assert.True(packet.ClearRecipes);

@@ -98,8 +98,7 @@ internal static class IntentTestHelpers
 
     internal static void EquipWoodenPickaxe(Player.Player player, int slot = 0)
     {
-        Tools.EnsureLoaded();
-        Assert.True(player.Inventory.TrySetItem(slot, Tools.Require("minecraft:wooden_pickaxe"), 1));
+        Assert.True(player.Inventory.TrySetItem(slot, ItemPalette.Current.Require("minecraft:wooden_pickaxe"), 1));
         player.SelectedHotbarSlot = slot;
     }
 

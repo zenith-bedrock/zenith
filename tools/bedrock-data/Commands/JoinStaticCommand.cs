@@ -82,6 +82,8 @@ internal sealed class JoinStaticCommand : Command<JoinStaticCommand.Settings>
 
         var manifest = new JsonObject
         {
+            ["note"] = "Captured packets Zenith decodes into a model at load (world clocks, default game rules, the recipes BDS unlocks for a new " +
+                       "player). Nothing here is replayed as bytes: every other join packet is a typed model in data/join (ADR 185).",
             ["source"] = "stock BDS join capture",
             ["bedrock_version"] = s.BedrockVersion,
             ["protocol"] = s.Protocol,
@@ -90,6 +92,7 @@ internal sealed class JoinStaticCommand : Command<JoinStaticCommand.Settings>
         File.WriteAllText(Path.Combine(s.Output, "join_static.json"), manifest.ToJsonString(new JsonSerializerOptions
         {
             WriteIndented = true,
+            NewLine = "\n",
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         }) + "\n");
 

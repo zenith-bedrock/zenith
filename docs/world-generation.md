@@ -186,8 +186,8 @@ eligible-biome set as trees). A hit picks short grass (4/6), dandelion (1/6), or
 
 These are the first blocks that are not air, not fluid, and not "real solid collision" either —
 `Blocks.IsPassableDecoration` is a new third exclusion category alongside `IsAir`/`IsFluid` that
-`Blocks.IsSolid` now checks, and `DigProfiles` has entries for all three so Survival can actually
-break them (a missing `DigProfiles` entry means "cannot dig at all," not "instant break").
+`Blocks.IsSolid` now checks, and all three have a dig profile so Survival can actually break them
+(no dig profile means "cannot dig at all," not "instant break"; their hardness is 0, so they break instantly).
 
 ## Spawn safety
 

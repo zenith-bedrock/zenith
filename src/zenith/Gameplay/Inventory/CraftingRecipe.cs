@@ -11,7 +11,7 @@ readonly record struct RecipeIngredient(string? Name, string? Tag, int Count = 1
     public bool Matches(GridItem item) =>
         Name is not null
             ? Name == item.Name && (Aux is null || Aux == item.Aux)
-            : Tag is not null && ItemTags.Contains(Tag, item.Name);
+            : Tag is not null && VanillaItems.Current.HasTag(item.Name, Tag);
 }
 
 /// <summary>What a recipe sees of a stack: its item name and aux.</summary>

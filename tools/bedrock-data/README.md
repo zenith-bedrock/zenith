@@ -10,7 +10,7 @@ The current data is derived from a stock BDS 1.26.63.1 join capture (`bds-refere
 dotnet run --project tools/bedrock-data -- catalogs <capture> src/zenith/data
 dotnet run --project tools/bedrock-data -- update-block-states <block_states.nbt> src/zenith/data/block_palette.nbt <family>...
 dotnet run --project tools/bedrock-data -- join-data <capture> src/zenith/data
-dotnet run --project tools/bedrock-data -- join-static <capture> src/zenith/data
+dotnet run --project tools/bedrock-data -- join-static <capture> src/zenith/data --bedrock-version 1.26.63.1 --protocol 2225
 dotnet run --project tools/bedrock-data -- manifest src/zenith/data
 ```
 
@@ -18,7 +18,8 @@ dotnet run --project tools/bedrock-data -- manifest src/zenith/data
 - `update-block-states` replaces named block families in the palette with a reference state list (Dragonfly `block_states.nbt`, MIT) and computes their network ids (FNV-1a 32 over the little-endian NBT of `{name, states}`). Changed families are confirmed against a running BDS by placing them and reading the UpdateBlock runtime id.
 - `join-data` decodes the vanilla join packets (biomes, voxel shapes, camera and aim-assist presets, trim data, entity identifiers and properties, jigsaw structures) with the server's own typed packets into `data/join/*` and `jigsaw_structures_data.nbt`. Nothing is replayed as bytes; `JoinDataGoldenTests` re-encodes each packet to its captured hash.
 - `join-static` keeps the three captured packets the server decodes into a model at load (world clocks, default game rules, unlocked recipes).
-- `manifest` recomputes the hashes and fails on a data file without a recorded source.
+- `vanilla-dump` and `block-properties` build the item and block facts and the block properties (see below).
+- `manifest` recomputes the hashes and fails on a data file without a recorded source; `refresh` runs all of the above and, with `--check`, proves the committed data is what its sources produce.
 
 ## Endstone bundle (protocol 2193, historical)
 
@@ -84,24 +85,34 @@ the 98 newest data-driven blocks live there as plain behaviour-pack JSON. Classi
 BDS also *generates* recipes in code (colour dyeing, slabs, ...): the extractor reproduces those from rules and the
 `--verify` oracle proves nothing a stock BDS can craft is missing.
 
-## Durability
+## Item and block facts from a running BDS (ADR 186)
 
-`src/zenith/data/item_durability.json` (max durability per item) is **not** in the BDS packs: classic tools are native items. It is built from an open-source extraction, PrismarineJS/minecraft-data (MIT), `data/bedrock/<version>/items.json`:
+`src/zenith/data/vanilla_items.json` and `vanilla_blocks.json` record what a stock BDS reports through its `@minecraft/server` script API: item tags, max stack size and max durability; block tags, which tools get loot, and which blocks fall. Tool kinds and tiers, recipe tags, stack sizes, durability, dig and harvest rules and gravity are all read from them.
 
-```
-dotnet run --project tools/bedrock-data -- durability <items.json> src/zenith/data/item_palette.json src/zenith/data/item_durability.json --source "PrismarineJS/minecraft-data data/bedrock/1.26.60/items.json (MIT)"
-```
+1. Copy `bds-dump/` into an isolated copy of the BDS install as `development_behavior_packs/zenith_dump`, and list it in the test world's `world_behavior_packs.json` (`[{"pack_id":"6f1a3c52-8f0e-4b8e-9a51-2d7c4e1b9a01","version":[1,0,0]}]`). Use an offline flat world (`online-mode=false`, `allow-list=false`, `level-type=FLAT`, `content-log-console-output-enabled=true`) and ports nothing else uses.
+2. Start that BDS with no player. The pack waits for the world, then prints one `ZDUMP|` line per item and block (loot is rolled 32 times per sampled tool, 128 for the bare hand, one block per job step to stay under the 10 s script watchdog), sets every block in mid-air on a grid inside a ticking area to see which ones fall, and prints `ZDUMP|end`. Stop the server after that line.
+3. Keep only the `ZDUMP|` lines as `bds-reference/out/vanilla_dump.txt`, then run `vanilla-dump`. It refuses a dump without its end marker or with a gravity probe error.
 
-Items are matched to our palette by name. Items the palette lacks are reported as omitted; items whose numeric id differs from the palette's (registered in another game version, currently the 7 spears of 1.26.60) are reported and **not written**, because their value cannot be vouched for. Current data: 79 items. Values are from 1.26.60 data, not from a retail capture of this build; the classic tools (wood 59, stone 131, iron 250, diamond 1561, ...) match vanilla.
-
-## Stack capacities
-
-Item stack capacities use the same [Bedrock 1.26.60 dataset](https://github.com/PrismarineJS/minecraft-data/blob/master/data/bedrock/1.26.60/items.json):
-
-```sh
-dotnet run --project tools/bedrock-data -- stack-sizes <items.json> src/zenith/data/item_stack_sizes.json --source "PrismarineJS/minecraft-data data/bedrock/1.26.60/items.json (MIT)"
+```powershell
+dotnet run --project tools/bedrock-data -- vanilla-dump ../bds-reference/out/vanilla_dump.txt src/zenith/data
 ```
 
-This writes only exceptions to 64, keyed by names and with a source SHA-256. Numeric
-IDs from that dataset are never used as Zenith runtime IDs. Boot resolves item names
-through the current palette; block stack names use the full reverse block palette.
+What the dump cannot see: BDS does not expose hardness or the food and armor values of native items to scripts (food and armor rows stay hand-authored, and a test checks that every item BDS tags `minecraft:is_food` or `minecraft:is_armor` has one). Loot is rolled for a block's default state without its block entity, so drops a block entity or another state decides (banners, the decorated pot) read as none; a test fails if a supported block in that situation declares a drop of its own.
+
+## Block properties
+
+`src/zenith/data/block_properties.json`: hardness, blast resistance and light for every block type of minecraft-data's Bedrock `blocks.json` (MIT; it lists exactly the 1480 block types BDS 1.26.63.1 registers), and flammability and flame encouragement from the frozen PocketMine-derived table in `reference/pocketmine_block_fire.json` (LGPL-3.0; 0 for the blocks it lacks, which the command counts).
+
+```powershell
+dotnet run --project tools/bedrock-data -- block-properties <minecraft-data>/data/bedrock/1.26.60/blocks.json src/zenith/data --source "PrismarineJS/minecraft-data 3.119.0 data/bedrock/1.26.60/blocks.json (MIT)"
+```
+
+## Refresh: regenerate everything, or prove nothing drifted
+
+`refresh` runs `catalogs`, `join-data`, `join-static`, `recipes` (with its CraftingData oracle), `vanilla-dump`, `block-properties` and `manifest` against `bds-reference`. With `--check` it writes into a scratch copy and fails if any committed file differs from what its sources produce.
+
+```powershell
+dotnet run --project tools/bedrock-data -- refresh ../bds-reference src/zenith/data --minecraft-data <minecraft-data>/data/bedrock/1.26.60/blocks.json --check
+```
+
+Not regenerated by `refresh`, each for its reason: `block_palette.nbt` (the Endstone export of the 1.26.52 palette plus the families `update-block-states` takes from Dragonfly), `legacy/item_ids_2193.json` (a frozen migration table), `block_definitions.json` (Zenith's own rules) and the files the manifest marks hand-authored.

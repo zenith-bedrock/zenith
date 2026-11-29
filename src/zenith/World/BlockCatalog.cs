@@ -81,7 +81,8 @@ sealed class BlockCatalog
     public BlockCatalog(
         BlockPalette palette,
         FrozenDictionary<string, BlockProperty> properties,
-        FrozenDictionary<string, BlockDefinition> definitions)
+        FrozenDictionary<string, BlockDefinition> definitions,
+        FrozenDictionary<string, BlockFact> facts)
     {
         Palette = palette;
         _properties = properties;
@@ -91,6 +92,9 @@ sealed class BlockCatalog
         foreach (var family in States.Families)
         {
             family.Surface = Surfaces.GetValueOrDefault(family.Name, BlockSurface.Normal);
+            var fact = facts.TryGetValue(family.Name, out var reported) ? reported : (BlockFact?)null;
+            family.Falls = fact?.Falls ?? false;
+            family.Dig = DeriveDig(family, fact);
             if (properties.TryGetValue(family.Name, out var property))
             {
                 family.BlastResistance = property.BlastResistance;
@@ -105,7 +109,6 @@ sealed class BlockCatalog
             family.Kind = definition.Kind;
             family.Traits = definition.Traits;
             Validate(family, definition, problems);
-            family.Dig = DeriveDig(family, definition);
         }
 
         if (problems.Count > 0)
@@ -156,7 +159,7 @@ sealed class BlockCatalog
         return kind is BlockKind.Door or BlockKind.Trapdoor or BlockKind.FenceGate && States.Bit(runtimeId, StateKeys.Open);
     }
 
-    /// <summary>Derived dig profile for a supported, breakable block; false for unsupported or unbreakable ones.</summary>
+    /// <summary>How the block digs, derived from its hardness and the BDS facts; false for unbreakable ones. Not a permission to dig it.</summary>
     public bool TryGetDigProfile(int runtimeId, out DigProfile profile)
     {
         profile = default;
@@ -165,15 +168,17 @@ sealed class BlockCatalog
         return true;
     }
 
-    private DigProfile? DeriveDig(BlockFamily family, BlockDefinition definition)
+    /// <summary>
+    /// Hardness from <c>block_properties.json</c>; effective tools, harvest rule and minimum level from what BDS reported (ADR §186).
+    /// A block BDS could not roll loot for, or that the properties do not list or mark unbreakable, has no profile. Whether survival may
+    /// dig a block at all is <see cref="Blocks.TryGetDigProfile"/>'s decision (supported by a definition, or handled in code).
+    /// </summary>
+    private DigProfile? DeriveDig(BlockFamily family, BlockFact? fact)
     {
-        if (definition.Kind == BlockKind.Unsupported) return null;
         if (!_properties.TryGetValue(family.Name, out var property) || property.IsUnbreakable) return null;
+        if (fact is not { LootWith: not null } reported) return null;
 
-        // BreakDuration divides by DestroySpeed, so instant blocks use the smallest positive speed (indistinguishable
-        // from instant at 20 TPS) — the same convention as the curated ground-cover rows (ADR §137).
-        var speed = property.Hardness <= 0 ? 0.1 : property.Hardness;
-        var requires = definition.RequiresTool;
-        return new DigProfile(speed, requires ? definition.Tool : ToolKind.None, definition.Tool, requires, definition.Tier);
+        var (harvest, tools) = reported.HarvestRule();
+        return new DigProfile(property.Hardness, reported.EffectiveTools, harvest, tools, reported.MinHarvestLevel);
     }
 }

@@ -48,7 +48,7 @@ The 2026-10-12 refresh was extracted from official BDS **1.26.52.3**, with Endst
 
 This rollout assumes a **fresh world and player stores**, as selected by the operator. Persisted numeric item IDs and block states can change identity across palettes; no migration of old saves is implemented by this update. The smoke test uses a separate temporary world and does not delete operator data.
 
-Curated gameplay subsets (`Blocks`, `DigProfiles`, `CreativeCatalog`) are intentional — full registry fidelity is wire via palettes, not every block is placeable/diggable yet.
+Curated gameplay subsets (`Blocks`, `block_definitions.json`, `CreativeCatalog`) are intentional — full registry fidelity is wire via palettes, not every block is placeable/diggable yet.
 
 ## External references (study only — **not** vendored, **not** runtime deps)
 

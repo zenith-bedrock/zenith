@@ -10,7 +10,7 @@ namespace Zenith.Tests;
 public class ItemWearTests
 {
     private static readonly ItemPalette Palette = ItemPaletteLoader.FromEmbeddedResource();
-    private static readonly ItemDurability Table = ItemDurability.CreateDefault(Palette);
+    private static readonly ItemDurability Table = ItemDurability.Create(Palette, VanillaItems.LoadEmbedded());
 
     public ItemWearTests() => Blocks.EnsureLoaded();
 

@@ -60,14 +60,9 @@ sealed class CreativeCatalog
 
     public IReadOnlyList<GroupSnapshot> Groups => _groups;
 
-    public static CreativeCatalog CreateDefault() =>
-        CreateDefault(ItemPaletteLoader.FromEmbeddedResource());
-
     public static CreativeCatalog CreateDefault(ItemPalette itemPalette)
     {
         Blocks.EnsureLoaded();
-        Tools.Load(itemPalette);
-        DigProfiles.EnsureLoaded();
 
         // The catalog is the one BDS sent: its groups in order and every item with the creative id BDS assigned (ADR §185).
         var data = CreativeItemsLoader.FromEmbeddedResource(itemPalette);

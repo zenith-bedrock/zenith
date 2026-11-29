@@ -116,9 +116,9 @@ Wave-2 extremes: `bun run smoke:wave2` (peer-ground → … → gravity → reco
 ```text
 1. Name exists in block palette dump
 2. Blocks.* const if hot path needs it
-3. IsPlaceable allowlist (= PlaceAllowlist; no second set)
-4. DigProfiles.Register(rid, DestroySpeed, harvest, effective, requiresCorrectTool)
-   (tests: DigProfiles.OverrideForTests — scoped, no full-table reset)
+3. A row in data/block_definitions.json (kind, traits, drop): a block without one is Unsupported
+4. Nothing to type for digging: hardness is in block_properties.json, effective/harvest tools and tier in
+   vanilla_blocks.json (what BDS reported, ADR §186); Blocks.TryGetDigProfile reads them
 5. Leaf test: BreakTicks (and place reject if needed); no Packets / no class BlockFoo
 ```
 
@@ -126,14 +126,14 @@ Wave-2 extremes: `bun run smoke:wave2` (peer-ground → … → gravity → reco
 
 ```text
 1. Name in ItemPalette
-2. Tools.Register path (Tools = ToolProfiles façade — kind + tier)
+2. Nothing to register: kind and tier come from the item's BDS tags in vanilla_items.json (ADR §186)
 3. CreativeCatalog Item StackId
 4. Test: StackKind.Item + ToNetworkStack BlockRuntimeId=0
 ```
 
 **Recipes:** exact `StackId` match (no facing merge). Block recipes use `StackKind.Block` only.
 
-**Missing DigProfiles** = Survival cannot dig that rid (reject). Not the same as an explicit unbreakable profile later.
+**No dig profile** (`Blocks.TryGetDigProfile` false: unsupported, unbreakable, or no BDS loot facts) = Survival cannot dig that rid (reject).
 
 **Persistence:** `SlotBlob` v2 on write; v1 `inv:`/`ct:` migrate-on-read (`Tools.IsTool` → Item).
 

@@ -12,7 +12,7 @@ internal static class TestRecipes
     private static readonly Lazy<RecipeRegistry> Registry = new(() =>
     {
         Blocks.EnsureLoaded();
-        return RecipeRegistry.CreateDefault();
+        return RecipeRegistry.CreateDefault(ItemPalette.Current);
     });
 
     public static RecipeRegistry Default => Registry.Value;

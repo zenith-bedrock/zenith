@@ -9,12 +9,6 @@ app.Configure(config =>
     config.AddCommand<RecipesCommand>("recipes")
         .WithDescription("Build recipes.json.gz from a stock BDS install's behaviour packs, oracle-verified against a CraftingData capture.");
 
-    config.AddCommand<DurabilityCommand>("durability")
-        .WithDescription("Build item_durability.json from a minecraft-data Bedrock items.json, cross-checked against the embedded item palette.");
-
-    config.AddCommand<StackSizesCommand>("stack-sizes")
-        .WithDescription("Build item_stack_sizes.json by item name from minecraft-data Bedrock items.json.");
-
     config.AddCommand<JoinStaticCommand>("join-static")
         .WithDescription("Import the captured join packets the server decodes into a model at load (world clocks, game rules, unlocked recipes).");
 
@@ -26,6 +20,15 @@ app.Configure(config =>
 
     config.AddCommand<JoinDataCommand>("join-data")
         .WithDescription("Build data/join/* and the jigsaw NBT from a BDS join capture, decoded with the server's typed packets (ADR 185).");
+
+    config.AddCommand<VanillaDumpCommand>("vanilla-dump")
+        .WithDescription("Build vanilla_items.json and vanilla_blocks.json from the lines the bds-dump behaviour pack printed on a stock BDS (ADR 186).");
+
+    config.AddCommand<BlockPropertiesCommand>("block-properties")
+        .WithDescription("Rebuild block_properties.json: hardness, blast resistance and light from a minecraft-data Bedrock blocks.json (ADR 186).");
+
+    config.AddCommand<RefreshCommand>("refresh")
+        .WithDescription("Regenerate every derived data file from its sources; --check proves the committed data is reproducible (ADR 185, 186).");
 
     config.AddCommand<ManifestCommand>("manifest")
         .WithDescription("Recompute the hashes in src/zenith/data/manifest.json; fail on a data file without provenance (ADR 185).");

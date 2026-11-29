@@ -1,179 +1,170 @@
 using System.Collections.Frozen;
-using System.Collections.Generic;
 
 namespace Zenith.World;
 
+/// <summary>
+/// Digging tool kinds. A tool is one kind; a block's effective and harvest tools are a set (<see cref="BlockFact"/>), hence flags.
+/// The names match the BDS tags they come from (<c>minecraft:is_pickaxe</c>, <c>minecraft:is_pickaxe_item_destructible</c>…).
+/// </summary>
+[Flags]
 enum ToolKind : byte
 {
     None = 0,
     Pickaxe = 1,
     Axe = 2,
-    Shovel = 3,
-    Hoe = 4
+    Shovel = 4,
+    Hoe = 8,
+    Sword = 16,
+    Shears = 32
 }
 
+/// <summary>Tool tiers, by the BDS item tag that names them (<c>minecraft:golden_tier</c>…). Order is not harvest order: see <see cref="ToolTiers"/>.</summary>
 enum ToolTier : byte
 {
     None = 0,
-    Wood = 1,
-    Stone = 2,
-    Iron = 3,
-    Diamond = 4
+    Wood,
+    Gold,
+    Stone,
+    Copper,
+    Iron,
+    Diamond,
+    Netherite
+}
+
+/// <summary>
+/// Per-tier game constants, keyed by tier as Dragonfly does (ADR §186). The harvest levels are confirmed by BDS: for every block, its tier
+/// tag predicts exactly which pickaxe tiers get its loot (<c>VanillaBlockFactsTests</c>).
+/// </summary>
+static class ToolTiers
+{
+    public static int HarvestLevel(this ToolTier tier) => tier switch
+    {
+        ToolTier.Wood or ToolTier.Gold => 1,
+        ToolTier.Stone or ToolTier.Copper => 2,
+        ToolTier.Iron => 3,
+        ToolTier.Diamond => 4,
+        ToolTier.Netherite => 5,
+        _ => 0
+    };
+
+    /// <summary>Mining speed of a tiered tool on a block it is effective on (bare hand = 1).</summary>
+    public static double MiningEfficiency(this ToolTier tier) => tier switch
+    {
+        ToolTier.Wood => 2,
+        ToolTier.Stone => 4,
+        ToolTier.Copper => 5,
+        ToolTier.Iron => 6,
+        ToolTier.Diamond => 8,
+        ToolTier.Netherite => 9,
+        ToolTier.Gold => 12,
+        _ => 1
+    };
+}
+
+/// <summary>The BDS tag names behind <see cref="ToolKind"/> and <see cref="ToolTier"/>, and the tools the BDS dump sampled.</summary>
+static class ToolKinds
+{
+    public static readonly (ToolKind Kind, string Tag)[] ItemTags =
+    [
+        (ToolKind.Pickaxe, "minecraft:is_pickaxe"), (ToolKind.Axe, "minecraft:is_axe"), (ToolKind.Shovel, "minecraft:is_shovel"),
+        (ToolKind.Hoe, "minecraft:is_hoe"), (ToolKind.Sword, "minecraft:is_sword"), (ToolKind.Shears, "minecraft:is_shears"),
+    ];
+
+    public static readonly (ToolTier Tier, string Tag)[] TierTags =
+    [
+        (ToolTier.Wood, "minecraft:wooden_tier"), (ToolTier.Gold, "minecraft:golden_tier"), (ToolTier.Stone, "minecraft:stone_tier"),
+        (ToolTier.Copper, "minecraft:copper_tier"), (ToolTier.Iron, "minecraft:iron_tier"), (ToolTier.Diamond, "minecraft:diamond_tier"),
+        (ToolTier.Netherite, "minecraft:netherite_tier"),
+    ];
+
+    public static readonly (ToolKind Kind, string Tag)[] DestructibleTags =
+    [
+        (ToolKind.Pickaxe, "minecraft:is_pickaxe_item_destructible"), (ToolKind.Axe, "minecraft:is_axe_item_destructible"),
+        (ToolKind.Shovel, "minecraft:is_shovel_item_destructible"), (ToolKind.Hoe, "minecraft:is_hoe_item_destructible"),
+        (ToolKind.Sword, "minecraft:is_sword_item_destructible"), (ToolKind.Shears, "minecraft:is_shears_item_destructible"),
+    ];
+
+    public static readonly (ToolTier Tier, string Tag)[] TierDestructibleTags =
+    [
+        (ToolTier.Stone, "minecraft:stone_tier_destructible"), (ToolTier.Iron, "minecraft:iron_tier_destructible"),
+        (ToolTier.Diamond, "minecraft:diamond_tier_destructible"),
+    ];
+
+    /// <summary>The best tool of each kind the dump rolled loot with (<c>tools/bedrock-data/bds-dump</c>).</summary>
+    public static readonly (ToolKind Kind, string Item)[] SampledTools =
+    [
+        (ToolKind.Pickaxe, "minecraft:netherite_pickaxe"), (ToolKind.Axe, "minecraft:netherite_axe"), (ToolKind.Shovel, "minecraft:netherite_shovel"),
+        (ToolKind.Hoe, "minecraft:netherite_hoe"), (ToolKind.Sword, "minecraft:netherite_sword"), (ToolKind.Shears, "minecraft:shears"),
+    ];
 }
 
 readonly record struct ToolInfo(ToolKind Kind, ToolTier Tier)
 {
     public static ToolInfo None => new(ToolKind.None, ToolTier.None);
 
-    /// <summary>Dragonfly / wiki BaseMiningEfficiency (hand = 1).</summary>
-    public double BaseMiningEfficiency => Tier switch
+    /// <summary>Tierless tools (shears) harvest what a wooden tool does, as in Dragonfly.</summary>
+    public int HarvestLevel => Kind == ToolKind.None ? 0 : Math.Max(1, Tier.HarvestLevel());
+
+    /// <summary>
+    /// Speed on a block this tool is effective on. Swords are effective only on the block BDS tags for them (cobweb), where vanilla gives
+    /// 15; shears use Dragonfly's 1.5 (ADR §186 leaves their per-block speeds out).
+    /// </summary>
+    public double MiningEfficiency => Kind switch
     {
-        ToolTier.Wood => 2,
-        ToolTier.Stone => 4,
-        ToolTier.Iron => 6,
-        ToolTier.Diamond => 8,
-        _ => 1
+        ToolKind.None => 1,
+        ToolKind.Sword => 15,
+        ToolKind.Shears => 1.5,
+        _ => Tier.MiningEfficiency()
     };
+
+    public static ToolInfo FromTags(IReadOnlySet<string> tags)
+    {
+        var kind = ToolKind.None;
+        foreach (var (k, tag) in ToolKinds.ItemTags)
+            if (tags.Contains(tag)) { kind = k; break; }
+        if (kind == ToolKind.None) return None;
+        var tier = ToolTier.None;
+        foreach (var (t, tag) in ToolKinds.TierTags)
+            if (tags.Contains(tag)) { tier = t; break; }
+        return new ToolInfo(kind, tier);
+    }
 }
 
 /// <summary>
-/// Curated dig tool profiles (ADR §27 / §55). Public façade name is <c>Tools</c>;
-/// this <b>is</b> the sparse ToolProfiles map (kind + tier by item network id).
-/// Inventory stores tools as <see cref="StackId"/> with <see cref="StackKind.Item"/>.
+/// The digging tool each item network id is, read from the BDS item tags (ADR §186). Built once per item palette by
+/// <c>ServerResources.Load</c>; a read before that throws instead of indexing another palette.
 /// </summary>
 static class Tools
 {
-    private static readonly Lock LoadGate = new();
+    private static volatile FrozenDictionary<int, ToolInfo>? _byNetworkId;
 
-    /// <summary>
-    /// One immutable generation of the tool tables. A (re)load builds a whole new <see cref="Table"/> off to the side and publishes it
-    /// with a single reference write, so a reader on another thread sees either the old tables or the new ones, never a half-filled map.
-    /// </summary>
-    private sealed record Table(
-        FrozenDictionary<int, ToolInfo> ByNetworkId,
-        FrozenDictionary<int, string> NameByNetworkId,
-        FrozenDictionary<string, int> NetworkIdByName);
-
-    private static volatile Table? _table;
-
-    public static IReadOnlyList<string> CuratedNames { get; } =
-    [
-        "minecraft:wooden_pickaxe",
-        "minecraft:wooden_axe",
-        "minecraft:wooden_shovel",
-        "minecraft:wooden_hoe",
-        "minecraft:stone_pickaxe",
-        "minecraft:stone_axe",
-        "minecraft:stone_shovel",
-        "minecraft:stone_hoe",
-        "minecraft:iron_pickaxe",
-        "minecraft:iron_axe",
-        "minecraft:iron_shovel",
-        "minecraft:iron_hoe",
-        "minecraft:diamond_pickaxe",
-        "minecraft:diamond_axe",
-        "minecraft:diamond_shovel",
-        "minecraft:diamond_hoe",
-        "minecraft:golden_hoe",
-        "minecraft:netherite_hoe"
-    ];
-
-    public static void EnsureLoaded() => _ = Current;
-
-    private static Table Current
-    {
-        get
-        {
-            if (_table is { } table) return table;
-            lock (LoadGate)
-                return _table ??= Build(ItemPaletteLoader.FromEmbeddedResource());
-        }
-    }
-
-    public static void Load(ItemPalette palette)
+    public static void Load(ItemPalette palette, VanillaItems items)
     {
         ArgumentNullException.ThrowIfNull(palette);
-        var table = Build(palette);
-        lock (LoadGate)
-            _table = table;
+        ArgumentNullException.ThrowIfNull(items);
+        var map = new Dictionary<int, ToolInfo>();
+        foreach (var entry in palette.Entries)
+        {
+            var tool = items.ToolOf(entry.Name);
+            if (tool.Kind != ToolKind.None) map.Add(entry.NetworkId, tool);
+        }
+        _byNetworkId = map.ToFrozenDictionary();
     }
 
-    private static Table Build(ItemPalette palette)
-    {
-        var byNetworkId = new Dictionary<int, ToolInfo>();
-        var nameByNetworkId = new Dictionary<int, string>();
-        var networkIdByName = new Dictionary<string, int>(StringComparer.Ordinal);
-
-        Register(palette, "minecraft:wooden_pickaxe", ToolKind.Pickaxe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:wooden_axe", ToolKind.Axe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:wooden_shovel", ToolKind.Shovel, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:wooden_hoe", ToolKind.Hoe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:stone_pickaxe", ToolKind.Pickaxe, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:stone_axe", ToolKind.Axe, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:stone_shovel", ToolKind.Shovel, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:stone_hoe", ToolKind.Hoe, ToolTier.Stone, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:iron_pickaxe", ToolKind.Pickaxe, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:iron_axe", ToolKind.Axe, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:iron_shovel", ToolKind.Shovel, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:iron_hoe", ToolKind.Hoe, ToolTier.Iron, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:diamond_pickaxe", ToolKind.Pickaxe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:diamond_axe", ToolKind.Axe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:diamond_shovel", ToolKind.Shovel, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:diamond_hoe", ToolKind.Hoe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:golden_hoe", ToolKind.Hoe, ToolTier.Wood, byNetworkId, nameByNetworkId, networkIdByName);
-        Register(palette, "minecraft:netherite_hoe", ToolKind.Hoe, ToolTier.Diamond, byNetworkId, nameByNetworkId, networkIdByName);
-        return new Table(byNetworkId.ToFrozenDictionary(), nameByNetworkId.ToFrozenDictionary(), networkIdByName.ToFrozenDictionary(StringComparer.Ordinal));
-    }
-
-    /// <summary>
-    /// Duplicates are checked within one pass only: <see cref="Load"/> re-running with a different <see cref="ItemPalette"/> is
-    /// deliberate (matches <see cref="CreativeCatalog.CreateDefault(ItemPalette)"/>'s real call site), but two curated names resolving
-    /// to the same network id within one pass is always a contributor mistake, never a valid state.
-    /// </summary>
-    private static void Register(
-        ItemPalette palette, string name, ToolKind kind, ToolTier tier,
-        Dictionary<int, ToolInfo> byNetworkId, Dictionary<int, string> nameByNetworkId, Dictionary<string, int> networkIdByName)
-    {
-        var id = palette.Require(name);
-        if (!byNetworkId.TryAdd(id, new ToolInfo(kind, tier)))
-            throw new InvalidOperationException($"Duplicate tool network id {id} ('{name}' collides with '{nameByNetworkId[id]}').");
-        nameByNetworkId[id] = name;
-        networkIdByName[name] = id;
-    }
+    private static FrozenDictionary<int, ToolInfo> Current => _byNetworkId
+        ?? throw new InvalidOperationException("The tool table is not loaded: ServerResources.Load builds it (a test calls Tools.Load).");
 
     public static bool TryAsTool(int stackTypeId, out ToolInfo tool)
     {
-        if (Current.ByNetworkId.TryGetValue(stackTypeId, out tool))
-            return true;
+        if (Current.TryGetValue(stackTypeId, out tool)) return true;
         tool = ToolInfo.None;
         return false;
     }
 
-    public static ToolInfo AsTool(int stackTypeId) =>
-        TryAsTool(stackTypeId, out var tool) ? tool : ToolInfo.None;
-
-    public static bool TryGetName(int networkId, out string name)
-    {
-        return Current.NameByNetworkId.TryGetValue(networkId, out name!);
-    }
+    public static ToolInfo AsTool(int stackTypeId) => TryAsTool(stackTypeId, out var tool) ? tool : ToolInfo.None;
 
     public static bool IsTool(int stackTypeId) => TryAsTool(stackTypeId, out _);
 
     public static bool IsHoe(StackId stack) =>
         stack.IsItem && TryAsTool(stack.Value, out var tool) && tool.Kind == ToolKind.Hoe;
-
-    public static int Require(string name)
-    {
-        if (Current.NetworkIdByName.TryGetValue(name, out var id))
-            return id;
-        throw new InvalidOperationException($"Curated tool missing '{name}'.");
-    }
-
-    public static IEnumerable<int> AllNetworkIds
-    {
-        get
-        {
-            return Current.ByNetworkId.Keys;
-        }
-    }
 }

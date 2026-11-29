@@ -178,7 +178,7 @@ public class GravityTests
     [Fact]
     public void CreativeCatalog_includes_gravel()
     {
-        var catalog = CreativeCatalog.CreateDefault();
+        var catalog = CreativeCatalog.CreateDefault(ItemPalette.Current);
         Assert.True(catalog.TryGet(CreativeCatalog.Gravel, out var id, out _));
         Assert.True(id.IsBlock);
         Assert.Equal(Blocks.Gravel, id.Value);

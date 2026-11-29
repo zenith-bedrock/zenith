@@ -43,8 +43,7 @@ public class SlotBlobPersistTests
     [Fact]
     public void SlotBlob_v1_migrate_tool_network_id_to_Item_kind()
     {
-        Tools.EnsureLoaded();
-        var pick = Tools.Require("minecraft:iron_pickaxe");
+        var pick = ItemPalette.Current.Require("minecraft:iron_pickaxe");
         // v1: version + (i32 value, i32 count) × 36, with the protocol 2193 network id the blob was written with (ADR §185).
         var blob = new byte[1 + PlayerInventory.FullInventorySize * 8];
         blob[0] = SlotBlob.Version1;

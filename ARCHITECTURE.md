@@ -156,11 +156,11 @@ Pastas = papéis (decide / transmit / serialize). `Network/` é só a fronteira 
 ```
 A Wire registry     BlockPalette / ItemPalette (dump completo)
 B Stack identity    StackId(Kind=Block|Item, Value) — inventário/chest/floor
-C Capability maps   DigProfiles / Tools (= ToolProfiles façade) — sem hierarquia Item/Block
+C Capability maps   Blocks.TryGetDigProfile / Tools, lidos dos fatos do BDS (ADR §186) — sem hierarquia Item/Block
 ```
 
 - `GetBlock` = só `BlockRuntimeId`.
-- Dig Survival sem entrada em `DigProfiles` = sem auth (não inventar DestroySpeed).
+- Dig Survival sem dig profile (`Blocks.TryGetDigProfile`) = sem auth (não inventar DestroySpeed).
 - Protocol mapeia `StackId` → `NetworkItemStack` (`ItemNetworkId` + `BlockRuntimeId` + `StackNetworkId` ISR).
 - Recipes = exact `StackId` (sem merge de facing).
 - Domínios pesados (double-chest §56, gravity §57, fluid, redstone) = ADR + system próprios — não colunas num DigProfile. Gravity = sparse pending cells (`GravityPendingStore`) que viram um `falling_block` real via `AddActorPacket` genérico (ADR §95) enquanto caem, resolvendo em `UpdateBlock` só ao pousar — não mais teleporte instantâneo de coluna.

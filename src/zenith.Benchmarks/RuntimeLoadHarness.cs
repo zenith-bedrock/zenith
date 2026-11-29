@@ -997,7 +997,6 @@ internal static class RuntimeLoadHarness
 
         public void PrepareWorldInteraction()
         {
-            Tools.EnsureLoaded();
             for (var i = 0; i < _players.Count; i++)
             {
                 var player = _players[i];
@@ -1007,7 +1006,7 @@ internal static class RuntimeLoadHarness
                 for (var slot = 0; slot < PlayerInventory.FullInventorySize; slot++)
                     player.Inventory.TrySetBlock(slot, Blocks.Air, 0);
                 player.Inventory.TrySetBlock(0, Blocks.Stone, PlayerInventory.MaxStack);
-                player.Inventory.TrySetItem(1, Tools.Require("minecraft:wooden_pickaxe"), 1);
+                player.Inventory.TrySetItem(1, ItemPalette.Current.Require("minecraft:wooden_pickaxe"), 1);
                 player.Inventory.TrySetBlock(2, Blocks.Dirt, PlayerInventory.MaxStack - 1);
             }
         }

@@ -16,16 +16,14 @@ readonly record struct DropSpec(
 }
 
 /// <summary>
-/// The server rules for one block type, as data (<c>data/block_definitions.json</c>): how it is classified, which tool
-/// harvests it, what it is made of and what it drops. Physical numbers (hardness…) live in <see cref="BlockProperty"/>.
+/// The server rules for one block type, as data (<c>data/block_definitions.json</c>): how it is classified, what it is made of and what
+/// it drops. Which tools dig and harvest it comes from what BDS reported (<see cref="BlockFact"/>, ADR §186); hardness lives in
+/// <see cref="BlockProperty"/>.
 /// A name missing from the file is <see cref="BlockKind.Unsupported"/>: unsimulated blocks are neither placeable nor
 /// breakable.
 /// </summary>
 sealed record BlockDefinition(
     BlockKind Kind,
-    ToolKind Tool = ToolKind.None,
-    ToolTier Tier = ToolTier.None,
-    bool RequiresTool = false,
     BlockTraits Traits = BlockTraits.None,
     DropSpec? Drop = null,
     string? MergesInto = null,
@@ -61,6 +59,11 @@ static class BlockDefinitionLoader
         if (row.ValueKind != JsonValueKind.Object)
             throw new InvalidOperationException($"{ResourceName}: '{name}' must be an object.");
 
+        foreach (var key in row.EnumerateObject())
+            if (!Keys.Contains(key.Name))
+                throw new InvalidOperationException($"{ResourceName}: '{name}' has unknown key '{key.Name}'" +
+                    (key.Name is "tool" or "tier" or "requiresTool" ? " (tools come from vanilla_blocks.json, ADR §186)." : "."));
+
         var kind = Required<BlockKind>(name, row, "kind");
         var traits = BlockTraits.None;
         if (row.TryGetProperty("traits", out var list))
@@ -72,14 +75,14 @@ static class BlockDefinitionLoader
 
         return new BlockDefinition(
             kind,
-            Optional<ToolKind>(name, row, "tool"),
-            Optional<ToolTier>(name, row, "tier"),
-            row.TryGetProperty("requiresTool", out var requires) && requires.GetBoolean(),
             traits,
             drop,
             row.TryGetProperty("mergesInto", out var merges) ? merges.GetString() : null,
             matureDrop);
     }
+
+    private static readonly FrozenSet<string> Keys =
+        new[] { "kind", "traits", "drop", "mergesInto", "matureDrop" }.ToFrozenSet(StringComparer.Ordinal);
 
     private static DropSpec ParseDrop(string name, JsonElement d)
     {
@@ -102,9 +105,6 @@ static class BlockDefinitionLoader
         row.TryGetProperty(key, out var value)
             ? ParseEnum<T>(name, key, value.GetString())
             : throw new InvalidOperationException($"{ResourceName}: '{name}' is missing '{key}'.");
-
-    private static T Optional<T>(string name, JsonElement row, string key) where T : struct, Enum =>
-        row.TryGetProperty(key, out var value) ? ParseEnum<T>(name, key, value.GetString()) : default;
 
     private static T ParseEnum<T>(string name, string key, string? text) where T : struct, Enum =>
         Enum.TryParse<T>(text, out var value) && Enum.IsDefined(value)

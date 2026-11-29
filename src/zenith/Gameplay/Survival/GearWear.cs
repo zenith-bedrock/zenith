@@ -11,19 +11,12 @@ namespace Zenith.Gameplay.Survival;
 /// </summary>
 static class GearWear
 {
-    /// <summary>Wear a held item takes for one landed hit; 0 when it is not a weapon or tool.</summary>
+    /// <summary>Wear a held item takes for one landed hit, from its BDS tags (ADR §186): 1 for a sword or trident, 2 for a digging tool, else 0.</summary>
     public static int HitWearOf(string itemName)
     {
-        if (itemName == ItemNames.Trident) return 1;
-        var bare = ItemNames.Bare(itemName);
-        var separator = bare.LastIndexOf('_');
-        if (separator < 0) return 0;
-        return bare[(separator + 1)..] switch
-        {
-            "sword" => 1,
-            "axe" or "pickaxe" or "shovel" or "hoe" => 2,
-            _ => 0
-        };
+        var items = VanillaItems.Current;
+        if (items.HasTag(itemName, "minecraft:is_sword") || items.HasTag(itemName, "minecraft:is_trident")) return 1;
+        return items.ToolOf(itemName).Kind is ToolKind.Pickaxe or ToolKind.Axe or ToolKind.Shovel or ToolKind.Hoe ? 2 : 0;
     }
 
     public static bool WearsArmorFor(DamageCause cause) =>
@@ -38,7 +31,7 @@ static class GearWear
         var wear = HitWearOf(name);
         if (wear == 0) return;
 
-        var outcome = ItemWear.Apply(attacker.Durability, held, wear, out var after);
+        var outcome = ItemWear.Apply(ItemDurability.Current, held, wear, out var after);
         if (outcome == ItemWear.Outcome.NotDurable) return;
         if (!attacker.Inventory.TrySet(slot, after.IsEmpty ? StackId.FromBlock(Blocks.Air) : after.Id, after.IsEmpty ? 0 : after.Count)) return;
         attacker.Client.Inventory.SendInventoryContent(attacker.Inventory);
@@ -53,7 +46,7 @@ static class GearWear
         {
             var piece = wearer.Inventory.GetArmor(slot);
             if (piece.IsEmpty) continue;
-            if (ItemWear.Apply(wearer.Durability, piece, wear, out var after) == ItemWear.Outcome.NotDurable) continue;
+            if (ItemWear.Apply(ItemDurability.Current, piece, wear, out var after) == ItemWear.Outcome.NotDurable) continue;
             changed |= wearer.Inventory.TrySetArmor(slot, after.IsEmpty ? StackId.FromBlock(Blocks.Air) : after.Id, after.IsEmpty ? 0 : after.Count);
         }
 

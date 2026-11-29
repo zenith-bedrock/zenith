@@ -43,9 +43,11 @@ sealed record ServerResources(
             foreach (var name in required) palette.Require($"minecraft:{name}");
             // Saved item stacks are resolved by name against this palette (ADR §185).
             ItemPalette.SetCurrent(palette);
-            Tools.Load(palette);
-            ItemStackLimits.Load(palette);
-            DigProfiles.EnsureLoaded();
+            // Tool kinds and tiers, recipe tags, stack sizes and durability as a stock BDS reports them (ADR §186).
+            var vanilla = VanillaItems.LoadEmbedded();
+            VanillaItems.SetCurrent(vanilla);
+            Tools.Load(palette, vanilla);
+            ItemStackLimits.Load(palette, vanilla);
             BlockLoot.Load(palette);
             return palette;
         });
@@ -64,7 +66,7 @@ sealed record ServerResources(
         });
         var recipes = LoadStage("recipes", () => RecipeRegistry.CreateDefault(items));
         var brewing = LoadStage("brewing recipes", () => BrewingRecipeRegistry.CreateDefault(items));
-        var durability = LoadStage("item durability", () => ItemDurability.CreateDefault(items));
+        var durability = LoadStage("item durability", () => ItemDurability.Load(items, VanillaItems.Current));
         // The vanilla join packets that are the same for every player, typed and checked against BDS (ADR §185).
         var joinData = LoadStage("join data", () => Zenith.Packets.JoinData.LoadEmbedded());
         var creative = LoadStage("creative catalog", () =>
