@@ -27,7 +27,8 @@ sealed record BlockDefinition(
     BlockTraits Traits = BlockTraits.None,
     DropSpec? Drop = null,
     string? MergesInto = null,
-    DropSpec? MatureDrop = null);
+    DropSpec? MatureDrop = null,
+    DropSpec? SilkDrop = null);
 
 /// <summary>Reads <c>block_definitions.json</c>: name → <see cref="BlockDefinition"/>.</summary>
 static class BlockDefinitionLoader
@@ -72,17 +73,19 @@ static class BlockDefinitionLoader
 
         DropSpec? drop = row.TryGetProperty("drop", out var d) ? ParseDrop(name, d) : null;
         DropSpec? matureDrop = row.TryGetProperty("matureDrop", out var md) ? ParseDrop(name, md) : null;
+        DropSpec? silkDrop = row.TryGetProperty("silkDrop", out var sd) ? ParseDrop(name, sd) : null;
 
         return new BlockDefinition(
             kind,
             traits,
             drop,
             row.TryGetProperty("mergesInto", out var merges) ? merges.GetString() : null,
-            matureDrop);
+            matureDrop,
+            silkDrop);
     }
 
     private static readonly FrozenSet<string> Keys =
-        new[] { "kind", "traits", "drop", "mergesInto", "matureDrop" }.ToFrozenSet(StringComparer.Ordinal);
+        new[] { "kind", "traits", "drop", "mergesInto", "matureDrop", "silkDrop" }.ToFrozenSet(StringComparer.Ordinal);
 
     private static DropSpec ParseDrop(string name, JsonElement d)
     {

@@ -454,7 +454,7 @@ sealed class BlockEditSystem : IGameSystem
             if (shouldDrop)
             {
                 _rolled.Clear();
-                BlockLoot.Roll(previous, _random, _rolled);
+                BlockLoot.Roll(previous, _random, _rolled, LootTool.Of(player.Inventory.Get(player.SelectedHotbarSlot).Id));
                 foreach (var drop in _rolled)
                     requests.Add(new FloorDropFanout.DepositRequest(drop.Id, drop.Count));
             }
@@ -472,7 +472,7 @@ sealed class BlockEditSystem : IGameSystem
         if (!shouldDrop) return true;
 
         _rolled.Clear();
-        BlockLoot.Roll(previous, _random, _rolled);
+        BlockLoot.Roll(previous, _random, _rolled, LootTool.Of(player.Inventory.Get(player.SelectedHotbarSlot).Id));
         if (_rolled.Count == 0) return true;
 
         requests = [.. _rolled.Select(drop => new FloorDropFanout.DepositRequest(drop.Id, drop.Count))];
@@ -713,6 +713,8 @@ sealed class BlockEditSystem : IGameSystem
             return true;
 
         var held = player.Inventory.Get(player.SelectedHotbarSlot);
+        // A silk-touch tool harvests a block whose definition says what silk touch gets (ADR §189).
+        if (LootTool.Of(held.Id).SilkTouch > 0 && BlockLoot.HasSilkDrop(previousRuntimeId)) return true;
         var tool = held.Id.IsItem ? Tools.AsTool(held.Id.Value) : ToolInfo.None;
         return BreakDuration.IsHarvestable(profile, tool);
     }

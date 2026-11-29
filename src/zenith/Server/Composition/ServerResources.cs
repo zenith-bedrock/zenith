@@ -69,6 +69,13 @@ sealed record ServerResources(
         var recipes = LoadStage("recipes", () => RecipeRegistry.CreateDefault(items));
         var brewing = LoadStage("brewing recipes", () => BrewingRecipeRegistry.CreateDefault(items));
         var durability = LoadStage("item durability", () => ItemDurability.Load(items, VanillaItems.Current));
+        // Enchantments: names and levels from BDS, wire ids from the table (ADR §189); process-wide, like the other item tables.
+        LoadStage("enchantments", () =>
+        {
+            var registry = EnchantmentRegistry.Load(VanillaItems.Current);
+            EnchantmentRegistry.SetCurrent(registry);
+            return registry;
+        });
         // Smelting from the BDS packs and fuel times (ADR §188); the fuel table is process-wide, like the other item tables.
         var furnaceRecipes = LoadStage("furnace recipes", () =>
         {
