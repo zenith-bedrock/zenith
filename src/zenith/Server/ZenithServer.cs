@@ -108,15 +108,10 @@ class ZenithServer
                     "*** AUTH WARNING: auth.accept includes self-signed and/or offline. " +
                     "Clients may join without Xbox Live. Use accept: [xbox] before public exposure. ***");
             }
-            var players = new PlayerManager();
-            var clock = new GameClock();
-            var entities = new EntityRuntime(); // Phase XXI/XXII — ECS-authoritative storage for every actor species (mobs, minecart, projectile).
             var diagnostics = new ServerRuntimeDiagnostics();
             startupCleanup.Push(diagnostics.Dispose);
-            var gameLoop = new GameLoop(clock, players, serverLogger, diagnostics.Runtime, diagnostics.Tick, diagnostics.Pacing);
 
             var resources = ServerResources.Load(serverLogger);
-            var (blockPalette, itemPalette, recipes, brewing, durability, creative) = resources;
 
             _chunkStorage = CreateChunkStorage(config, serverLogger);
             if (_chunkStorage is IDisposable storage) startupCleanup.Push(storage.Dispose);
@@ -132,46 +127,19 @@ class ZenithServer
                 config.World.ChunkGenerationWorkers);
             startupCleanup.Push(() => world.StopGenerationAsync().AsTask().GetAwaiter().GetResult());
             WorldStates.LoadAll(world);
-            var eventBus = new EventBus(serverLogger);
-            // Permissions, policy sets and internal modules: one builder for the server and the tests (ADR §182).
-            var authority = ServerAuthority.Create(config, world, players, serverLogger, new WorldModuleStateStore(world));
-            var spawner = new MobSpawner(authority.Gate);
-            var services = new ServerServices(
-                gameLoop, diagnostics, players, world, itemPalette, recipes, durability, creative,
-                entities, new PlayerSpatialIndex(), spawner,
-                authority.Gate,
-                eventBus,
-                authority.BlockPolicies,
-                authority.ContainerPolicies,
-                authority.EnvironmentPolicies,
-                config.World.ChunkResidencySweepIntervalTicks,
-                brewing,
-                new Zenith.Gameplay.Survival.MovementAllowancePolicy(
-                    config.Movement.EnforceAllowance,
-                    config.Movement.StrikesBeforeCorrection,
-                    config.Movement.ToleranceMultiplier));
+
+            // One builder for the server, the tests and the benchmarks (ADR §184), then every gameplay system in tick order (ADR §182).
+            var runtime = ServerRuntime.Compose(config, serverLogger, world, resources, diagnostics);
             var compositionStarted = Stopwatch.GetTimestamp();
-            var worldModule = GameplayComposition.Register(services);
+            var worldModule = runtime.RegisterGameplay();
             serverLogger.Info($"startup: gameplay registration validated in {Stopwatch.GetElapsedTime(compositionStarted).TotalMilliseconds:F1} ms");
 
-            Context = new ServerContext(serverLogger, players, eventBus, clock, world, config, blockPalette, itemPalette, recipes, durability, creative, diagnostics, spawner, authority, brewing);
-            GameLoop = gameLoop;
+            Context = runtime.Context;
+            GameLoop = runtime.Loop;
             _gravity = worldModule.Gravity;
-
-            // First real EventBus domain consumers (ADR §78) — join/leave system chat.
-            eventBus.Subscribe<PlayerEnteredWorld>(e => PlayerPresenceAnnouncer.OnEntered(Context, e));
-            eventBus.Subscribe<PlayerLeftWorld>(e => PlayerPresenceAnnouncer.OnLeft(Context, e));
-
-            // ADR §114 — a departing player never calls ForgetOutsideRadius/TryAbandon for whatever
-            // chunks are still in their PlayerChunkTracker at disconnect time; without this, those
-            // chunks would leak as permanently "viewed" in ChunkResidencyIndex.
-            eventBus.Subscribe<PlayerQuitEvent>(e =>
-            {
-                var known = new List<(int X, int Z)>();
-                e.Player.Chunks.CopyKnown(known);
-                foreach (var (cx, cz) in known)
-                    world.ChunkResidency.Release(cx, cz);
-            });
+            var players = runtime.Players;
+            var clock = runtime.Clock;
+            var entities = runtime.Entities;
 
             _sessionHost = new GameSessionHost(Context);
             _transports = GameTransportFactory.Create(config, new GameTransportEnvironment(
@@ -187,7 +155,7 @@ class ZenithServer
             serverLogger.Info(RuntimeTelemetry.DescribeGc());
             var diagnosticsFileTicks = 0L;
             const long diagnosticsFileEveryTicks = 20 * 30; // Same ~30s cadence as RuntimeTelemetry's console line.
-            gameLoop.SetTickObserver(elapsed =>
+            GameLoop.SetTickObserver(elapsed =>
             {
                 var actors = entities.Entities.AliveCount +
                              world.FallingBlocks.Active.Count + world.FloorDrops.Count;

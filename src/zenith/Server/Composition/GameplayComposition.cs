@@ -8,6 +8,7 @@ using Zenith.Gameplay.Inventory;
 using Zenith.Gameplay.Runtime;
 using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.WorldInteraction;
+using Zenith.Gameplay.WorldInteraction.Fluids;
 using Zenith.Player;
 using Zenith.World;
 
@@ -37,7 +38,8 @@ sealed record ServerServices(
     EnvironmentChangePolicies EnvironmentPolicies,
     int ChunkResidencySweepIntervalTicks,
     BrewingRecipeRegistry Brewing,
-    MovementAllowancePolicy MovementAllowance)
+    MovementAllowancePolicy MovementAllowance,
+    BucketItems Buckets)
 {
     /// <summary>Registers <paramref name="system"/> on the loop under the timing name its class declares with <see cref="GameSystemAttribute"/>.</summary>
     public void Register(IGameSystem system) =>

@@ -49,7 +49,7 @@ public sealed class ClientPortsTests
     [Fact]
     public void A_headless_player_without_a_world_fails_loudly_instead_of_with_a_null_reference()
     {
-        var player = new Zenith.Player.Player("ghost", session: null!, runtimeId: 1, uuid: Guid.NewGuid());
+        var player = new Zenith.Player.Player("ghost", connection: null!, runtimeId: 1, uuid: Guid.NewGuid());
         Assert.Throws<InvalidOperationException>(() => player.Level);
         Assert.Throws<InvalidOperationException>(() => player.ItemPalette);
     }

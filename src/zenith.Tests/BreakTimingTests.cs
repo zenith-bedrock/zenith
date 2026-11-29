@@ -60,7 +60,7 @@ public class BreakTimingTests
     [Fact]
     public void BeginBreak_same_cell_keeps_started_tick_when_not_restarted()
     {
-        var player = new Player.Player("miner", session: null!, runtimeId: 1, uuid: Guid.NewGuid());
+        var player = new Player.Player("miner", connection: null!, runtimeId: 1, uuid: Guid.NewGuid());
         player.Dig.BeginBreak(1, 2, 3, tick: 100, requiredTicks: 60);
         Assert.True(player.Dig.IsBreakTarget(1, 2, 3));
         Assert.Equal(100ul, player.Dig.BreakStartedTick);
@@ -74,7 +74,7 @@ public class BreakTimingTests
     [Fact]
     public void BeginBreak_new_cell_replaces_target()
     {
-        var player = new Player.Player("miner", session: null!, runtimeId: 1, uuid: Guid.NewGuid());
+        var player = new Player.Player("miner", connection: null!, runtimeId: 1, uuid: Guid.NewGuid());
         player.Dig.BeginBreak(1, 2, 3, tick: 10, requiredTicks: 15);
         player.Dig.BeginBreak(4, 5, 6, tick: 20, requiredTicks: 150);
         Assert.True(player.Dig.IsBreakTarget(4, 5, 6));

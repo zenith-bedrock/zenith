@@ -9,7 +9,7 @@ public class OpenContainerSessionTests
     [Fact]
     public void Stale_close_does_not_clear_the_active_container()
     {
-        var player = new Player.Player("viewer", session: null!, runtimeId: 1, uuid: Guid.NewGuid());
+        var player = new Player.Player("viewer", connection: null!, runtimeId: 1, uuid: Guid.NewGuid());
         var opened = player.Windows.OpenChestContainer(2, 0, OpenChestView.Single(1, 64, 1));
 
         Assert.False(player.Windows.TryCloseContainer(windowId: 0, windowType: 0xff, out _));
@@ -24,7 +24,7 @@ public class OpenContainerSessionTests
     [Fact]
     public void Every_open_receives_a_new_generation_even_when_reopening_the_same_target()
     {
-        var player = new Player.Player("viewer", session: null!, runtimeId: 1, uuid: Guid.NewGuid());
+        var player = new Player.Player("viewer", connection: null!, runtimeId: 1, uuid: Guid.NewGuid());
         var first = player.Windows.OpenPlayerContainer(0, 0xff);
         var second = player.Windows.OpenPlayerContainer(0, 0xff);
 

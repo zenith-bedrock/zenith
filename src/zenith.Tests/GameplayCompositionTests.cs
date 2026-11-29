@@ -15,17 +15,12 @@ namespace Zenith.Tests;
 
 public sealed class GameplayCompositionTests
 {
+    /// <summary>The runtime the server composes (ADR §184), with every gameplay system registered as the server registers them.</summary>
     private static (GameLoop Loop, WorldModule World, ServerServices Services) Compose()
     {
         var fx = new IntentTestFixture();
-        var diagnostics = new ServerRuntimeDiagnostics();
-        var loop = new GameLoop(fx.Clock, fx.Players, fx.Context.Logger);
-        var services = new ServerServices(
-            loop, diagnostics, fx.Players, fx.World, fx.Context.ItemPalette, fx.Context.Recipes, fx.Context.Durability,
-            fx.Context.Creative, new EntityRuntime(), new PlayerSpatialIndex(),
-            new MobSpawner(), fx.Context.Gate, fx.Context.EventBus, fx.Context.BlockPolicies, fx.Context.ContainerPolicies, fx.Context.EnvironmentPolicies, ChunkResidencySweepIntervalTicks: 200,
-            fx.Context.Brewing, MovementAllowancePolicy.Disabled);
-        return (loop, GameplayComposition.Register(services), services);
+        var world = fx.Runtime.RegisterGameplay();
+        return (fx.Runtime.Loop, world, fx.Runtime.Services);
     }
 
     /// <summary>

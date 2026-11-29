@@ -148,4 +148,12 @@ public class OutputBacklogBudgetTests
         Assert.True(session.IsClosed);
         Assert.Equal(1, listener.Closes);
     }
+    /// <summary>ADR §184: a transport that never starts (a test double, a server that failed to boot) owns no socket.</summary>
+    [Fact]
+    public void Constructing_a_server_opens_no_socket()
+    {
+        var server = new RakNetServer(port: 0);
+        var listener = typeof(RakNetServer).GetField("_listener", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Assert.Null(listener.GetValue(server));
+    }
 }

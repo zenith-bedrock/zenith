@@ -1,6 +1,8 @@
 using Zenith.Gameplay.Ports;
 using Zenith.Player;
 
+using Zenith.Session;
+
 namespace Zenith.Protocol;
 
 /// <summary>

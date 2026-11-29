@@ -1,6 +1,6 @@
 # Codebase diagnosis — what stops Zenith growing healthily (2026-11-28)
 
-- Status: IN PROGRESS. Phase 1 (S1, S6, S7) done under ADR §183, approved by the user on 2026-11-28; see "Progress". The other phases start only after the user agrees on each.
+- Status: IN PROGRESS. Phase 1 (S1, S6, S7) done under ADR §183 and phase 2 (S5) under ADR §184, each approved by the user; see "Progress". The other phases start only after the user agrees on each.
 - Line numbers below describe the base commit; phase 1 moved several of the cited lines (handlers, `NetworkSession`, `World`).
 - Base commit: `b59590d` (plan 006 step 1, ADR §182), on `develop`. Every `file:line` below was re-read at that commit. A second session was editing the tree while this was written, so treat line numbers as approximate once later commits land.
 - References used (read-only): `falcon-reference` (`7c52bda3`, LGPL-3.0, studied, not copied), `bds-reference` (BDS 1.26.63.1 install plus decoded captures in `out/`), `essential-reference` (PocketMine), `dragonfly-reference`, `mojang-protocol-docs`.
@@ -259,6 +259,15 @@ Phases 1 and 2 come first because every later fix needs an honest harness and a 
 - One inbound exception boundary disconnects with context. An aborted pre-spawn releases every column it acquired. `RakNetSession.Close` is atomic and the close listener runs outside the lock.
 - On the loop, a column that is not resident is never loaded or generated: it reads as the unknown edge (bedrock) and refuses writes (`WorldThread`, `ResidentOnlyLoopReadsTests`).
 - Pulled forward from phase 5 because S7 needed it: opening a chest or a crafting table is re-checked on the tick (block and reach), so a client can no longer make the tick create chest storage on an arbitrary cell.
+
+**Phase 2 — done (ADR §184).** Every "done when" of phase 2 holds:
+- `ZenithServer`, `IntentTestFixture` and `RuntimeLoadHarness` all build their services with `ServerRuntime.Compose`. The server and `GameplayCompositionTests` register every system with `RegisterGameplay`; the load harness registers a measured subset on its own loop, each system constructed from the same services (the container policies, block policies, durability, events and movement allowance production uses).
+- `ServerContext` constructs nothing (`RuntimeCompositionTests`); the unused `BlockRegistry` member is gone. The quit → residency listener and the presence announcer are subscribed by the builder, so tests run them.
+- The domain `Player` holds only its client channel; the session layer reaches the network session through `player.Session` in `Zenith.Session`.
+- `RakNetServer` opens its socket when it starts, so tests open no sockets.
+- New tests cover two viewers on one chest, breaking an open chest, and conservation across chest, both players and the floor. The two bugs they exposed (only the actor was sent the chest's new content; breaking a chest left the other viewers' windows open) are fixed, as the brewing stand already behaved. Breaking a crafting table while another player uses it is still not handled; that is part of the container contract (phase 5).
+
+Left for the user to decide: `World/IBlockRegistry.cs` and `World/BlockRegistry.cs` (ADR §112's seam) are no longer referenced by any code. Deleting files needs the user's approval, so they stay until then.
 
 Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands still run on the network thread and return feedback (ADR §100).
 

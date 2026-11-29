@@ -26,7 +26,7 @@ sealed class WorldModule(EntityModuleOutputs entities)
         s.Register(new BlockDigSystem(s.World));
         s.Register(new BlockEditSystem(s.Players, s.World, s.Durability, s.BlockPolicies, s.Events));
         // Right after edits: a bucket is a block edit with its own item rules; the water it pours flows in block-update below.
-        s.Register(new BucketSystem(s.World, s.Players, new BucketItems(s.ItemPalette), s.BlockPolicies, s.Events, s.Durability, s.Spawner));
+        s.Register(new BucketSystem(s.World, s.Players, s.Buckets, s.BlockPolicies, s.Events, s.Durability, s.Spawner));
         s.Register(new ItemUseSystem(
             s.World, s.Players, s.ItemPalette, s.EnvironmentPolicies, s.Entities,
             entities.Projectiles, entities.Transients, entities.MobEffects, entities.MobHazards));

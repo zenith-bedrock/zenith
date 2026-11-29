@@ -13,9 +13,9 @@ namespace Zenith.Gameplay.Inventory;
 /// uses, inventory and hunger, which consume what it submits in the same tick.
 /// </summary>
 [GameSystem("held-actions")]
-sealed class HeldActionSystem(World.World world, ItemPalette palette) : IGameSystem
+sealed class HeldActionSystem(World.World world, ItemPalette palette, BucketItems buckets) : IGameSystem
 {
-    private readonly UseItemResolver _use = new(world, palette, new BucketItems(palette));
+    private readonly UseItemResolver _use = new(world, palette, buckets);
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {

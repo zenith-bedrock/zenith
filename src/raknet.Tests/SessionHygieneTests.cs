@@ -63,8 +63,14 @@ public class SessionHygieneTests
         Assert.Equal(0, server.ConnectionCount);
     }
 
+    /// <summary>A server that never starts and sends nothing: these tests look at session bookkeeping, not at datagrams (ADR §184).</summary>
+    private sealed class SilentServer() : RakNetServer(port: 0)
+    {
+        public override void Send(IPEndPoint endPoint, ReadOnlySpan<byte> buffer) { }
+    }
+
     private static RakNetServer CreateServer(uint maxPerAddress = 3) =>
-        new(0)
+        new SilentServer
         {
             MaxConnectionsPerAddress = maxPerAddress,
             MaxConnections = 20

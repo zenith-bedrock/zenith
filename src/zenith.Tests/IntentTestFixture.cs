@@ -9,6 +9,7 @@ using Zenith.Raknet;
 using Zenith.Logging;
 using Zenith.Binary;
 using Zenith.Server;
+using Zenith.Server.Composition;
 using Zenith.Session;
 using Zenith.Session.Handler;
 using Zenith.World;
@@ -53,34 +54,28 @@ file sealed class StubSessionHandler : ISessionHandler
 /// </summary>
 internal sealed class IntentTestFixture
 {
+    /// <summary>The server's catalogs, loaded once per test process by the same loader the server uses; immutable after load.</summary>
+    private static readonly Lazy<ServerResources> SharedResources = new(() => ServerResources.Load(new RecordingLogger()));
+
     public PlayerManager Players { get; }
     public World.World World { get; }
-    public GameClock Clock { get; } = new();
+    public GameClock Clock { get; }
     public RecordingRakNetServer Transport { get; } = new();
     public ServerContext Context { get; }
+    /// <summary>What the server composes, built by the same function (ADR §184). Gameplay systems are not registered: tests tick them.</summary>
+    public ServerRuntime Runtime { get; }
 
     private int _nextPort = 20000;
 
     public IntentTestFixture()
     {
         Blocks.EnsureLoaded();
-        var blockPalette = BlockPaletteLoader.FromEmbeddedResource();
-        var itemPalette = ItemPaletteLoader.FromEmbeddedResource();
-        Players = new PlayerManager();
         Log = new RecordingLogger();
         World = new World.World(new InMemoryChunkStorage(), Log);
-        Context = new ServerContext(
-            Log,
-            Players,
-            new EventBus(Log),
-            Clock,
-            World,
-            new ServerConfig(),
-            blockPalette,
-            itemPalette,
-            RecipeRegistry.CreateDefault(),
-            ItemDurability.CreateDefault(itemPalette),
-            CreativeCatalog.CreateDefault());
+        Runtime = ServerRuntime.Compose(new ServerConfig(), Log, World, SharedResources.Value);
+        Players = Runtime.Players;
+        Clock = Runtime.Clock;
+        Context = Runtime.Context;
     }
 
     /// <summary>Everything the server logged for this fixture.</summary>
@@ -93,7 +88,7 @@ internal sealed class IntentTestFixture
     /// The loop step that checks held-stack claims and resolves use-item requests (ADR §183). A test that sends a packet to a handler
     /// runs it where the server would: after the handler, before the system that consumes what it submits.
     /// </summary>
-    public void TickHeldActions() => new HeldActionSystem(World, Context.ItemPalette).Tick(Clock, Players.Online);
+    public void TickHeldActions() => new HeldActionSystem(World, Context.ItemPalette, Context.Buckets).Tick(Clock, Players.Online);
 
     /// <summary>The inventory step: window intents, requests and refusals in their FIFO order.</summary>
     public void TickInventory() => CreateInventorySystem().Tick(Clock, Players.Online);

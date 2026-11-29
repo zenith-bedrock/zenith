@@ -16,7 +16,10 @@ public class RakNetServer
     private const int RAKNET_TPS = 20;
     private static readonly TimeSpan RAKNET_TICK = TimeSpan.FromMilliseconds(1000.0 / RAKNET_TPS);
 
-    private readonly UdpClient _listener;
+    // Created when the transport starts, not when it is constructed: an instance that never starts (a test double, a server that
+    // failed to boot) owns no socket (ADR §184).
+    private UdpClient? _listener;
+    private readonly int _socketBufferBytes;
     private readonly CancellationTokenSource _cancellationTokenSource = new();
     private Task? _runTask;
     private Task? _shutdownTask;
@@ -94,7 +97,7 @@ public class RakNetServer
     public RakNetServer(int port, ulong? serverGuid = null, int socketBufferBytes = int.MaxValue)
     {
         Guid = serverGuid ?? GenerateGuid();
-        _listener = CreateListener(socketBufferBytes);
+        _socketBufferBytes = socketBufferBytes;
         RemoteEndPoint = new IPEndPoint(IPAddress.Any, port);
         _unconnected = new UnconnectedRakNet(this);
     }
@@ -211,7 +214,9 @@ public class RakNetServer
     private async Task RunCoreAsync()
     {
         Logger?.Debug("Starting RakNet connection...");
-        _listener.Client.Bind(RemoteEndPoint);
+        var listener = CreateListener(_socketBufferBytes);
+        _listener = listener;
+        listener.Client.Bind(RemoteEndPoint);
         OnListening?.Invoke(RemoteEndPoint);
         Logger?.Debug($"RakNet running at {RemoteEndPoint}");
 
@@ -240,7 +245,7 @@ public class RakNetServer
     {
         Logger?.Debug("Requesting RakNet shutdown...");
         _cancellationTokenSource.Cancel();
-        _listener.Close();
+        _listener?.Close();
         Task? run;
         lock (_lifecycleGate)
             run = _runTask;
@@ -261,7 +266,7 @@ public class RakNetServer
         {
             try
             {
-                var result = await _listener.ReceiveAsync(token);
+                var result = await _listener!.ReceiveAsync(token);
                 var buffer = result.Buffer;
                 Interlocked.Increment(ref _receivedDatagrams);
                 Interlocked.Add(ref _receivedBytes, buffer.Length);
@@ -368,7 +373,8 @@ public class RakNetServer
     /// </summary>
     public virtual void Send(IPEndPoint endPoint, ReadOnlySpan<byte> buffer)
     {
-        _listener.Client.SendTo(buffer, SocketFlags.None, endPoint);
+        var listener = _listener ?? throw new InvalidOperationException("The RakNet transport has not started; it has no socket to send from.");
+        listener.Client.SendTo(buffer, SocketFlags.None, endPoint);
         Interlocked.Increment(ref _sentDatagrams);
         Interlocked.Add(ref _sentBytes, buffer.Length);
     }

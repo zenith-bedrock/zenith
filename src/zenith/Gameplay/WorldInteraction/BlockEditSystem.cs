@@ -509,10 +509,16 @@ sealed class BlockEditSystem : IGameSystem
         if (pairView.TryGetOther(edit.X, edit.Y, edit.Z, out partnerX, out partnerY, out partnerZ))
             lidPartner = _world.Chests.ClearOpeners(partnerX, partnerY, partnerZ);
 
+        // Every viewer's window closes, as the brewing stand's do (ADR §184): a window left open on a chest that no longer exists
+        // would have the server refuse everything its client does next.
         foreach (var peer in online)
         {
-            if (peer.Windows.OpenChest is { } open && open.Contains(edit.X, edit.Y, edit.Z))
-                _ = peer.Windows.TryClearOpenContainer(out _);
+            if (peer.Windows.OpenChest is { } open && open.Contains(edit.X, edit.Y, edit.Z) &&
+                peer.Windows.TryClearOpenContainer(out var closed))
+            {
+                peer.Client.Inventory.EndOpenContainerSession();
+                peer.Client.Inventory.SendContainerClose(closed.WindowId, closed.WindowType);
+            }
         }
 
         if (lidBroken)

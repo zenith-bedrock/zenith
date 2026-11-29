@@ -101,7 +101,16 @@ sealed class StackRequestApplier
         if (player.Windows.InventoryWindowOpen)
             protocol.SendUiInventoryContent(player);
         if (before.Chest is { } openAfter)
+        {
             protocol.SendChestContent(_world.Chests, openAfter);
+            // Every other player looking into the same chest sees the change too, as the brewing stand's viewers do (ADR §184).
+            foreach (var peer in online)
+            {
+                if (!peer.IsInGame || peer.RuntimeId == player.RuntimeId) continue;
+                if (peer.Windows.OpenChest is { } peerView && peerView.Contains(openAfter.PrimaryX, openAfter.PrimaryY, openAfter.PrimaryZ))
+                    peer.Client.Inventory.SendChestContent(_world.Chests, peerView);
+            }
+        }
         if (before.BrewingStand is { } openStand &&
             _world.BrewingStands.TryGet(openStand.X, openStand.Y, openStand.Z, out var standAfter))
         {

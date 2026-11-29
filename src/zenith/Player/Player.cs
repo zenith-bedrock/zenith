@@ -1,5 +1,4 @@
 using Zenith.Gameplay.Permissions;
-using Zenith.Session;
 using Zenith.Gameplay.Survival;
 using Zenith.World;
 
@@ -36,10 +35,14 @@ class Player
     private volatile bool _isSpawning;
 
     public string Username { get; }
-    public NetworkSession Session { get; }
+    /// <summary>
+    /// The channel this player was created with: its network session in the server, a test double otherwise. The domain sees only the
+    /// port; the session layer reaches the concrete session through <c>Zenith.Session</c>'s <c>player.Session</c> (ADR §184).
+    /// </summary>
+    public Zenith.Gameplay.Ports.IClientChannel Connection { get; }
 
     /// <summary>This player's connection as gameplay sees it: ports only, no session, packet or protocol type.</summary>
-    public Zenith.Gameplay.Ports.IClientChannel Client => _client ?? Session;
+    public Zenith.Gameplay.Ports.IClientChannel Client => _client ?? Connection;
 
     /// <summary>
     /// Replaces the channel gameplay uses to reach this player's client (default: its session). A headless or scripted player, or a
@@ -253,7 +256,7 @@ class Player
 
     public Player(
         string username,
-        NetworkSession session,
+        Zenith.Gameplay.Ports.IClientChannel connection,
         long runtimeId,
         Guid uuid,
         GameMode gameMode = GameMode.Survival,
@@ -264,7 +267,7 @@ class Player
     {
         Trust = trust;
         Username = username;
-        Session = session;
+        Connection = connection;
         _level = level;
         _itemPalette = itemPalette;
         RuntimeId = runtimeId;

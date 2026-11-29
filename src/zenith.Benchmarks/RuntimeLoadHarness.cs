@@ -11,6 +11,7 @@ using Zenith.Raknet.Enumerator;
 using Zenith.Logging;
 using Zenith.Binary;
 using Zenith.Server;
+using Zenith.Server.Composition;
 using Zenith.Session;
 using Zenith.Session.Handler;
 using Zenith.World;
@@ -507,6 +508,9 @@ internal static class RuntimeLoadHarness
 
     private sealed class RuntimeHost : IDisposable
     {
+        /// <summary>The server's catalogs, loaded once by the server's own loader (ADR §184).</summary>
+        private static readonly Lazy<ServerResources> SharedResources = new(() => ServerResources.Load(new SilentLogger()));
+
         private readonly List<Player.Player> _players = [];
         private readonly List<NetworkSession> _sessions = [];
         private readonly PlayerManager _playerManager;
@@ -541,9 +545,6 @@ internal static class RuntimeLoadHarness
 
             Blocks.EnsureLoaded();
             var logger = new SilentLogger();
-            var players = new PlayerManager();
-            _playerManager = players;
-            var clock = new GameClock();
             RuntimeDiagnostics = instrumentWorldgen ? new ServerRuntimeDiagnostics() : null;
             var terrain = noiseTerrain
                 ? new NoiseTerrainProvider(seed: 42, RuntimeDiagnostics?.Worldgen)
@@ -558,11 +559,15 @@ internal static class RuntimeLoadHarness
                 generationWorkers);
             World = world;
             WorldDiagnostics = includeWorldInteractionDiagnostics ? new WorldInteractionDiagnostics() : null;
-            var blockPalette = BlockPaletteLoader.FromEmbeddedResource();
-            var itemPalette = ItemPaletteLoader.FromEmbeddedResource();
-            var context = new ServerContext(logger, players, new EventBus(logger), clock, world,
-                config, blockPalette, itemPalette, RecipeRegistry.CreateDefault(), ItemDurability.CreateDefault(itemPalette), CreativeCatalog.CreateDefault(),
-                RuntimeDiagnostics);
+            // The same builder as the server and the tests (ADR §184). The harness registers a measured subset of systems on its own
+            // loop (with its own timings), each constructed from these production services.
+            var runtime = ServerRuntime.Compose(config, logger, world, SharedResources.Value, RuntimeDiagnostics);
+            var services = runtime.Services;
+            var context = runtime.Context;
+            var players = runtime.Players;
+            _playerManager = players;
+            var clock = runtime.Clock;
+            var itemPalette = context.ItemPalette;
 
             Loop = new GameLoop(
                 clock,
@@ -571,7 +576,7 @@ internal static class RuntimeLoadHarness
                 RuntimeDiagnostics?.Runtime ?? WorldDiagnostics?.Runtime,
                 RuntimeDiagnostics?.Tick ?? WorldDiagnostics?.Tick ?? default);
             Loop.Register(new TimeSyncSystem());
-            Loop.Register(new MovementSystem(players));
+            Loop.Register(new MovementSystem(players, services.MovementAllowance));
             var playerSpatial = new PlayerSpatialIndex();
             Loop.Register(new PlayerSpatialIndexSystem(playerSpatial));
             Loop.Register(new ChatSystem());
@@ -649,19 +654,19 @@ internal static class RuntimeLoadHarness
             }
             Loop.Register(new BlockDigSystem(world));
             if (WorldDiagnostics is { } timings)
-                Loop.Register(new BlockEditSystem(players, world, ItemDurability.CreateDefault(itemPalette)), timings.BlockEdit);
+                Loop.Register(new BlockEditSystem(players, world, context.Durability, context.BlockPolicies, context.EventBus), timings.BlockEdit);
             else
-                Loop.Register(new BlockEditSystem(players, world, ItemDurability.CreateDefault(itemPalette)));
-            Loop.Register(new GravitySystem(world, players, new Zenith.Gameplay.Policy.EnvironmentChangePolicies()));
+                Loop.Register(new BlockEditSystem(players, world, context.Durability, context.BlockPolicies, context.EventBus));
+            Loop.Register(new GravitySystem(world, players, context.EnvironmentPolicies));
             if (WorldDiagnostics is { } floorTimings)
                 Loop.Register(new FloorDropSystem(world), floorTimings.FloorDrop);
             else
                 Loop.Register(new FloorDropSystem(world));
             Loop.Register(new ExperienceOrbSystem(world));
             if (WorldDiagnostics is { } inventoryTimings)
-                Loop.Register(new InventorySystem(players, world, context.Recipes, context.Creative), inventoryTimings.Inventory);
+                Loop.Register(new InventorySystem(players, world, context.Recipes, context.Creative, context.ContainerPolicies), inventoryTimings.Inventory);
             else
-                Loop.Register(new InventorySystem(players, world, context.Recipes, context.Creative));
+                Loop.Register(new InventorySystem(players, world, context.Recipes, context.Creative, context.ContainerPolicies));
             Loop.Register(new EquipmentSystem());
             if (includeChunkStream)
             {

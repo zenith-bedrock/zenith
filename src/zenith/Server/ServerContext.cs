@@ -15,8 +15,8 @@ using Zenith.Gameplay.Inventory;
 namespace Zenith.Server;
 
 /// <summary>
-/// Bundle explícito das dependências centrais do servidor. Passado por construtor pra quem
-/// precisar delas, em vez de singleton global.
+/// Explicit bundle of the server's shared dependencies, handed by constructor to whoever needs them instead of a global singleton. It
+/// is a projection of what <see cref="ServerRuntime.Compose"/> built: its constructor only assigns (ADR §184).
 /// </summary>
 class ServerContext
 {
@@ -27,7 +27,6 @@ class ServerContext
     public World.World World { get; }
     public ServerConfig Config { get; }
     public BlockPalette BlockPalette { get; }
-    public IBlockRegistry BlockRegistry { get; }
     public ItemPalette ItemPalette { get; }
     public RecipeRegistry Recipes { get; }
     public BrewingRecipeRegistry Brewing { get; }
@@ -50,15 +49,11 @@ class ServerContext
         GameClock clock,
         World.World world,
         ServerConfig config,
-        BlockPalette blockPalette,
-        ItemPalette itemPalette,
-        RecipeRegistry recipes,
-        ItemDurability durability,
-        CreativeCatalog creative,
-        ServerRuntimeDiagnostics? diagnostics = null,
-        MobSpawner? spawner = null,
-        ServerAuthority? authority = null,
-        BrewingRecipeRegistry? brewing = null)
+        ServerResources resources,
+        ServerAuthority authority,
+        BucketItems buckets,
+        CommandRuntime commands,
+        ServerRuntimeDiagnostics diagnostics)
     {
         Logger = logger;
         PlayerManager = playerManager;
@@ -66,25 +61,20 @@ class ServerContext
         Clock = clock;
         World = world;
         Config = config;
-        BlockPalette = blockPalette;
-        BlockRegistry = new BlockRegistry();
-        ItemPalette = itemPalette;
-        Recipes = recipes;
-        Brewing = brewing ?? BrewingRecipeRegistry.CreateDefault(itemPalette);
-        Buckets = new BucketItems(itemPalette);
-        Durability = durability;
-        Creative = creative;
-        Diagnostics = diagnostics ?? new ServerRuntimeDiagnostics();
-        // The server passes the authority it composed; tests and benchmarks get one from the same builder (ADR §182).
-        authority ??= ServerAuthority.Create(config, world, playerManager, logger);
+        BlockPalette = resources.Blocks;
+        ItemPalette = resources.Items;
+        Recipes = resources.Recipes;
+        Brewing = resources.Brewing;
+        Durability = resources.Durability;
+        Creative = resources.Creative;
+        Buckets = buckets;
+        Diagnostics = diagnostics;
         Permissions = authority.Permissions;
         Gate = authority.Gate;
         BlockPolicies = authority.BlockPolicies;
         ContainerPolicies = authority.ContainerPolicies;
         EnvironmentPolicies = authority.EnvironmentPolicies;
         Protect = authority.Protect;
-        Commands = new CommandRuntime(
-            playerManager, Permissions, new DiagnosticsInvestigation(Diagnostics.Runtime, Diagnostics.Incidents), world.Rules, spawner,
-            contributions: [Protect.Command], difficulty: world.Difficulty, weather: world.Weather);
+        Commands = commands;
     }
 }
