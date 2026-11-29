@@ -231,7 +231,7 @@ sealed class TransientActorSystem : IGameSystem, ITransientActorSpawner
 
         if (_bodies is not null)
         {
-            foreach (var mobId in Query.With(_stores.Health, _stores.Positions))
+            foreach (var mobId in _stores.Actors.Near(cloudPos.X, cloudPos.Z, radius + 1f, currentTick))
             {
                 if (_stores.Corpses.Has(mobId) || !_stores.Positions.TryGet(mobId, out var mobPos)) continue;
                 if (mobCooldowns.TryGetValue(mobId, out var until) && age < until) continue;

@@ -158,7 +158,7 @@ sealed class Explosion(
         }
 
         if (Mobs is not { } dispatch) return;
-        foreach (var id in Query.With(stores.Health, stores.Positions))
+        foreach (var id in stores.Actors.Near(cx, cz, radius + MobWidth, tick))
         {
             if (id == excluding || stores.Corpses.Has(id)) continue;
             var pos = stores.Positions.TryGet(id, out var p0) ? p0 : default;

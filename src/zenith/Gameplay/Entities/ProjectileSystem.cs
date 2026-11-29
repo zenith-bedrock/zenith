@@ -17,15 +17,9 @@ namespace Zenith.Gameplay.Entities;
 ///
 /// Also where the old <c>ProjectileSystem → ZombieStore</c> coupling (audited per the phase brief,
 /// item 21) was replaced with a real cross-species hit query: <see cref="FindHitDamageableActor"/>
-/// resolves candidates against <c>_actorSpatial</c>, a chunk-bucketed index rebuilt once per Tick
-/// from <c>Query.With(stores.Health, stores.Positions)</c> — the driving store is Health,
-/// deliberately, since only migrated damageable actors have one and projectiles don't, making it
-/// the smaller set to iterate. Which system actually owns the hit entity and applies the damage is
-/// resolved via <see cref="DamageDispatch"/> (Phase XXII) — a small registered-handler list, not a
-/// hardcoded per-species chain. A global/generic spatial index was not warranted at Phase
-/// XXI/XXII's actor counts; Phase XXVIII's own audit is what justified this local, single-consumer
-/// <see cref="ChunkSpatialIndex{T}"/> use — see docs/history/phases/phase-xxi-ecs-foundation-findings.md,
-/// docs/history/phases/phase-xxii-ecs-roster-consolidation-findings.md and
+/// resolves candidates against the shared <see cref="ActorSpatialIndex"/> (<c>stores.Actors</c>, ADR §193), built once per tick for every
+/// area query. Which system owns the hit entity and applies the damage is resolved via <see cref="DamageDispatch"/>, a small
+/// registered-handler list, not a hardcoded per-species chain. The history of this index (a local one first, Phase XXVIII) is in
 /// docs/history/phases/phase-xxviii-spatial-query-scaling-findings.md.
 /// </summary>
 [GameSystem("projectile")]
@@ -67,12 +61,6 @@ sealed class ProjectileSystem : IGameSystem
     private readonly DamageDispatch _damage;
     private readonly Random _random;
     private readonly PlayerSpatialIndex _playerSpatial;
-    // Phase XXVIII — ECS damageable-actor candidates only (Health+Position), owned and rebuilt
-    // once per Tick from the same Query.With(Health, Positions) this system already drove. Not
-    // shared cross-system: no other current consumer needs "which damageable ECS actors are near
-    // X/Z," so keeping this local avoids a cross-system ownership/ordering question a shared index
-    // would raise for no proven benefit yet (see docs/history/phases/phase-xxviii-spatial-query-scaling-findings.md).
-    private readonly ChunkSpatialIndex<EntityId> _actorSpatial = new();
     private readonly ActorReplication _replication;
     private readonly List<EntityId> _tickScratch = []; // Reused per tick — see ZombieSystem's identical field for why.
     private readonly List<IProjectileBlockHit> _blockHits = [];
@@ -157,18 +145,6 @@ sealed class ProjectileSystem : IGameSystem
         _replication.BeginTick(online);
         SpawnFromPlayerInputs(online);
 
-        // Rebuilt once per Tick, not per projectile: every projectile this tick shares the same
-        // authoritative snapshot of "which ECS damageable actors occupy which chunk." A candidate
-        // that dies to an earlier projectile in this same loop is still safely rejected below —
-        // TryGet/Has re-checks live component presence at hit-test time, never trusts a cached
-        // position/liveness from the bucket itself (see ChunkSpatialIndex's own doc comment).
-        _actorSpatial.Clear();
-        foreach (var candidateId in Query.With(_stores.Health, _stores.Positions))
-        {
-            _stores.Positions.TryGet(candidateId, out var candidatePos);
-            _actorSpatial.Insert(candidateId, candidatePos.X, candidatePos.Z);
-        }
-
         _tickScratch.Clear();
         _tickScratch.AddRange(_projectiles.Entities);
 
@@ -209,7 +185,7 @@ sealed class ProjectileSystem : IGameSystem
         var nextZ = pos.Z + vel.Z;
         var onFire = UpdateFire(id, ref state, nextX, nextY, nextZ, online);
 
-        var hitActor = FindHitDamageableActor(nextX, nextY, nextZ, state.OwnerRuntimeId);
+        var hitActor = FindHitDamageableActor(nextX, nextY, nextZ, state.OwnerRuntimeId, currentTick);
         if (hitActor is { } actorId)
         {
             if (config.ImpactDamage is { } range)
@@ -318,12 +294,12 @@ sealed class ProjectileSystem : IGameSystem
     /// name="ownerRuntimeId"/> excludes whichever ECS entity actually fired this projectile,
     /// regardless of species.
     /// </summary>
-    private EntityId? FindHitDamageableActor(float x, float y, float z, long ownerRuntimeId)
+    private EntityId? FindHitDamageableActor(float x, float y, float z, long ownerRuntimeId, ulong tick)
     {
         // The spatial index only narrows which chunks to look in — every exact check below (owner
         // exclusion, Health/Position still present, X/Z radius, Y hitbox) is unchanged from before
         // this phase, run against live component state, never cached bucket data.
-        foreach (var candidateId in _actorSpatial.EnumerateNearby(x, z, HitRadius))
+        foreach (var candidateId in _stores.Actors.Near(x, z, HitRadius, tick))
         {
             if (!_stores.Health.Has(candidateId)) continue; // may have died earlier this same tick
             if (_stores.Identities.TryGet(candidateId, out var identity) && identity.ActorRuntimeId == (ulong)ownerRuntimeId)

@@ -32,6 +32,9 @@ sealed class EntityRuntime
     public ComponentStore<Headgear> Headgear { get; }
     public ComponentStore<HazardState> Hazards { get; }
 
+    /// <summary>Which living mobs are near a point, built once per tick (ADR §193).</summary>
+    public Gameplay.Entities.ActorSpatialIndex Actors { get; }
+
     public EntityRuntime()
     {
         Positions = new ComponentStore<Position>(Entities);
@@ -45,6 +48,7 @@ sealed class EntityRuntime
         Bodies = new ComponentStore<BodyComponent>(Entities);
         Headgear = new ComponentStore<Headgear>(Entities);
         Hazards = new ComponentStore<HazardState>(Entities);
+        Actors = new Gameplay.Entities.ActorSpatialIndex(this);
     }
 
     /// <summary>

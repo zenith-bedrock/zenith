@@ -168,7 +168,7 @@ static class PotionSplash
         }
 
         if (bodies is null) return;
-        foreach (var id in Query.With(stores.Health, stores.Positions))
+        foreach (var id in stores.Actors.Near(hit.X, hit.Z, BoxHorizontal + 1f, hit.CurrentTick))
         {
             if (stores.Corpses.Has(id) || !stores.Positions.TryGet(id, out var pos)) continue;
             var direct = hit.HitActor is { } hitId && hitId.Equals(id);
@@ -222,7 +222,7 @@ static class PotionSplash
                 HazardSystem.Extinguish(bodies.Player(player), hit.Online);
         }
 
-        foreach (var id in Query.With(stores.Health, stores.Positions))
+        foreach (var id in stores.Actors.Near(hit.X, hit.Z, BoxHorizontal + 1f, hit.CurrentTick))
         {
             if (stores.Corpses.Has(id) || !stores.Positions.TryGet(id, out var pos)) continue;
             if (WithinSplashBox(hit.X, hit.Y, hit.Z, pos.X, pos.Y, pos.Z))

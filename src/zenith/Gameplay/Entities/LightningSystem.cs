@@ -128,7 +128,8 @@ sealed class LightningSystem : IGameSystem
                 _candidates.Add((px, py, pz));
         }
 
-        foreach (var id in Query.With(_stores.Health, _stores.Positions))
+        // The column and a three-block margin: the mobs bucketed around its centre (ADR §193).
+        foreach (var id in _stores.Actors.Near(originX + 8f, originZ + 8f, 16f, _currentTick))
         {
             if (_stores.Corpses.Has(id) || !_stores.Positions.TryGet(id, out var pos)) continue;
             var mx = (int)MathF.Floor(pos.X);
@@ -210,7 +211,7 @@ sealed class LightningSystem : IGameSystem
         }
 
         _mobScratch.Clear();
-        foreach (var id in Query.With(_stores.Health, _stores.Positions))
+        foreach (var id in _stores.Actors.Near(boltX, boltZ, HorizontalRadius + 1f, currentTick))
             _mobScratch.Add(id);
 
         foreach (var id in _mobScratch)
