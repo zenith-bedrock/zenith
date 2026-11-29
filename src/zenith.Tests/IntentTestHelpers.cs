@@ -163,9 +163,19 @@ internal static class IntentTestHelpers
         writer.WriteUnsignedVarInt(1); // action count
         WriteStackActionHeader(ref writer, ItemStackRequestPacket.ActionPlace);
         writer.WriteByte(1); // count
-        WriteSlotInfo(ref writer, InventoryContainerMap.Hotbar, 0);
+        WriteSlotInfo(ref writer, InventoryContainerMap.Hotbar, 0, player.AdvertisedWire(InventoryContainerMap.Hotbar, 0).StackNetworkId);
         WriteSlotInfo(ref writer, InventoryContainerMap.Chest, 0);
         SubmitItemStackRequest(player, writer);
+    }
+
+
+    /// <summary>A slot named with the stack id the client knows for it (ADR §188).</summary>
+    internal static void WriteSlotInfo(ref BinaryStream writer, byte containerId, byte slot, int stackNetworkId)
+    {
+        writer.WriteByte(containerId);
+        writer.WriteBool(false); // dynamic container id
+        writer.WriteByte(slot);
+        writer.WriteInt(stackNetworkId, BinaryStream.Endianess.Little);
     }
 
 

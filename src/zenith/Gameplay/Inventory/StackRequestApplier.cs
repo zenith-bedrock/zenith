@@ -61,7 +61,7 @@ sealed class StackRequestApplier
             return;
         }
 
-        if (!ValidateClientStackNetIds(protocol, intent.Actions))
+        if (!ValidateClientStackNetIds(protocol, intent.Actions, intent.RequestId))
         {
             Reject(player, intent, $"stack net id mismatch (request {intent.RequestId})");
             return;
@@ -301,9 +301,11 @@ sealed class StackRequestApplier
         var protocol = player.Client.Inventory;
         if (!PlayerInventory.IsValidInventorySlot(claim.Slot)) return false;
         var actual = player.Inventory.Get(claim.Slot);
+        // A drop without a correlatable id carries no stack id either; it must then empty the slot (checked below).
+        var idUnknown = intent.UncorrelatedLegacyDrop && claim.Old.StackNetworkId == 0;
         if (actual.IsEmpty ||
             !protocol.MatchesClaim(actual, claim.Old, compareCount: true) ||
-            !protocol.MatchesAdvertisedStackNetId(InventorySlotReference.Player(claim.Slot), claim.Old.StackNetworkId))
+            (!idUnknown && !protocol.MatchesAdvertisedStackNetId(InventorySlotReference.Player(claim.Slot), claim.Old.StackNetworkId, intent.RequestId)))
             return false;
 
         var dropCount = claim.Dropped.Count;
@@ -396,10 +398,10 @@ sealed class StackRequestApplier
     }
 
     /// <summary>
-    /// Soft match before mutate (§54). Positive client ids must equal last DescribeForWire;
-    /// ≤0 skipped (air / deferred prediction).
+    /// Every slot a request moves items through must be named with a stack id this session can stand behind (ADR §188): strict, but a
+    /// client that pipelines requests names a slot by the request that last changed it, which is accepted.
     /// </summary>
-    private static bool ValidateClientStackNetIds(IInventoryChannel protocol, InventoryStackAction[] actions)
+    private static bool ValidateClientStackNetIds(IInventoryChannel protocol, InventoryStackAction[] actions, int requestId)
     {
         foreach (var action in actions)
         {
@@ -407,15 +409,14 @@ sealed class StackRequestApplier
             {
                 case InventoryStackActionKind.Transfer:
                 case InventoryStackActionKind.Swap:
-                    if (!protocol.MatchesAdvertisedStackNetId(action.From, action.FromWire.StackNetworkId) ||
-                        !protocol.MatchesAdvertisedStackNetId(action.To, action.ToWire.StackNetworkId))
+                    if (!IdMatches(protocol, action.From, action.FromWire, requestId) || !IdMatches(protocol, action.To, action.ToWire, requestId))
                         return false;
                     break;
 
                 case InventoryStackActionKind.Drop:
                 case InventoryStackActionKind.Destroy:
                 case InventoryStackActionKind.Mine:
-                    if (!protocol.MatchesAdvertisedStackNetId(action.From, action.FromWire.StackNetworkId))
+                    if (!IdMatches(protocol, action.From, action.FromWire, requestId))
                         return false;
                     break;
             }
@@ -423,6 +424,13 @@ sealed class StackRequestApplier
 
         return true;
     }
+
+    /// <summary>
+    /// An action the server built itself carries no wire slot (container id 0; a client's wire container is never 0, the decoder maps
+    /// it to a slot area first) and so makes no stack id claim to check.
+    /// </summary>
+    private static bool IdMatches(IInventoryChannel protocol, in InventorySlotReference reference, WireSlot wire, int requestId) =>
+        wire.ContainerId == 0 || protocol.MatchesAdvertisedStackNetId(reference, wire.StackNetworkId, requestId);
 
     /// <summary>
     /// Recipe-book craft: drains the open grid and then the inventory (hotbar first) per

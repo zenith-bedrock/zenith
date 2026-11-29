@@ -139,8 +139,11 @@ interface IInventoryChannel
 
     void SendItemStackResponseOk(int requestId, Player.Player player, IReadOnlyList<WireTouch> wireTouches);
     void SendItemStackResponseError(int requestId);
-    /// <summary>True when the stack network id the client sent is the one this server last advertised for the slot.</summary>
-    bool MatchesAdvertisedStackNetId(in InventorySlotReference reference, int clientStackNetId);
+    /// <summary>
+    /// True when the stack network id the client sent for a slot is one this session advertised (positive), the request that last
+    /// changed the slot or the one being run (negative), or an empty slot (0). ADR §188.
+    /// </summary>
+    bool MatchesAdvertisedStackNetId(in InventorySlotReference reference, int clientStackNetId, int requestId);
     /// <summary>
     /// True when the wire description of <paramref name="actual"/> has the claimed item, meta and block runtime id, and the claimed
     /// count when <paramref name="compareCount"/> is set. Game loop only (ADR §183).

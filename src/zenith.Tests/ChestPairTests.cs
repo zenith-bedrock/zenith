@@ -96,8 +96,8 @@ public class ChestPairTests
         Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(1, [
             InventoryStackAction.Transfer(
                 InventorySlotReference.Player(0), partnerSlot, 3,
-                new WireSlot(InventoryContainerMap.Hotbar, 0),
-                new WireSlot(InventoryContainerMap.Chest, (byte)ChestStore.SingleSize))
+                player.AdvertisedWire(InventoryContainerMap.Hotbar, 0),
+                player.AdvertisedWire(InventoryContainerMap.Chest, (byte)ChestStore.SingleSize))
         ])));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
 

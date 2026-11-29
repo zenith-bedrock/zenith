@@ -342,7 +342,7 @@ public class ItemStackRequestIntentTests
         Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(75, [
             InventoryStackAction.Destroy(
                 InventorySlotReference.Player(0), 2,
-                new WireSlot(InventoryContainerMap.Hotbar, 0))
+                player.AdvertisedWire(InventoryContainerMap.Hotbar, 0))
         ])));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
 

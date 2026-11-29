@@ -63,8 +63,13 @@ sealed class HeldActionSystem(World.World world, ItemPalette palette, BucketItem
         }
     }
 
-    /// <summary>The claim names the authoritative slot: same item, count, meta and block, and the stack id this server advertised.</summary>
+    /// <summary>
+    /// The claim names the authoritative slot: same item, count, meta and block, and, when the client names a server id, the id this
+    /// server advertised. A use carries no request id to resolve a predicted (negative) or missing id against, and it moves no items, so
+    /// only a positive id is checked (ADR §188); the content match above still has to hold.
+    /// </summary>
     private static bool MatchesHeld(Player.Player player, int slot, in StackClaim claim) =>
         player.Client.Inventory.MatchesClaim(player.Inventory.Get(slot), claim, compareCount: true) &&
-        player.Client.Inventory.MatchesAdvertisedStackNetId(InventorySlotReference.Player(slot), claim.StackNetworkId);
+        (claim.StackNetworkId <= 0 ||
+         player.Client.Inventory.MatchesAdvertisedStackNetId(InventorySlotReference.Player(slot), claim.StackNetworkId, requestId: 0));
 }

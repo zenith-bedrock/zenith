@@ -24,18 +24,23 @@ public class InventoryStackNetIdTests
         Assert.Equal(a.StackNetworkId, b.StackNetworkId);
     }
 
+    /// <summary>ADR §188: the id follows the stack. Taking some keeps it (the client pipelines on it); another kind of stack gets a new one.</summary>
     [Fact]
-    public void DescribeForWire_remints_when_count_changes()
+    public void DescribeForWire_keeps_the_id_when_only_the_count_changes_and_mints_one_for_another_stack()
     {
         var fx = new IntentTestFixture();
-        var player = fx.AddInGamePlayer("remint");
+        var player = fx.AddInGamePlayer("follow");
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Stone, 8));
         var inv = player.Session.Protocol.Inventory;
 
         var a = inv.DescribeForWire(InventorySlotReference.Player(0), player.Inventory.Get(0));
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Stone, 7));
         var b = inv.DescribeForWire(InventorySlotReference.Player(0), player.Inventory.Get(0));
-        Assert.NotEqual(a.StackNetworkId, b.StackNetworkId);
+        Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 7));
+        var c = inv.DescribeForWire(InventorySlotReference.Player(0), player.Inventory.Get(0));
+
+        Assert.Equal(a.StackNetworkId, b.StackNetworkId);
+        Assert.NotEqual(b.StackNetworkId, c.StackNetworkId);
     }
 
     [Fact]
@@ -72,14 +77,60 @@ public class InventoryStackNetIdTests
         Assert.NotEqual(first.StackNetworkId, second.StackNetworkId);
     }
 
+    /// <summary>ADR §188: 0 names an empty slot only, a negative id the request that last changed the slot or the one running.</summary>
     [Fact]
-    public void MatchesAdvertised_skips_non_positive_client_ids()
+    public void MatchesAdvertised_is_strict_about_zero_and_negative_ids()
     {
         var fx = new IntentTestFixture();
-        var player = fx.AddInGamePlayer("soft");
+        var player = fx.AddInGamePlayer("strict");
+        Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 4));
         var inv = player.Session.Protocol.Inventory;
-        Assert.True(inv.MatchesAdvertisedStackNetId(InventorySlotReference.Player(0), 0));
-        Assert.True(inv.MatchesAdvertisedStackNetId(InventorySlotReference.Player(0), -1));
+        var reference = InventorySlotReference.Player(0);
+        _ = inv.DescribeForWire(reference, player.Inventory.Get(0));
+
+        Assert.False(inv.MatchesAdvertisedStackNetId(reference, 0, requestId: -9));
+        Assert.False(inv.MatchesAdvertisedStackNetId(reference, -1, requestId: -9));
+        Assert.True(inv.MatchesAdvertisedStackNetId(reference, -9, requestId: -9));
+
+        // An answer to request -3 that changed the slot lets the client name it as -3.
+        Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 3));
+        _ = inv.DescribeForWire(reference, player.Inventory.Get(0), requestId: -3);
+        Assert.True(inv.MatchesAdvertisedStackNetId(reference, -3, requestId: -5));
+
+        Assert.True(player.Inventory.TrySetBlock(0, Blocks.Air, 0));
+        _ = inv.DescribeForWire(reference, player.Inventory.Get(0));
+        Assert.True(inv.MatchesAdvertisedStackNetId(reference, 0, requestId: -7));
+    }
+
+    /// <summary>
+    /// ADR §188: a fast client sends its second take before the first's answer arrives, naming the source by the id it knows or by the
+    /// first request's id. Both pipelined takes succeed (they used to be refused because the id was reminted on every count change).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Two_pipelined_takes_from_one_stack_both_succeed(bool secondNamesTheFirstRequest)
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("fast-clicker");
+        player.Inventory.Clear();
+        Assert.True(player.Inventory.TrySetBlock(0, Blocks.Stone, 4));
+        var inv = player.Session.Protocol.Inventory;
+        inv.SendInventoryContent(player.Inventory);
+        var advertised = inv.DescribeForWire(InventorySlotReference.Player(0), player.Inventory.Get(0)).StackNetworkId;
+
+        InventoryStackIntent Take(int requestId, int sourceId, int to) => InventoryStackIntent.Create(requestId,
+        [
+            InventoryStackAction.Transfer(InventorySlotReference.Player(0), InventorySlotReference.Player(to), 1,
+                new WireSlot(InventoryContainerMap.Hotbar, 0, sourceId), new WireSlot(InventoryContainerMap.Inventory, (byte)to, 0))
+        ]);
+        Assert.True(player.Intents.SubmitInventoryStack(Take(-1, advertised, 9)));
+        Assert.True(player.Intents.SubmitInventoryStack(Take(-3, secondNamesTheFirstRequest ? -1 : advertised, 10)));
+        fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
+
+        Assert.Equal(2, player.Inventory.Get(0).Count);
+        Assert.Equal(1, player.Inventory.Get(9).Count);
+        Assert.Equal(1, player.Inventory.Get(10).Count);
     }
 
     [Fact]
@@ -90,8 +141,8 @@ public class InventoryStackNetIdTests
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 1));
         var inv = player.Session.Protocol.Inventory;
         var wire = inv.DescribeForWire(InventorySlotReference.Player(0), player.Inventory.Get(0));
-        Assert.True(inv.MatchesAdvertisedStackNetId(InventorySlotReference.Player(0), wire.StackNetworkId));
-        Assert.False(inv.MatchesAdvertisedStackNetId(InventorySlotReference.Player(0), wire.StackNetworkId + 99));
+        Assert.True(inv.MatchesAdvertisedStackNetId(InventorySlotReference.Player(0), wire.StackNetworkId, requestId: -1));
+        Assert.False(inv.MatchesAdvertisedStackNetId(InventorySlotReference.Player(0), wire.StackNetworkId + 99, requestId: -1));
     }
 
     [Fact]

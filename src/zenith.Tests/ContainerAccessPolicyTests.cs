@@ -42,7 +42,7 @@ public sealed class ContainerAccessPolicyTests
     {
         Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(1, [
             InventoryStackAction.Transfer(InventorySlotReference.Player(0), InventorySlotReference.OpenContainer(0), 2,
-                new WireSlot(InventoryContainerMap.Hotbar, 0), new WireSlot(InventoryContainerMap.Chest, 0))
+                player.AdvertisedWire(InventoryContainerMap.Hotbar, 0), player.AdvertisedWire(InventoryContainerMap.Chest, 0))
         ])));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
     }

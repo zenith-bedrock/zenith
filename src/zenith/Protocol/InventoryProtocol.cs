@@ -163,9 +163,9 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
     /// Wire fields: <c>ItemNetworkId</c> + optional <c>BlockRuntimeId</c> + <c>StackNetworkId</c> (ISR) —
     /// three distinct ids (ADR §55 glossary); do not confuse with <c>CreativeNetId</c>.
     /// </summary>
-    public NetworkItemStack DescribeForWire(in InventorySlotReference reference, InventorySlot slot)
+    public NetworkItemStack DescribeForWire(in InventorySlotReference reference, InventorySlot slot, int requestId = 0)
     {
-        var netId = _netIds.Refresh(reference, slot);
+        var netId = _netIds.Refresh(reference, slot, requestId);
         return ToNetworkStack(slot, netId);
     }
 
@@ -183,11 +183,17 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
                (!compareCount || claim.Count == expected.Count);
     }
 
-    public bool MatchesAdvertisedStackNetId(in InventorySlotReference reference, int clientStackNetId)
+    /// <summary>
+    /// Whether the stack id the client named for a slot is one this session can stand behind (ADR §188): a positive id is the slot's
+    /// current id; a negative one is the request that last changed the slot, or the request being run (a slot an earlier action of it
+    /// changed); 0 is a slot last advertised empty. The craft result is staged by the request itself and is not checked.
+    /// </summary>
+    public bool MatchesAdvertisedStackNetId(in InventorySlotReference reference, int clientStackNetId, int requestId)
     {
-        if (clientStackNetId <= 0)
-            return true;
-        return _netIds.Peek(reference) == clientStackNetId;
+        if (reference.Area == InventorySlotArea.CraftResult) return true;
+        if (clientStackNetId > 0) return _netIds.Peek(reference) == clientStackNetId;
+        if (clientStackNetId < 0) return clientStackNetId == requestId || clientStackNetId == _netIds.LastRequestOf(reference);
+        return _netIds.Peek(reference) == 0;
     }
 
     /// <summary>
@@ -272,7 +278,7 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         {
             // Always include CreatedOutput (60) in OK — omitting it desyncs sequential craft take.
             var stack = ResolveStack(player, touch.Reference);
-            var wire = DescribeForWire(touch.Reference, stack);
+            var wire = DescribeForWire(touch.Reference, stack, requestId);
             var info = new StackResponseSlotInfo
             {
                 Slot = touch.Slot,
