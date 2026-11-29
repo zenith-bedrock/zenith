@@ -54,8 +54,11 @@ class Player
     private readonly World.World? _level;
     private readonly ItemPalette? _itemPalette;
 
-    /// <summary>The world this player lives in; gameplay resolves positions, rules and storage against it.</summary>
-    public World.World Level => _level ?? throw new InvalidOperationException($"Player '{Username}' was created without a world.");
+    /// <summary>The dimension this player is in (ADR §192); gameplay resolves positions and storage against it.</summary>
+    public World.World World => _level ?? throw new InvalidOperationException($"Player '{Username}' was created without a world.");
+
+    /// <summary>The level the player plays in: its game rules, difficulty and weather (ADR §192).</summary>
+    public World.Level Level => World.Level;
 
     /// <summary>The item registry this player's stacks resolve against.</summary>
     public ItemPalette ItemPalette => _itemPalette ?? throw new InvalidOperationException($"Player '{Username}' was created without an item palette.");

@@ -54,7 +54,7 @@ public sealed class FilterTests
     {
         var fx = await Stage();
         Assert.False(Parse("""{ "test": "is_raining" }""").Matches(At(fx, 0)));
-        fx.World.Weather.Set(1, 1000);
+        fx.World.Level.Weather.Set(1, 1000);
         Assert.True(Parse("""{ "test": "is_raining" }""").Matches(At(fx, 0)));
         Assert.True(Parse("""{ "test": "weather", "value": "rain" }""").Matches(At(fx, 0)));
         Assert.True(Parse("""{ "test": "weather", "operator": "not", "value": "clear" }""").Matches(At(fx, 0)));
@@ -110,7 +110,7 @@ public sealed class FilterTests
     public async Task Light_level_ignores_the_weather_unless_the_domain_asks_for_it()
     {
         var fx = await Stage();
-        fx.World.Weather.Set(2, 1000);
+        fx.World.Level.Weather.Set(2, 1000);
         var plain = (double)AtNoon(fx, "");
         var adjusted = (double)AtNoon(fx, ", \"domain\": \"adjust_for_weather\"");
         Assert.Equal(15, plain);
@@ -142,7 +142,7 @@ public sealed class FilterTests
         Assert.True(Parse("""{ "test": "has_biome_tag", "value": "overworld" }""").Matches(c));
         Assert.False(Parse("""{ "test": "has_biome_tag", "value": "ocean" }""").Matches(c));
         Assert.True(Parse("""{ "test": "is_difficulty", "value": "normal" }""").Matches(c));
-        fx.World.Difficulty.Set(Difficulty.Hard);
+        fx.World.Level.Difficulty.Set(Difficulty.Hard);
         Assert.True(Parse("""{ "test": "is_difficulty", "value": "hard" }""").Matches(c));
         Assert.False(Parse("""{ "test": "is_difficulty", "value": "normal" }""").Matches(c));
     }
@@ -154,9 +154,9 @@ public sealed class FilterTests
         var rule = EntityRules.Default.BurnsInDaylight;
         Assert.True(rule.Matches(At(fx, 2000)));
         Assert.False(rule.Matches(At(fx, 18000)));
-        fx.World.Weather.Set(1, 1000);
+        fx.World.Level.Weather.Set(1, 1000);
         Assert.False(rule.Matches(At(fx, 2000)));
-        fx.World.Weather.Set(0, 1000);
+        fx.World.Level.Weather.Set(0, 1000);
         fx.World.SetBlock(8, 205, 8, Blocks.Stone);
         Assert.False(rule.Matches(At(fx, 2000)));
     }

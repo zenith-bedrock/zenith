@@ -251,11 +251,11 @@ public sealed class FarmlandAndClimateTests
 
         // Positional rain hydrates dry farmland to 7.
         fx.World.SetBlock(4, 63, 4, Blocks.Farmland);
-        fx.World.Weather.Set(1, 5000);
+        fx.World.Level.Weather.Set(1, 5000);
         ctx.Aim(4, 63, 4, fx.World.GetBlock(4, 63, 4));
         behavior.OnRandomTick(ctx);
         Assert.Equal(7, Blocks.Catalog.States.Int(fx.World.GetBlock(4, 63, 4), StateKeys.MoisturizedAmount));
-        fx.World.Weather.Set(0, 5000);
+        fx.World.Level.Weather.Set(0, 5000);
 
         // Placing a solid block above farmland turns the farmland back into dirt via BlockUpdateSystem.
         while (fx.World.BlockUpdates.TryDequeue(out _, out _, out _)) { }
@@ -325,7 +325,7 @@ public sealed class FarmlandAndClimateTests
         Assert.Equal(0, pondSection.RandomTickableCount);
         Assert.Equal(0, col.RandomTickMask & (1 << pondSectionIndex));
 
-        hills.Weather.Set(1, 10000);
+        hills.Level.Weather.Set(1, 10000);
         var ctx = new RandomTickContext(hills, new Random(11), [], new EnvironmentChangePolicies());
         for (var i = 0; i < 400; i++)
             ClimateSurfacePass.SampleColumn(col, ctx, attempts: 64);

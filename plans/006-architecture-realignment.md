@@ -1,6 +1,6 @@
 # Plan 006 — Architecture realignment before the next features
 
-- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Step 1 done (ADR §182). Step 3 done by diagnosis phase 5 (ADR §188, §189). Step 2 done (ADR §191). Steps 4 and 5 open.
+- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Step 1 done (ADR §182). Step 3 done by diagnosis phase 5 (ADR §188, §189). Step 2 done (ADR §191). Step 4 done (ADR §192). Step 5 open.
 - Premise: plan 005 delivered a lot of gameplay (phases A to I, about 15 000 lines between 2026-11-16 and 2026-11-18) and the tests kept up, but it added abstractions **next to** the old paths instead of replacing them. There are now two ways to do most things: two damage pipelines, two effect systems, six item-use paths, two composition roots. Every step below removes one of the two ways. No step adds gameplay.
 - Why now: the next roadmap fronts (furnaces, Nether/End, more mobs) each multiply one of these duplications. Doing the consolidation first is cheaper than doing it after.
 
@@ -69,6 +69,8 @@
 - **Problem:** `World` holds both level-wide state (`Rules`, `Weather`, `Difficulty`) and per-dimension state (columns, block entities, `Environment`, residency, floor drops).
 - **Do:** split them, with an ADR first. A level has one or more dimensions; systems that walk columns take a dimension. Only the overworld exists after this step: no new dimension is added here.
 - **Done when:** `World` (or its successor) no longer exposes rules, weather or difficulty, and the dimension ADR for Nether/End can be written against it.
+
+**Done (ADR §192).** `Level` holds the rules, difficulty and weather, and the overworld. `World` is a dimension that knows its level, as BDS's `Dimension::getLevel()` does. `Player.World` is the dimension and `Player.Level` the level. Storage stays with the dimension until the Nether/End ADR.
 
 ## Step 5 — Species as data, shared actor spatial index
 

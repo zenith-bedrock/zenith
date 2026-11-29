@@ -208,7 +208,7 @@ public class TableCraftingInteropTests
     {
         if (TouchedBy.GetOrCreateValue(player).TryGetValue((container, slot), out var request)) return request;
         if (!InventoryContainerMap.TryMap(container, slot, out var reference)) return 0;
-        var stack = InventorySlotResolver.GetSlot(player, player.Level, reference);
+        var stack = InventorySlotResolver.GetSlot(player, player.World, reference);
         return player.Session.Protocol.Inventory.DescribeForWire(reference, stack).StackNetworkId;
     }
 

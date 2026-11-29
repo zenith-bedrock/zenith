@@ -221,7 +221,7 @@ sealed class HungerSystem : IGameSystem
                 var x = (int)MathF.Floor(player.PositionX);
                 var y = (int)MathF.Floor(player.PositionY);
                 var z = (int)MathF.Floor(player.PositionZ);
-                if (!FloorDropFanout.TryDeposit(player.Level, _players, online, x, y, z, id, 1))
+                if (!FloorDropFanout.TryDeposit(player.World, _players, online, x, y, z, id, 1))
                 {
                     player.Inventory.RestoreSnapshot(snapshot);
                     return false;
@@ -229,7 +229,7 @@ sealed class HungerSystem : IGameSystem
             }
         }
         player.Client.Inventory.SendInventoryContent(player.Inventory);
-        player.Level.Persistence.PersistInventory(player);
+        player.World.Persistence.PersistInventory(player);
         return true;
     }
 

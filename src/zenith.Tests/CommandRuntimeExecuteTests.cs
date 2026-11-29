@@ -202,7 +202,7 @@ public sealed class CommandRuntimeExecuteTests
         var fx = new IntentTestFixture();
         var plain = fx.AddInGamePlayer("plain");
         var admin = fx.AddOperator("admin");
-        var rule = fx.World.Rules.Snapshot[0].Name;
+        var rule = fx.World.Level.Rules.Snapshot[0].Name;
 
         Assert.DoesNotContain("permission", fx.Context.Commands.Execute(plain, $"/gamerule {rule}").Message);
         Assert.Equal("You do not have permission.", fx.Context.Commands.Execute(plain, $"/gamerule {rule} true").Message);

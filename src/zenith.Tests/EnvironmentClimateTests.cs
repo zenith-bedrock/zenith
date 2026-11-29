@@ -36,7 +36,7 @@ public sealed class EnvironmentClimateTests
     public async Task Temperature_cools_with_altitude_above_sea_level_and_turns_hills_rain_into_snow()
     {
         var world = await WorldIn(OverworldBiomeKind.Hills);
-        world.Weather.Set(1, 10000);
+        world.Level.Weather.Set(1, 10000);
 
         // Hills base temperature is 0.2, downfall 0.3: warm enough for rain at Y=64, cold enough for snow at Y=100 (0.2 - 36/600 = 0.14 <= 0.15).
         Assert.Equal(0.2f, world.Environment.Temperature(4, 64, 4), 4);
@@ -58,7 +58,7 @@ public sealed class EnvironmentClimateTests
     public async Task Dry_desert_has_no_precipitation_and_does_not_rain_out_fire()
     {
         var desert = await WorldIn(OverworldBiomeKind.Desert);
-        desert.Weather.Set(1, 10000);
+        desert.Level.Weather.Set(1, 10000);
 
         Assert.Equal(0f, desert.Environment.Rainfall(8, 8));
         Assert.Equal(Precipitation.None, desert.Environment.PrecipitationAt(8, 64, 8));
@@ -82,7 +82,7 @@ public sealed class EnvironmentClimateTests
     public async Task Positional_climate_filters_evaluate_temperature_water_or_rain_and_snow_cover()
     {
         var hills = await WorldIn(OverworldBiomeKind.Hills);
-        hills.Weather.Set(1, 10000);
+        hills.Level.Weather.Set(1, 10000);
 
         var coldFilter = ParseFilter("""{"test":"is_temperature_value","operator":"<=","value":0.15}""");
         Assert.False(coldFilter.Matches(new FilterContext(hills, 4, 64, 4, 6000)));

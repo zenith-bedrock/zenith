@@ -27,7 +27,7 @@ sealed record ServerAuthority(
         var permissions = PermissionsComposition.Create(config);
         var blocks = PermissionsComposition.CreateBlockPolicies(permissions, logger);
         var containers = PermissionsComposition.CreateContainerPolicies(permissions, logger);
-        var environment = PermissionsComposition.CreateEnvironmentPolicies(world.Rules, logger);
+        var environment = PermissionsComposition.CreateEnvironmentPolicies(world.Level.Rules, logger);
         // Internal modules add their vetoes now, before gameplay composition freezes the sets.
         var protect = ProtectModule.Compose(permissions, blocks, containers, environment, moduleState);
         return new ServerAuthority(permissions, new AuthorityGate(permissions, players), blocks, containers, environment, protect);

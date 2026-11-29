@@ -45,11 +45,11 @@ internal readonly record struct PlayerDamageResult(
         }
 
         PlayerVisibility.RelayDeath(Player, online);
-        var world = Player.Level;
+        var world = Player.World;
         // Whatever window was open closes with the death (a chest lid among them); the client closes its own UI (ADR §188).
         ContainerWindows.Close(Player, online, tellClient: false);
         // keepInventory: the player dies but the items stay where they are (Creative already keeps everything).
-        if (Player.GameMode != GameMode.Creative && !world.Rules.KeepInventory)
+        if (Player.GameMode != GameMode.Creative && !world.Level.Rules.KeepInventory)
             _ = FloorDropFanout.TryDropDeathLoot(world, Players, online, Player);
     }
 }

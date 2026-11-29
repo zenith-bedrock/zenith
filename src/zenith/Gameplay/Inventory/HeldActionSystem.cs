@@ -35,7 +35,7 @@ sealed class HeldActionSystem(World.World world, ItemPalette palette, BucketItem
     {
         if (!PlayerInventory.IsValidHotbarSlot(action.HotbarSlot) || !MatchesHeld(player, action.HotbarSlot, action.Claim))
         {
-            player.Level.Logger?.Debug(
+            player.World.Logger?.Debug(
                 $"Rejected {action.Kind} from {player.Username}: held stack claim does not match hotbar {action.HotbarSlot}.");
             InventoryResync.Send(player, world);
             return;

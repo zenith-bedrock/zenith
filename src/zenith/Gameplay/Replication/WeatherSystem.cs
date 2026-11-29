@@ -16,7 +16,7 @@ sealed class WeatherSystem(World.World world, Random? random = null) : IGameSyst
 
     public void Tick(GameClock clock, IReadOnlyList<global::Zenith.Player.Player> online)
     {
-        if (world.Rules.DoWeatherCycle) world.Weather.Advance(_random);
+        if (world.Level.Rules.DoWeatherCycle) world.Level.Weather.Advance(_random);
         if (clock.CurrentTick % SaveIntervalTicks == 0) WorldStates.Save(world, "weather");
     }
 }

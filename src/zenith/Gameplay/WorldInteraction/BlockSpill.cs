@@ -16,7 +16,7 @@ static class BlockSpill
         World.World world, PlayerManager players, IReadOnlyList<Player.Player> online, int x, int y, int z, int blockRuntimeId,
         Random? random = null)
     {
-        if (!world.Rules.DoTileDrops || !BlockShapes.YieldsDrop(blockRuntimeId)) return;
+        if (!world.Level.Rules.DoTileDrops || !BlockShapes.YieldsDrop(blockRuntimeId)) return;
         var drops = new List<BlockDrop>(2);
         BlockLoot.Roll(blockRuntimeId, random ?? Random.Shared, drops);
         if (drops.Count > 0)

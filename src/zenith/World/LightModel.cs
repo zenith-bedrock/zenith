@@ -10,7 +10,7 @@ namespace Zenith.World;
 /// water and leaves). <b>Sky light</b> is 15 in a cell that is open to the sky and spreads sideways the same way; the sun takes
 /// <see cref="SkyDarkness"/> levels off it according to the time of day. Brightness is the larger of the two. Both are found by a
 /// bounded search outward from the asked cell, so a query costs a few dozen cells in the open and a few thousand at worst in a cave.
-/// Rain and thunder dim the sky (<see cref="World.Weather"/>). Not modelled: dimensions other than the overworld.
+/// Rain and thunder dim the sky (<see cref="World.Level.Weather"/>). Not modelled: dimensions other than the overworld.
 /// </summary>
 static class LightModel
 {
@@ -72,7 +72,7 @@ static class LightModel
     /// monsters and false for animals).
     /// </summary>
     public static int Brightness(World world, int x, int y, int z, int worldTime, bool adjustForWeather = true) =>
-        Math.Max(BlockLight(world, x, y, z), Math.Max(0, SkyLight(world, x, y, z) - SkyDarkness(worldTime, adjustForWeather ? world.Weather.Level : 0)));
+        Math.Max(BlockLight(world, x, y, z), Math.Max(0, SkyLight(world, x, y, z) - SkyDarkness(worldTime, adjustForWeather ? world.Level.Weather.Level : 0)));
 
     public static int BlockLight(World world, int x, int y, int z) => Search(world, x, y, z, sky: false);
 

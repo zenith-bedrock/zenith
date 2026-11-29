@@ -26,7 +26,7 @@ sealed class FilterContext(
 
     internal string ActiveSubject { get; set; } = "self";
 
-    public Difficulty Difficulty => World.Difficulty.Value;
+    public Difficulty Difficulty => World.Level.Difficulty.Value;
 
     public BiomeInfo Biome => _biome ??= World.Environment.BiomeAt(X, Z);
 

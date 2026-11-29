@@ -13,7 +13,7 @@ using Zenith.World;
 namespace Zenith.Gameplay.Entities;
 
 /// <summary>
-/// Thunderstorm lightning (plan 005 phase G): rolls 1 in 100,000 per viewed column per tick while <c>World.Weather.Thunder</c>
+/// Thunderstorm lightning (plan 005 phase G): rolls 1 in 100,000 per viewed column per tick while <c>World.Level.Weather.Thunder</c>
 /// holds, biased toward sky-exposed living actors in the rain, spawns a <c>minecraft:lightning_bolt</c> transient actor, plays
 /// thunder and explosion cues, places fire on Normal/Hard when permitted by <see cref="EnvironmentChangePolicies"/>, and deals
 /// <c>DamageSource.Lightning</c> (carrying the <c>lightning</c> family tag so data-driven <c>damage_sensor</c> rules charge
@@ -69,7 +69,7 @@ sealed class LightningSystem : IGameSystem
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {
-        if (!_world.Weather.Thunder || online.Count == 0) return;
+        if (!_world.Level.Weather.Thunder || online.Count == 0) return;
         _online = online;
         _currentTick = clock.CurrentTick;
         _world.ForEachLoadedColumn(_visit);
@@ -92,7 +92,7 @@ sealed class LightningSystem : IGameSystem
             peer.Client.World.SendSoundCue(SoundCue.Explosion, boltX, boltY, boltZ);
         }
 
-        if (_world.Difficulty.Value is Difficulty.Normal or Difficulty.Hard)
+        if (_world.Level.Difficulty.Value is Difficulty.Normal or Difficulty.Hard)
             SpreadBoltFire(x, y, z, online, currentTick);
 
         StrikeEntities(boltX, boltY, boltZ, online, currentTick);

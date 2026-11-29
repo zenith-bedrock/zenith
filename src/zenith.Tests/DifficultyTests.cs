@@ -15,7 +15,7 @@ public sealed class DifficultyTests
     public void A_fresh_world_is_Normal_and_the_wire_values_are_bedrocks()
     {
         var fx = new IntentTestFixture();
-        Assert.Equal(Difficulty.Normal, fx.World.Difficulty.Value);
+        Assert.Equal(Difficulty.Normal, fx.World.Level.Difficulty.Value);
         Assert.Equal(2, Zenith.Packets.StartGamePacket.DefaultDifficulty);
         Assert.Equal([0, 1, 2, 3], new[] { Difficulty.Peaceful, Difficulty.Easy, Difficulty.Normal, Difficulty.Hard }.Select(d => (int)d));
     }
@@ -33,7 +33,7 @@ public sealed class DifficultyTests
     private static (IntentTestFixture Fx, Player.Player Player, HungerSystem System) Starving(Difficulty difficulty, float health)
     {
         var fx = new IntentTestFixture();
-        fx.World.Difficulty.Set(difficulty);
+        fx.World.Level.Difficulty.Set(difficulty);
         var player = fx.AddInGamePlayer("starving");
         player.Hunger = 0f;
         _ = player.ApplyDamage(DamageSource.Generic, 20f - health, 0);
@@ -90,7 +90,7 @@ public sealed class DifficultyTests
         float Hit(Difficulty difficulty, bool fromPlayer)
         {
             var fx = new IntentTestFixture();
-            fx.World.Difficulty.Set(difficulty);
+            fx.World.Level.Difficulty.Set(difficulty);
             var victim = fx.AddInGamePlayer("victim");
             var attacker = fx.AddInGamePlayer("attacker");
             var owner = fromPlayer ? attacker.RuntimeId : 424242L;
@@ -117,7 +117,7 @@ public sealed class DifficultyTests
         float Arrow(Difficulty difficulty)
         {
             var fx = new IntentTestFixture();
-            fx.World.Difficulty.Set(difficulty);
+            fx.World.Level.Difficulty.Set(difficulty);
             var victim = fx.AddInGamePlayer("victim");
             PlayerDamage.ApplyCore(victim, fx.Players, DamageSource.Projectile(424242L), 3f, 100);
             return 20f - victim.Health;
@@ -135,12 +135,12 @@ public sealed class DifficultyTests
         var op = fx.AddOperator("op");
         var client = new RecordingClientChannel();
         op.AttachClient(client);
-        var commands = new CommandRuntime(fx.Players, fx.Context.Permissions, difficulty: fx.World.Difficulty);
+        var commands = new CommandRuntime(fx.Players, fx.Context.Permissions, difficulty: fx.World.Level.Difficulty);
         var sync = new WorldStateSyncSystem(fx.World);
 
         Assert.Contains("Normal", commands.Execute(op, "/difficulty").Message);
         Assert.Contains("Hard", commands.Execute(op, "/difficulty hard").Message);
-        Assert.Equal(Difficulty.Hard, fx.World.Difficulty.Value);
+        Assert.Equal(Difficulty.Hard, fx.World.Level.Difficulty.Value);
 
         sync.Tick(fx.Clock, fx.Players.Online);
         sync.Tick(fx.Clock, fx.Players.Online);
@@ -153,11 +153,11 @@ public sealed class DifficultyTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("pleb");
-        var commands = new CommandRuntime(fx.Players, fx.Context.Permissions, difficulty: fx.World.Difficulty);
+        var commands = new CommandRuntime(fx.Players, fx.Context.Permissions, difficulty: fx.World.Level.Difficulty);
 
         commands.Execute(player, "/difficulty easy");
 
-        Assert.Equal(Difficulty.Normal, fx.World.Difficulty.Value);
+        Assert.Equal(Difficulty.Normal, fx.World.Level.Difficulty.Value);
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public sealed class DifficultyTests
         (int Zombies, int Cows) Count(Difficulty difficulty)
         {
             var fx = new IntentTestFixture();
-            fx.World.Difficulty.Set(difficulty);
+            fx.World.Level.Difficulty.Set(difficulty);
             fx.AddInGamePlayer("hunted");
             int zombies = 0, cows = 0;
             var spawner = new MobSpawner();
@@ -203,12 +203,12 @@ public sealed class DifficultyTests
     {
         var storage = new InMemoryChunkStorage();
         var first = new World.World(storage);
-        first.Difficulty.Set(Difficulty.Hard);
+        first.Level.Difficulty.Set(Difficulty.Hard);
         WorldStates.Save(first, "difficulty");
 
         var second = new World.World(storage);
         WorldStates.LoadAll(second);
 
-        Assert.Equal(Difficulty.Hard, second.Difficulty.Value);
+        Assert.Equal(Difficulty.Hard, second.Level.Difficulty.Value);
     }
 }

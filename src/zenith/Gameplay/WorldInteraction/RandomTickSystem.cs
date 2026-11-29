@@ -37,7 +37,7 @@ sealed class RandomTickSystem : IGameSystem
     {
         _context.Now = clock.CurrentTick;
         _context.WorldTime = clock.WorldTime;
-        _speed = _world.Rules.RandomTickSpeed;
+        _speed = _world.Level.Rules.RandomTickSpeed;
         if (_speed <= 0 || online.Count == 0) return;
 
         _changes.Clear();

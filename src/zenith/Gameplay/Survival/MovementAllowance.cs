@@ -49,7 +49,7 @@ static class MovementAllowance
         ulong currentTick,
         float toleranceMultiplier = 1.35f)
     {
-        var world = player.Level;
+        var world = player.World;
         var fromX = player.PositionX;
         var fromY = player.PositionY;
         var fromZ = player.PositionZ;

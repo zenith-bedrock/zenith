@@ -109,7 +109,7 @@ public sealed class ExplosionTests
         Assert.InRange((double)dropped / destroyed, 0.15, 0.55); // power 3: one in three
 
         var (quiet, silent, _) = Stage(Blocks.Dirt, seed: 5);
-        Assert.True(quiet.World.Rules.TrySet("doTileDrops", "false", out _));
+        Assert.True(quiet.World.Level.Rules.TrySet("doTileDrops", "false", out _));
         Detonate(quiet, silent);
         Assert.Equal(0, quiet.World.FloorDrops.Count);
     }

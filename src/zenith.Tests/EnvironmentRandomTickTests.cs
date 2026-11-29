@@ -19,7 +19,7 @@ public sealed class EnvironmentRandomTickTests
     private static async Task<IntentTestFixture> Viewed()
     {
         var fx = new IntentTestFixture();
-        Assert.True(fx.World.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, "4096", out _));
+        Assert.True(fx.World.Level.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, "4096", out _));
         fx.AddInGamePlayer("ticker");
         await fx.World.GetOrCreateColumnAsync(0, 0);
         fx.World.ChunkResidency.Acquire(0, 0);

@@ -17,7 +17,7 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
 {
     public void Resolve(Player.Player player, int hotbarSlot, in UseItemRequest use, IReadOnlyList<Player.Player> online)
     {
-        var log = player.Level.Logger;
+        var log = player.World.Logger;
         switch (use.Action)
         {
             case UseItemAction.DestroyBlock:
@@ -47,14 +47,14 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
         if (held.Count > 0 && FoodItems.TryGet(palette, held.Id, out _))
         {
             if (!player.Intents.SubmitEatIntent(hotbarSlot, held))
-                player.Level.Logger?.Debug($"Dropped food start from {player.Username}: use queue full.");
+                player.World.Logger?.Debug($"Dropped food start from {player.Username}: use queue full.");
             return;
         }
 
         if (held.Count > 0 && ItemCapabilities.TryPlanThrow(palette, held.Id, out _))
         {
             if (!player.Intents.SubmitItemUse(ItemUseIntent.Air(hotbarSlot, held.Id)))
-                player.Level.Logger?.Debug($"Dropped throwable use from {player.Username}: queue full.");
+                player.World.Logger?.Debug($"Dropped throwable use from {player.Username}: queue full.");
             else
                 PlayerVisibility.RelaySwingArm(player, online, swingSource: "projectile");
             return;
@@ -67,7 +67,7 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
 
     private void ResolveClickBlock(Player.Player player, int hotbarSlot, in UseItemRequest use, IReadOnlyList<Player.Player> online)
     {
-        var log = player.Level.Logger;
+        var log = player.World.Logger;
         var (blockX, blockY, blockZ, blockFace) = (use.X, use.Y, use.Z, use.Face);
         var stack = player.Inventory.Get(hotbarSlot);
         var clicked = world.GetBlock(blockX, blockY, blockZ);
@@ -236,17 +236,17 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
         var intent = BlockEditIntent.Set(x, y, z, runtimeId, hotbarSlot, held);
         if (!intent.IsInWorldBounds())
         {
-            player.Level.Logger?.Debug($"Rejected place OOB from {player.Username}");
+            player.World.Logger?.Debug($"Rejected place OOB from {player.Username}");
             return;
         }
 
         if (!player.Intents.SubmitBlockEdit(intent))
         {
-            player.Level.Logger?.Debug($"Dropped place from {player.Username} @ {x},{y},{z}: block-edit queue full.");
+            player.World.Logger?.Debug($"Dropped place from {player.Username} @ {x},{y},{z}: block-edit queue full.");
             return;
         }
 
         PlayerVisibility.RelaySwingArm(player, online, swingSource: "build");
-        player.Level.Logger?.Debug($"Place queued from {player.Username} @ {x},{y},{z} rid={runtimeId}");
+        player.World.Logger?.Debug($"Place queued from {player.Username} @ {x},{y},{z} rid={runtimeId}");
     }
 }

@@ -30,7 +30,7 @@ sealed class ContainerSessions
             return true;
 
         ContainerWindows.Close(player, online, tellClient: true);
-        player.Level.Logger?.Debug($"Container access withdrawn for {player.Username}; window closed.");
+        player.World.Logger?.Debug($"Container access withdrawn for {player.Username}; window closed.");
         return false;
     }
 
@@ -77,7 +77,7 @@ sealed class ContainerSessions
                 // as "close whatever is currently open", the same workaround PocketMine uses.
                 if (player.Windows.OpenContainer is not { } active)
                 {
-                    player.Level.Logger?.Debug(
+                    player.World.Logger?.Debug(
                         $"Ignored stale container close from {player.Username}: {intent.WindowId}/{intent.WindowType}.");
                     return;
                 }
@@ -89,7 +89,7 @@ sealed class ContainerSessions
                 if (active.Generation != intent.Generation ||
                     (intent.WindowId != InventoryWindowIntent.UnknownWindowId && active.WindowId != intent.WindowId))
                 {
-                    player.Level.Logger?.Debug(
+                    player.World.Logger?.Debug(
                         $"Ignored mismatched container close from {player.Username}: {intent.WindowId}/{intent.WindowType} (active {active.WindowId}/{active.WindowType}).");
                     return;
                 }
@@ -120,7 +120,7 @@ sealed class ContainerSessions
         var access = container.CheckAccess(_access, player, ContainerAccessKind.Open);
         if (!access.IsAllowed)
         {
-            player.Level.Logger?.Debug($"{container.Kind} open denied for {player.Username} @ {intent.X},{intent.Y},{intent.Z}: {access.Reason}");
+            player.World.Logger?.Debug($"{container.Kind} open denied for {player.Username} @ {intent.X},{intent.Y},{intent.Z}: {access.Reason}");
             return;
         }
 
@@ -139,6 +139,6 @@ sealed class ContainerSessions
         container.SendContent(inv, session.WindowId);
         inv.SendInventoryContent(player.Inventory);
         inv.SendUiInventoryContent(player);
-        player.Level.Logger?.Debug($"{container.Kind} open for {player.Username} @ {intent.X},{intent.Y},{intent.Z} window={session.WindowId}");
+        player.World.Logger?.Debug($"{container.Kind} open for {player.Username} @ {intent.X},{intent.Y},{intent.Z} window={session.WindowId}");
     }
 }

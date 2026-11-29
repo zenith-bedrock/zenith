@@ -48,8 +48,8 @@ sealed class ServerRuntime
         var spawner = new MobSpawner(authority.Gate);
         var buckets = new BucketItems(resources.Items);
         var commands = new CommandRuntime(
-            players, authority.Permissions, new DiagnosticsInvestigation(diagnostics.Runtime, diagnostics.Incidents), world.Rules, spawner,
-            contributions: [authority.Protect.Command], difficulty: world.Difficulty, weather: world.Weather);
+            players, authority.Permissions, new DiagnosticsInvestigation(diagnostics.Runtime, diagnostics.Incidents), world.Level.Rules, spawner,
+            contributions: [authority.Protect.Command], difficulty: world.Level.Difficulty, weather: world.Level.Weather);
 
         var services = new ServerServices(
             loop, diagnostics, players, world, resources.Items, resources.Recipes, resources.Durability, resources.Creative,

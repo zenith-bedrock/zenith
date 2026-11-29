@@ -180,7 +180,7 @@ sealed class BucketSystem(
         ReadOnlySpan<BlockCellChange> cells = [new BlockCellChange(cell.X, cell.Y, cell.Z, before, after)];
         var decision = _policies.Evaluate(new BlockEditProposal(player.Principal, kind, _tick, cells));
         if (!decision.IsAllowed)
-            player.Level.Logger?.Debug($"Bucket {kind} denied for {player.Username} @ {cell.X},{cell.Y},{cell.Z}: {decision.Reason}");
+            player.World.Logger?.Debug($"Bucket {kind} denied for {player.Username} @ {cell.X},{cell.Y},{cell.Z}: {decision.Reason}");
         return decision.IsAllowed;
     }
 

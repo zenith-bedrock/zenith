@@ -150,16 +150,16 @@ public class GameRulesTests
     {
         var storage = new InMemoryChunkStorage();
         var first = new World.World(storage);
-        Assert.True(first.Rules.TrySet("keepInventory", "true", out _));
-        Assert.True(first.Rules.TrySet("spawnRadius", "3", out _));
-        first.PersistGameRules();
+        Assert.True(first.Level.Rules.TrySet("keepInventory", "true", out _));
+        Assert.True(first.Level.Rules.TrySet("spawnRadius", "3", out _));
+        first.Level.PersistGameRules();
 
         var second = new World.World(storage);
-        second.LoadGameRules();
+        second.Level.LoadGameRules();
 
-        Assert.True(second.Rules.KeepInventory);
-        Assert.Equal(3, second.Rules.Get("spawnRadius").AsInt);
-        Assert.True(second.Rules.FallDamage);
+        Assert.True(second.Level.Rules.KeepInventory);
+        Assert.Equal(3, second.Level.Rules.Get("spawnRadius").AsInt);
+        Assert.True(second.Level.Rules.FallDamage);
     }
 
     [Fact]
@@ -169,10 +169,10 @@ public class GameRulesTests
         await storage.PutGameRulesAsync([0xff, 0xff, 0xff]);
         var world = new World.World(storage);
 
-        world.LoadGameRules();
+        world.Level.LoadGameRules();
 
-        Assert.Equal(0, world.Rules.Version);
-        Assert.False(world.Rules.KeepInventory);
+        Assert.Equal(0, world.Level.Rules.Version);
+        Assert.False(world.Level.Rules.KeepInventory);
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public class GameRulesTests
         system.Tick(fx.Clock, fx.Players.Online);
         Assert.Empty(Drain(fx));
 
-        Assert.True(fx.World.Rules.TrySet("pvp", "false", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("pvp", "false", out _));
         system.Tick(fx.Clock, fx.Players.Online);
         system.Tick(fx.Clock, fx.Players.Online);
 
@@ -212,7 +212,7 @@ public class GameRulesTests
 
         Assert.Equal("keepInventory = false", commands.Execute(player, "/gamerule keepInventory").Message);
         Assert.Equal("keepInventory = true", commands.Execute(player, "/gamerule KEEPINVENTORY true").Message);
-        Assert.True(fx.World.Rules.KeepInventory);
+        Assert.True(fx.World.Level.Rules.KeepInventory);
         Assert.Contains("not a valid", commands.Execute(player, "/gamerule spawnRadius lots").Message);
     }
 
@@ -223,7 +223,7 @@ public class GameRulesTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("keeper");
-        Assert.True(fx.World.Rules.TrySet("keepInventory", "true", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("keepInventory", "true", out _));
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.Dirt, 3));
 
         player.Intents.SubmitMovementInput(MovementInputState.From(3.5f, MovementSystem.VoidRescueY - 1f, 4.5f, 0f, 0f));
@@ -239,7 +239,7 @@ public class GameRulesTests
     {
         var fx = new IntentTestFixture();
         var mover = fx.AddInGamePlayer("floater");
-        Assert.True(fx.World.Rules.TrySet("fallDamage", "false", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("fallDamage", "false", out _));
         var system = new MovementSystem(fx.Players);
 
         var air = MovementInputState.From(0f, Blocks.FlatSpawnY + 10f, 0f, 0f, 0f);
@@ -259,7 +259,7 @@ public class GameRulesTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("sore");
-        Assert.True(fx.World.Rules.TrySet("naturalRegeneration", "false", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("naturalRegeneration", "false", out _));
         var system = new HungerSystem(fx.Context.ItemPalette, fx.Players);
         player.Hunger = 20f;
         _ = player.ApplyDamage(DamageSource.Generic, 5f, 0);
@@ -275,7 +275,7 @@ public class GameRulesTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("miner");
-        Assert.True(fx.World.Rules.TrySet("doTileDrops", "false", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("doTileDrops", "false", out _));
         player.PositionX = 0.5f; player.PositionY = 90; player.PositionZ = 0.5f;
         fx.World.SetBlock(0, 90, 0, Blocks.Dirt);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)

@@ -33,11 +33,11 @@ static class BreakRequests
         if (!intent.IsInWorldBounds()) return false;
         if (!player.Intents.SubmitBlockEdit(intent))
         {
-            player.Level.Logger?.Debug($"Dropped break from {player.Username}: block-edit queue full.");
+            player.World.Logger?.Debug($"Dropped break from {player.Username}: block-edit queue full.");
             return false;
         }
 
-        player.Level.Logger?.Debug($"Break queued from {player.Username} @ {x},{y},{z} dig={intent.DigAuthorized}");
+        player.World.Logger?.Debug($"Break queued from {player.Username} @ {x},{y},{z} dig={intent.DigAuthorized}");
         return true;
     }
 }

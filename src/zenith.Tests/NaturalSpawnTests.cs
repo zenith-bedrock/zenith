@@ -140,7 +140,7 @@ public sealed class NaturalSpawnTests
     public void The_do_mob_spawning_rule_switches_it_off()
     {
         var (system, spawned, spawner, fx) = Setup();
-        Assert.True(fx.World.Rules.TrySet("doMobSpawning", "false", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("doMobSpawning", "false", out _));
         fx.Clock.AdvanceBy(14000);
 
         Round(system, spawner, fx);

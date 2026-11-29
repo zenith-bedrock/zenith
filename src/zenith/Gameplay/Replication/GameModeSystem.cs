@@ -41,7 +41,7 @@ sealed class GameModeSystem(AuthorityGate gate) : IGameSystem
 
             PlayerVisibility.RefreshPeerView(player, online);
 
-            player.Level.Persistence.PersistPlayerData(player);
+            player.World.Persistence.PersistPlayerData(player);
 
             player.Client.Ui.SendToast(
                 "Game mode",

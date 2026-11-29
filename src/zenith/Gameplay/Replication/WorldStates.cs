@@ -28,12 +28,12 @@ static class WorldStates
     public static IReadOnlyList<WorldStateBinding> For(World.World world) =>
     [
         // Game rules keep their own storage slot and codec (the BDS wire order and the stored bytes of existing worlds).
-        new("gamerules", () => world.Rules.Version, channel => channel.SendGameRules(world.Rules.Snapshot),
-            w => w.PersistGameRules(), w => w.LoadGameRules()),
-        WorldStateBinding.Stored("difficulty", () => world.Difficulty.Version, channel => channel.SendDifficulty((int)world.Difficulty.Value),
-            world.Difficulty.Encode, world.Difficulty.Decode),
-        WorldStateBinding.Stored("weather", () => world.Weather.Version, channel => channel.SendWeather(world.Weather.Raining, world.Weather.Thunder),
-            world.Weather.Encode, world.Weather.Decode),
+        new("gamerules", () => world.Level.Rules.Version, channel => channel.SendGameRules(world.Level.Rules.Snapshot),
+            w => w.Level.PersistGameRules(), w => w.Level.LoadGameRules()),
+        WorldStateBinding.Stored("difficulty", () => world.Level.Difficulty.Version, channel => channel.SendDifficulty((int)world.Level.Difficulty.Value),
+            world.Level.Difficulty.Encode, world.Level.Difficulty.Decode),
+        WorldStateBinding.Stored("weather", () => world.Level.Weather.Version, channel => channel.SendWeather(world.Level.Weather.Raining, world.Level.Weather.Thunder),
+            world.Level.Weather.Encode, world.Level.Weather.Decode),
     ];
 
     /// <summary>Restores every setting from storage. Boot only.</summary>

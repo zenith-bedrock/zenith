@@ -79,7 +79,7 @@ public sealed class CreeperSystemTests
     public void Fuse_completes_and_explodes_after_its_full_duration()
     {
         var fx = new IntentTestFixture();
-        Assert.True(fx.World.Rules.TrySet("doTileDrops", "false", out _)); // the crater's own drops are not what this test is about
+        Assert.True(fx.World.Level.Rules.TrySet("doTileDrops", "false", out _)); // the crater's own drops are not what this test is about
         var player = fx.AddInGamePlayer("victim");
         var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies);
         var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2.9f); // a blast that hurts without killing

@@ -192,7 +192,7 @@ sealed class StackRequestApplier
                     !_creative.TryGet(action.CreativeNetId, out var creativeId, out _) ||
                     !player.Windows.CraftUi.TryStageOutputs([new InventorySlot(creativeId, ItemStackLimits.For(creativeId))]))
                 {
-                    player.Level.Logger?.Debug(
+                    player.World.Logger?.Debug(
                         $"CraftCreative refused for {player.Username}: net={action.CreativeNetId} mode={player.GameMode} pending={player.Windows.CraftUi.HasPendingOutputs}");
                     return false;
                 }
@@ -294,7 +294,7 @@ sealed class StackRequestApplier
         if (!intent.UncorrelatedLegacyDrop) player.Client.Inventory.SendItemStackResponseError(intent.RequestId);
         InventoryResync.Send(player, _world);
         if (reason is not null)
-            player.Level.Logger?.Debug($"ISR rejected for {player.Username}: {reason}.");
+            player.World.Logger?.Debug($"ISR rejected for {player.Username}: {reason}.");
     }
 
     /// <summary>

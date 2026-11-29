@@ -87,7 +87,7 @@ sealed class FireSpread(
 
         var age = FireBlocks.AgeOf(id);
         // Rain puts out a fire that stands under the open sky in a raining biome, more surely the older it is.
-        if (world.Weather.Raining && random.NextDouble() < RainOutBase + age * RainOutPerAge && world.Environment.IsRainingAt(x, y, z))
+        if (world.Level.Weather.Raining && random.NextDouble() < RainOutBase + age * RainOutPerAge && world.Environment.IsRainingAt(x, y, z))
             return Remove(x, y, z);
         var floorKnown = world.TryGetBlock(x, y - 1, z, out var floor);
         var onFuel = floorKnown && Blocks.FlammabilityOf(floor) > 0;

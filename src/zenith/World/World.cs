@@ -27,15 +27,8 @@ sealed class World
     public ILogger? Logger => _logger;
     private readonly WorldGenerationDiagnostics? _generationDiagnostics;
 
-    /// <summary>Game rules of this world (defaults from the stock BDS capture, restored from storage at boot).</summary>
-    public GameRules Rules { get; } = GameRuleDefaults.Create();
-
-    /// <summary>Difficulty of this world: Normal until set, restored from storage at boot.</summary>
-    public DifficultySetting Difficulty { get; } = new();
-
-
-    /// <summary>Rain and thunder of this world; restored from storage at boot.</summary>
-    public WeatherState Weather { get; } = new();
+    /// <summary>The level this dimension belongs to (ADR §192): game rules, difficulty and weather are the level's, not a dimension's.</summary>
+    public Level Level { get; }
 
     /// <summary>Read-only climate, light and positional weather queries over this world.</summary>
     public WorldEnvironment Environment { get; }
@@ -94,12 +87,16 @@ sealed class World
         ILogger? logger = null,
         ITerrainProvider? terrain = null,
         WorldGenerationDiagnostics? generationDiagnostics = null,
-        int generationWorkers = 1)
+        int generationWorkers = 1,
+        Level? level = null)
     {
         if (generationWorkers is < 1 or > 64)
             throw new ArgumentOutOfRangeException(nameof(generationWorkers), generationWorkers, "Generation workers must be 1..64.");
 
         _storage = storage;
+        // A dimension made without a level (a test, a tool) gets a level of its own, as its overworld.
+        Level = level ?? new Level();
+        Level.Adopt(this);
         _overworld = Dimension.CreateOverworld(terrain ?? FlatTerrainProvider.Instance);
         _logger = logger;
         _writes = new WriteBehind(logger);
@@ -118,29 +115,8 @@ sealed class World
         FallingBlocks = new FallingBlockStore(logger);
     }
 
-    /// <summary>
-    /// Applies the stored game rules (if any) on top of the defaults. Boot only. A stored list that does not decode
-    /// is reported and ignored (the defaults stay), never half-applied; rules this build does not know are named.
-    /// </summary>
-    public void LoadGameRules()
-    {
-        var blob = _storage.GetGameRulesAsync().AsTask().GetAwaiter().GetResult();
-        if (blob is null) return;
-        List<GameRule> stored;
-        try
-        {
-            stored = GameRuleCodec.FromBytes(blob);
-        }
-        catch (Exception e) when (e is InvalidDataException or EndOfStreamException or ArgumentException)
-        {
-            _logger?.Warning($"Stored game rules are unreadable ({e.Message}); using the defaults.");
-            return;
-        }
-
-        Rules.Restore(stored, out var ignored);
-        if (ignored.Count > 0)
-            _logger?.Warning($"Stored game rules ignored (unknown name or changed type): {string.Join(", ", ignored)}.");
-    }
+    /// <summary>The stored game-rule bytes, or null. Boot only: it waits for the storage (the level decodes them, ADR §192).</summary>
+    internal byte[]? LoadGameRulesBlob() => _storage.GetGameRulesAsync().AsTask().GetAwaiter().GetResult();
 
     /// <summary>A module's saved bytes, or null. Boot only: it waits for the storage.</summary>
     public byte[]? LoadModuleState(string module) => _storage.GetModuleStateAsync(module).AsTask().GetAwaiter().GetResult();
@@ -149,7 +125,8 @@ sealed class World
     public void PersistModuleState(string module, byte[] state) =>
         _writes.Observe(_storage.PutModuleStateAsync(module, state), $"PutModuleState:{module}");
 
-    public void PersistGameRules() => _writes.Observe(_storage.PutGameRulesAsync(GameRuleCodec.ToBytes(Rules.Snapshot)), "PutGameRules");
+    /// <summary>Hands the level's encoded game rules to the write-behind storage (ADR §192).</summary>
+    internal void PersistGameRulesBlob(byte[] rules) => _writes.Observe(_storage.PutGameRulesAsync(rules), "PutGameRules");
 
     /// <summary>
     /// True when feet + eye cell are air (standing room). Used to heal flat-era pd: into noise hills.

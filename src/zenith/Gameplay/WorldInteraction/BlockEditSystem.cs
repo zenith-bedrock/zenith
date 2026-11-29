@@ -169,7 +169,7 @@ sealed class BlockEditSystem : IGameSystem
     private bool RejectBreak(global::Zenith.Player.Player player, IReadOnlyList<global::Zenith.Player.Player> online, in BlockEditIntent edit, string? reason = null)
     {
         if (reason is not null)
-            player.Level.Logger?.Debug($"{reason} for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
+            player.World.Logger?.Debug($"{reason} for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
         RejectBreakToBreaker(player, online, edit.X, edit.Y, edit.Z);
         return false;
     }
@@ -193,7 +193,7 @@ sealed class BlockEditSystem : IGameSystem
 
         if (!World.WorldColumn.InRange(edit.Y))
         {
-            player.Level.Logger?.Debug(
+            player.World.Logger?.Debug(
                 $"Place refused (outside the world's height) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
             return RejectPlace(player, edit);
         }
@@ -285,7 +285,7 @@ sealed class BlockEditSystem : IGameSystem
         if (!decision.IsAllowed)
             return DenyBreak(player, online, edit, decision);
 
-        var shouldDrop = !creative && _world.Rules.DoTileDrops && ShouldDropBrokenBlock(previous, player);
+        var shouldDrop = !creative && _world.Level.Rules.DoTileDrops && ShouldDropBrokenBlock(previous, player);
         if (!TryPlanDrops(player, edit, previous, contents, shouldDrop, out var floorDropRequests))
             return RejectBreak(player, online, edit);
 
@@ -331,7 +331,7 @@ sealed class BlockEditSystem : IGameSystem
                     velocityX: BlockSpill.PopSideways(_random), velocityY: BlockSpill.PopUp, velocityZ: BlockSpill.PopSideways(_random)))
                 throw new InvalidOperationException("Prevalidated block-drop floor commit failed.");
 
-            player.Level.Logger?.Debug($"Break → floor drop for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
+            player.World.Logger?.Debug($"Break → floor drop for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
         }
 
         if (shouldDrop && BlockExperience.TryRoll(previous, _random, out var points))
@@ -368,7 +368,7 @@ sealed class BlockEditSystem : IGameSystem
     /// <summary>A vetoed placement: nothing was consumed or written; the placer's client gets every cell it predicted put back.</summary>
     private bool DenyPlace(global::Zenith.Player.Player player, in BlockEditIntent edit, PolicyDecision decision)
     {
-        player.Level.Logger?.Debug($"Place denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+        player.World.Logger?.Debug($"Place denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
         foreach (var cell in _cells) ResyncCellToBreaker(player, cell.X, cell.Y, cell.Z);
         _extra.Clear();
         return false;
@@ -406,7 +406,7 @@ sealed class BlockEditSystem : IGameSystem
             : edit.DigRequiredTicks > 0 && current >= 0 ? Math.Min(edit.DigRequiredTicks, current) : edit.DigRequiredTicks;
         if (need < 0 || (need > 0 && !edit.DigAuthorized))
         {
-            player.Level.Logger?.Debug($"Break rejected (no dig auth) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
+            player.World.Logger?.Debug($"Break rejected (no dig auth) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
             return false;
         }
 
@@ -421,7 +421,7 @@ sealed class BlockEditSystem : IGameSystem
         var minElapsed = need > 1 ? (ulong)(need - 1) : (ulong)need;
         if (elapsed >= minElapsed) return true;
 
-        player.Level.Logger?.Debug(
+        player.World.Logger?.Debug(
             $"Break rejected (early) for {player.Username}: {elapsed}/{need} ticks (min={minElapsed})");
         return false;
     }
@@ -461,7 +461,7 @@ sealed class BlockEditSystem : IGameSystem
 
             if (requests.Count > 0 && !FloorDropFanout.CanDepositBatch(_world, edit.X, edit.Y, edit.Z, requests))
             {
-                player.Level.Logger?.Debug(
+                player.World.Logger?.Debug(
                     $"Break refused (no loot destination for what the block held) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
                 return false;
             }
@@ -478,7 +478,7 @@ sealed class BlockEditSystem : IGameSystem
         requests = [.. _rolled.Select(drop => new FloorDropFanout.DepositRequest(drop.Id, drop.Count))];
         if (FloorDropFanout.CanDepositBatch(_world, edit.X, edit.Y, edit.Z, requests)) return true;
 
-        player.Level.Logger?.Debug(
+        player.World.Logger?.Debug(
             $"Break refused (no loot destination) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
         return false;
     }
@@ -503,7 +503,7 @@ sealed class BlockEditSystem : IGameSystem
         var decision = EvaluateInteraction(player);
         if (!decision.IsAllowed)
         {
-            player.Level.Logger?.Debug($"Interact denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+            player.World.Logger?.Debug($"Interact denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
             foreach (var cell in _cells) ResyncCellToBreaker(player, cell.X, cell.Y, cell.Z);
             _extra.Clear();
             return false;
@@ -555,7 +555,7 @@ sealed class BlockEditSystem : IGameSystem
         var decision = _policies.Evaluate(new BlockEditProposal(player.Principal, BlockEditKind.Interact, _tick, CollectionsMarshal.AsSpan(_cells)));
         if (!decision.IsAllowed)
         {
-            player.Level.Logger?.Debug($"Till denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+            player.World.Logger?.Debug($"Till denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
             ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
             return false;
         }
@@ -599,7 +599,7 @@ sealed class BlockEditSystem : IGameSystem
         var decision = _policies.Evaluate(new BlockEditProposal(player.Principal, BlockEditKind.Interact, _tick, CollectionsMarshal.AsSpan(_cells)));
         if (!decision.IsAllowed)
         {
-            player.Level.Logger?.Debug($"Campfire use denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+            player.World.Logger?.Debug($"Campfire use denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
             ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
             player.Client.Inventory.SendInventoryContent(player.Inventory);
             return false;
@@ -645,7 +645,7 @@ sealed class BlockEditSystem : IGameSystem
         var decision = _policies.Evaluate(new BlockEditProposal(player.Principal, BlockEditKind.Interact, _tick, CollectionsMarshal.AsSpan(_cells)));
         if (!decision.IsAllowed)
         {
-            player.Level.Logger?.Debug($"Trample denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
+            player.World.Logger?.Debug($"Trample denied for {player.Username} @ {edit.X},{edit.Y},{edit.Z}: {decision.Reason}");
             ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
             return false;
         }

@@ -213,7 +213,7 @@ sealed class ProjectileSystem : IGameSystem
         if (hitActor is { } actorId)
         {
             if (config.ImpactDamage is { } range)
-                TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), online, currentTick);
+                TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), online, currentTick);
             if (onFire && _bodies is not null) HazardSystem.Ignite(_bodies.Mob(actorId), ProjectileConfig.HitIgniteTicks, online);
             ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online, onFire));
             Remove(id, online);
@@ -228,7 +228,7 @@ sealed class ProjectileSystem : IGameSystem
                 // Knockback direction follows the arrow's own flight, not the shooter's position —
                 // matches vanilla (an arrow that curved under gravity still knocks the target the way
                 // it was actually travelling at impact).
-                PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
+                PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
             }
             if (onFire && !player.IsDead) HazardSystem.Ignite(Living.OfPlayer(player, _players), ProjectileConfig.HitIgniteTicks, online);
             ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire));

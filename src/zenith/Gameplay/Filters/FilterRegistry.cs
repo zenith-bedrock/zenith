@@ -82,8 +82,8 @@ sealed class FilterRegistry
             // is_block: the block at the cell ("self", the default), under it ("down") or over it ("up").
             .AddText("is_block", (c, domain, v) => c.BlockNameAt(domain switch { "down" => -1, "up" => 1, _ => 0 }) == v, null, "self", "down", "up")
             .AddText("weather", (c, _, v) => v == WeatherName(c), v => v is "clear" or "rain" or "thunder")
-            .AddBool("is_raining", (c, _) => c.World.Weather.Raining)
-            .AddBool("is_thundering", (c, _) => c.World.Weather.Thunder)
+            .AddBool("is_raining", (c, _) => c.World.Level.Weather.Raining)
+            .AddBool("is_thundering", (c, _) => c.World.Level.Weather.Thunder)
             // is_daytime: the sun takes at most 3 levels off the sky (full day and the edges of it).
             .AddBool("is_daytime", (c, _) => LightModel.SkyDarkness(c.WorldTime) <= DaytimeMaxDarkness)
             // is_underground: something solid or opaque lies over the cell (it does not see the sky).
@@ -101,5 +101,5 @@ sealed class FilterRegistry
     /// <summary>The sun burns the undead while it takes at most this many levels off the sky.</summary>
     public const int DaytimeMaxDarkness = 3;
 
-    private static string WeatherName(FilterContext c) => c.World.Weather.Thunder ? "thunder" : c.World.Weather.Raining ? "rain" : "clear";
+    private static string WeatherName(FilterContext c) => c.World.Level.Weather.Thunder ? "thunder" : c.World.Level.Weather.Raining ? "rain" : "clear";
 }

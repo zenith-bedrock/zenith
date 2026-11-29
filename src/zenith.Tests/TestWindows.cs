@@ -8,7 +8,7 @@ namespace Zenith.Tests;
 internal static class TestWindows
 {
     public static OpenContainerSession OpenChestForTest(this Player.Player player, byte windowId, byte windowType, OpenChestView view) =>
-        player.Windows.OpenBlock(new ChestContainer(player.Level, view.Primary, view), windowId);
+        player.Windows.OpenBlock(new ChestContainer(player.World, view.Primary, view), windowId);
 
     public static OpenContainerSession OpenCraftingTableForTest(this Player.Player player, byte windowId, byte windowType) =>
         player.Windows.OpenBlock(new CraftingTableContainer(0, 0, 0), windowId);
@@ -20,7 +20,7 @@ internal static class TestWires
     public static WireSlot AdvertisedWire(this Player.Player player, byte container, byte slot)
     {
         if (!InventoryContainerMap.TryMap(container, slot, out var reference)) return new WireSlot(container, slot);
-        var stack = InventorySlotResolver.GetSlot(player, player.Level, reference);
+        var stack = InventorySlotResolver.GetSlot(player, player.World, reference);
         return new WireSlot(container, slot, player.Session.Protocol.Inventory.DescribeForWire(reference, stack).StackNetworkId);
     }
 }

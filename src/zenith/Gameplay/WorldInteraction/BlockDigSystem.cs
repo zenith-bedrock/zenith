@@ -81,7 +81,7 @@ sealed class BlockDigSystem : IGameSystem
         var need = DigPenalty.BreakTicksFor(player, hitBlock, heldId);
         if (need < 0)
         {
-            player.Level.Logger?.Debug($"Dig ignored (no dig profile) for {player.Username} @ {dig.X},{dig.Y},{dig.Z} block={hitBlock}");
+            player.World.Logger?.Debug($"Dig ignored (no dig profile) for {player.Username} @ {dig.X},{dig.Y},{dig.Z} block={hitBlock}");
             return;
         }
 

@@ -38,7 +38,7 @@ sealed class NaturalSpawnSystem(World.World world, MobSpawner spawner, SpawnTabl
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {
-        if (!world.Rules.DoMobSpawning) return;
+        if (!world.Level.Rules.DoMobSpawning) return;
 
         var players = online.Where(p => p.IsInGame && !p.IsDead).ToArray();
         if (players.Length == 0) return;

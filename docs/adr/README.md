@@ -206,5 +206,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 189 | [Give the world two block layers, items typed enchantments, projectiles fire, blocks contact effects and containers a machine port](0189-foundations-for-waterlogging-enchantments-burning-projectiles-contact-and-machines.md) |
 | 190 | [Describe the join once, run it on the loop, and send the immutable packets as bytes encoded at boot](0190-one-join-sequence-on-the-loop.md) |
 | 191 | [One pipeline for living things: a living-body handle, one effect system, one hazard system, one damage pipeline](0191-one-pipeline-for-living-things.md) |
+| 192 | [Split the level from the dimension: rules, difficulty and weather are the level's](0192-level-and-dimension.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

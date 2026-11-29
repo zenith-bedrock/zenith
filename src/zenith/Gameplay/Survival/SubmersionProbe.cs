@@ -18,13 +18,13 @@ static class SubmersionProbe
 
     /// <summary>True when the player's body occupies a powder snow block.</summary>
     public static bool InPowderSnow(Player.Player player) =>
-        Freezing.InPowderSnowAt(player.Level, player.PositionX, player.PositionY, player.PositionZ);
+        Freezing.InPowderSnowAt(player.World, player.PositionX, player.PositionY, player.PositionZ);
 
     private static FluidType FluidAt(Player.Player player, float heightAboveFeet)
     {
         var x = (int)MathF.Floor(player.PositionX);
         var y = (int)MathF.Floor(player.PositionY + heightAboveFeet);
         var z = (int)MathF.Floor(player.PositionZ);
-        return player.Level.TryGetBlock(x, y, z, out var id) ? Blocks.FluidOf(id) : FluidType.None;
+        return player.World.TryGetBlock(x, y, z, out var id) ? Blocks.FluidOf(id) : FluidType.None;
     }
 }

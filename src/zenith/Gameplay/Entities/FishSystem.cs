@@ -87,7 +87,7 @@ sealed class FishSystem : MobSystem<FishState>
                 }
 
                 player.Client.Inventory.SendInventoryContent(player.Inventory);
-                player.Level.Persistence.PersistInventory(player);
+                player.World.Persistence.PersistInventory(player);
             }
 
             _replication.Retire(id, online);

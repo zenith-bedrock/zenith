@@ -96,7 +96,7 @@ sealed class VillagerSystem : MobSystem<VillagerState>
         }
 
         player.Client.Inventory.SendInventoryContent(player.Inventory);
-        player.Level.Persistence.PersistInventory(player);
+        player.World.Persistence.PersistInventory(player);
         TradeCount++;
         return true;
     }

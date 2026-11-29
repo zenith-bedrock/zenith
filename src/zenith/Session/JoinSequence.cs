@@ -104,17 +104,17 @@ static class JoinSequence
             gameMode: (int)player.GameMode,
             biomeType: StartGamePacket.SpawnBiomeTypeDefault,
             biomeName: "",
-            gameRules: context.World.Rules.Snapshot,
-            difficulty: (int)context.World.Difficulty.Value);
+            gameRules: context.Level.Rules.Snapshot,
+            difficulty: (int)context.Level.Difficulty.Value);
         world.SendJoinData(join.EntityProperties);
         world.SendJoinData(join.ItemRegistry);
         world.SendWorldSpawnPosition(spawnX, spawnY, spawnZ);
         world.SendWorldClockRegistry(context.Clock.WorldTime);
-        world.SendDifficulty((int)context.World.Difficulty.Value);
+        world.SendDifficulty((int)context.Level.Difficulty.Value);
         world.SendCommandsEnabled(StartGamePacket.DefaultCommandsEnabled);
         entity.SendAdventureSettings();
         entity.SendLocalAbilities(player.RuntimeId, (int)player.GameMode);
-        world.SendGameRules(context.World.Rules.Snapshot);
+        world.SendGameRules(context.Level.Rules.Snapshot);
         // Zenith's local HUD seed (§34): breathing metadata and the attributes, before any chunk.
         entity.SendLocalActorData((ulong)player.RuntimeId, player.Username);
         entity.SendPlayerAttributes(player);
@@ -149,7 +149,7 @@ static class JoinSequence
             (ulong)player.RuntimeId, player.PositionX, player.PositionY, player.PositionZ, player.Pitch, player.Yaw, player.HeadYaw);
         session.Protocol.World.SendSpawnComplete();
         session.Protocol.World.SendJoinData(session.Context.JoinPackets.UnlockedRecipes);
-        session.Protocol.World.SendWeather(session.Context.World.Weather.Raining, session.Context.World.Weather.Thunder);
+        session.Protocol.World.SendWeather(session.Context.Level.Weather.Raining, session.Context.Level.Weather.Thunder);
     }
 
     /// <summary>

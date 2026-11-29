@@ -28,9 +28,9 @@ public sealed class WorldStatesTests
         sync.Tick(fx.Clock, fx.Players.Online);
         Assert.Empty(ca.Calls);
 
-        fx.World.Difficulty.Set(Difficulty.Hard);
-        fx.World.Weather.Set(1, 500);
-        Assert.True(fx.World.Rules.TrySet("keepInventory", "true", out _));
+        fx.World.Level.Difficulty.Set(Difficulty.Hard);
+        fx.World.Level.Weather.Set(1, 500);
+        Assert.True(fx.World.Level.Rules.TrySet("keepInventory", "true", out _));
         sync.Tick(fx.Clock, fx.Players.Online);
         sync.Tick(fx.Clock, fx.Players.Online);
 
@@ -47,18 +47,18 @@ public sealed class WorldStatesTests
     {
         var storage = new World.InMemoryChunkStorage();
         var first = new World.World(storage);
-        Assert.True(first.Rules.TrySet("keepInventory", "true", out _));
-        first.Difficulty.Set(Difficulty.Easy);
-        first.Weather.Set(2, 321);
+        Assert.True(first.Level.Rules.TrySet("keepInventory", "true", out _));
+        first.Level.Difficulty.Set(Difficulty.Easy);
+        first.Level.Weather.Set(2, 321);
         foreach (var state in WorldStates.For(first)) state.Save(first);
 
         var second = new World.World(storage);
         WorldStates.LoadAll(second);
 
-        Assert.True(second.Rules.KeepInventory);
-        Assert.Equal(Difficulty.Easy, second.Difficulty.Value);
-        Assert.Equal(2, second.Weather.Level);
-        Assert.Equal(321, second.Weather.RainTicks);
+        Assert.True(second.Level.Rules.KeepInventory);
+        Assert.Equal(Difficulty.Easy, second.Level.Difficulty.Value);
+        Assert.Equal(2, second.Level.Weather.Level);
+        Assert.Equal(321, second.Level.Weather.RainTicks);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public sealed class WorldStatesTests
         var world = new World.World(new World.InMemoryChunkStorage());
         WorldStates.LoadAll(world);
 
-        Assert.Equal(Difficulty.Normal, world.Difficulty.Value);
-        Assert.False(world.Weather.Raining);
-        Assert.InRange(world.Weather.RainTicks, 12000, 180000);
+        Assert.Equal(Difficulty.Normal, world.Level.Difficulty.Value);
+        Assert.False(world.Level.Weather.Raining);
+        Assert.InRange(world.Level.Weather.RainTicks, 12000, 180000);
     }
 }

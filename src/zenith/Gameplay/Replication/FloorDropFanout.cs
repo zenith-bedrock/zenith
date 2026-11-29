@@ -214,7 +214,7 @@ static class FloorDropFanout
         var requests = CollectDeathLoot(player);
         if (!TryDepositBatch(world, players, online, ox, oy, oz, requests, PlayerThrowPickupDelay))
         {
-            player.Level.Logger?.Debug(
+            player.World.Logger?.Debug(
                 $"Death loot refused for {player.Username}: floor-drop capacity could not accept the complete inventory.");
             return false;
         }

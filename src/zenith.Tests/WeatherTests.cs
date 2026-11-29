@@ -57,18 +57,18 @@ public sealed class WeatherTests
         var player = fx.AddInGamePlayer("watcher");
         var client = new RecordingClientChannel();
         player.AttachClient(client);
-        fx.World.Weather.Restore(false, false, 2, 100000);
+        fx.World.Level.Weather.Restore(false, false, 2, 100000);
         var system = new WeatherSystem(fx.World, new Random(1));
         var sync = new WorldStateSyncSystem(fx.World);
 
-        Assert.True(fx.World.Rules.TrySet("doWeatherCycle", "false", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("doWeatherCycle", "false", out _));
         for (var i = 0; i < 5; i++) { system.Tick(fx.Clock, fx.Players.Online); sync.Tick(fx.Clock, fx.Players.Online); }
-        Assert.False(fx.World.Weather.Raining);
+        Assert.False(fx.World.Level.Weather.Raining);
         Assert.Empty(client.Of("SendWeather"));
 
-        Assert.True(fx.World.Rules.TrySet("doWeatherCycle", "true", out _));
+        Assert.True(fx.World.Level.Rules.TrySet("doWeatherCycle", "true", out _));
         for (var i = 0; i < 5; i++) { system.Tick(fx.Clock, fx.Players.Online); sync.Tick(fx.Clock, fx.Players.Online); }
-        Assert.True(fx.World.Weather.Raining);
+        Assert.True(fx.World.Level.Weather.Raining);
         Assert.Equal([true, false], client.Of("SendWeather").Single());
     }
 
@@ -78,16 +78,16 @@ public sealed class WeatherTests
         var fx = new IntentTestFixture();
         var op = fx.AddOperator("op");
         var pleb = fx.AddInGamePlayer("pleb");
-        var commands = new CommandRuntime(fx.Players, fx.Context.Permissions, weather: fx.World.Weather);
+        var commands = new CommandRuntime(fx.Players, fx.Context.Permissions, weather: fx.World.Level.Weather);
 
         commands.Execute(pleb, "/weather rain");
-        Assert.False(fx.World.Weather.Raining);
+        Assert.False(fx.World.Level.Weather.Raining);
 
         commands.Execute(op, "/weather thunder");
-        Assert.Equal(2, fx.World.Weather.Level);
+        Assert.Equal(2, fx.World.Level.Weather.Level);
         Assert.Contains("thunder", commands.Execute(op, "/weather query").Message);
         commands.Execute(op, "/weather clear 500");
-        Assert.Equal(0, fx.World.Weather.Level);
+        Assert.Equal(0, fx.World.Level.Weather.Level);
     }
 
     [Fact]
@@ -95,14 +95,14 @@ public sealed class WeatherTests
     {
         var storage = new InMemoryChunkStorage();
         var first = new World.World(storage);
-        first.Weather.Set(2, 777);
+        first.Level.Weather.Set(2, 777);
         WorldStates.Save(first, "weather");
 
         var second = new World.World(storage);
         WorldStates.LoadAll(second);
 
-        Assert.Equal(2, second.Weather.Level);
-        Assert.Equal(777, second.Weather.RainTicks);
+        Assert.Equal(2, second.Level.Weather.Level);
+        Assert.Equal(777, second.Level.Weather.RainTicks);
     }
 
     private static async Task<IntentTestFixture> Stage()
@@ -124,7 +124,7 @@ public sealed class WeatherTests
     {
         var fx = await Stage();
         Assert.Equal(15, LightModel.Brightness(fx.World, 8, Level, 8, 6000));
-        fx.World.Weather.Set(2, 1000);
+        fx.World.Level.Weather.Set(2, 1000);
         Assert.Equal(10, LightModel.Brightness(fx.World, 8, Level, 8, 6000));
     }
 
@@ -132,7 +132,7 @@ public sealed class WeatherTests
     public async Task Rain_puts_out_a_fire_under_the_open_sky_more_than_one_under_a_roof()
     {
         var fx = await Stage();
-        fx.World.Weather.Set(1, 100000);
+        fx.World.Level.Weather.Set(1, 100000);
         for (var x = 0; x < 16; x++)
             for (var z = 8; z < 16; z++) fx.World.SetBlock(x, Level + 3, z, Blocks.Stone);
         var changes = new List<(int X, int Y, int Z, int BlockRuntimeId)>();
@@ -161,7 +161,7 @@ public sealed class WeatherTests
         (player.PositionX, player.PositionY, player.PositionZ) = (8.5f, Level, 8.5f);
         player.BurnTicks = 100;
         var system = fx.CreateHazardSystem();
-        fx.World.Weather.Set(1, 100000);
+        fx.World.Level.Weather.Set(1, 100000);
 
         fx.Clock.AdvanceBy(1);
         system.Tick(fx.Clock, fx.Players.Online);
@@ -185,7 +185,7 @@ public sealed class WeatherTests
         damage.Register(zombies);
         var id = zombies.SpawnZombie(8.5f, Level, 8.5f);
         var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false, zombies.Owns);
-        fx.World.Weather.Set(1, 100000);
+        fx.World.Level.Weather.Set(1, 100000);
         fx.Clock.AdvanceBy(2000);
 
         for (var i = 0; i < 20; i++)

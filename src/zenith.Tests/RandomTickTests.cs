@@ -98,7 +98,7 @@ public sealed class RandomTickSystemTests
     private static async Task<IntentTestFixture> FixtureWithViewedColumn()
     {
         var fx = new IntentTestFixture();
-        Assert.True(fx.World.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, DenseSampling, out _));
+        Assert.True(fx.World.Level.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, DenseSampling, out _));
         fx.AddInGamePlayer("ticker");
         await fx.World.GetOrCreateColumnAsync(0, 0);
         fx.World.ChunkResidency.Acquire(0, 0);
@@ -138,7 +138,7 @@ public sealed class RandomTickSystemTests
     {
         var fx = new IntentTestFixture();
         fx.AddInGamePlayer("far-away");
-        Assert.True(fx.World.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, DenseSampling, out _));
+        Assert.True(fx.World.Level.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, DenseSampling, out _));
         await fx.World.GetOrCreateColumnAsync(0, 0);
         fx.World.SetBlock(5, 64, 5, Blocks.GrassBlock);
         fx.World.SetBlock(6, 64, 5, Blocks.Dirt);
@@ -250,7 +250,7 @@ public sealed class RandomTickSystemTests
         var fx = await FixtureWithViewedColumn();
         fx.World.SetBlock(5, 64, 5, Blocks.GrassBlock);
         fx.World.SetBlock(6, 64, 5, Blocks.Dirt);
-        Assert.True(fx.World.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, "0", out _));
+        Assert.True(fx.World.Level.Rules.TrySet(Rulebook.GameRules.RandomTickSpeedName, "0", out _));
         var system = new RandomTickSystem(fx.World, RandomTickBehaviors.Default(), fx.Context.EnvironmentPolicies, new Random(1));
 
         Run(fx, system, 100);

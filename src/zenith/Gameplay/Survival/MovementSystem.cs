@@ -139,7 +139,7 @@ sealed class MovementSystem : IGameSystem
                     if (nonFinite || existing.Strikes >= threshold)
                     {
                         _violations.Remove(player.RuntimeId);
-                        player.Level.Logger?.Warning(
+                        player.World.Logger?.Warning(
                             $"movement allowance exceeded (strike {existing.Strikes}/{threshold}, correcting): " +
                             $"player='{player.Username}' step={step:F3} allowed={allowed:F3}");
 
@@ -175,7 +175,7 @@ sealed class MovementSystem : IGameSystem
                     }
 
                     _violations[player.RuntimeId] = existing;
-                    player.Level.Logger?.Warning(
+                    player.World.Logger?.Warning(
                         $"movement allowance exceeded (strike {existing.Strikes}/{threshold}): " +
                         $"player='{player.Username}' step={step:F3} allowed={allowed:F3}");
                 }
@@ -395,7 +395,7 @@ sealed class MovementSystem : IGameSystem
                 var bx = (int)MathF.Floor(player.PositionX);
                 var by = (int)MathF.Floor(player.PositionY - 0.2f);
                 var bz = (int)MathF.Floor(player.PositionZ);
-                if (Blocks.IsFarmland(player.Level.GetBlock(bx, by, bz)))
+                if (Blocks.IsFarmland(player.World.GetBlock(bx, by, bz)))
                     _ = player.Intents.SubmitBlockEdit(BlockEditIntent.Trample(bx, by, bz));
             }
 
@@ -421,7 +421,7 @@ sealed class MovementSystem : IGameSystem
         IReadOnlyList<global::Zenith.Player.Player> online)
     {
         player.PositionX = 0f;
-        player.PositionY = player.Level.SampleSpawnFeetY(0, 0);
+        player.PositionY = player.World.SampleSpawnFeetY(0, 0);
         player.PositionZ = 0f;
         player.Pitch = 0f;
         player.CompleteRespawn();

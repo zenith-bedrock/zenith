@@ -56,7 +56,7 @@ sealed class WorldEnvironment(World world, BiomeCatalog? biomes = null)
     /// </summary>
     public Precipitation PrecipitationAt(int x, int y, int z)
     {
-        if (!world.Weather.Raining) return Precipitation.None;
+        if (!world.Level.Weather.Raining) return Precipitation.None;
         var biome = BiomeAt(x, z);
         if (biome.Downfall <= 0f || !SkyExposed(x, y, z)) return Precipitation.None;
         var temp = y > SeaLevelY ? biome.Temperature - (y - SeaLevelY) * LapsePerBlock : biome.Temperature;

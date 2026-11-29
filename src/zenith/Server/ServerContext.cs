@@ -25,6 +25,9 @@ class ServerContext
     public EventBus EventBus { get; }
     public GameClock Clock { get; }
     public World.World World { get; }
+
+    /// <summary>The level: game rules, difficulty and weather (ADR §192).</summary>
+    public World.Level Level => World.Level;
     public ServerConfig Config { get; }
     public BlockPalette BlockPalette { get; }
     public ItemPalette ItemPalette { get; }
