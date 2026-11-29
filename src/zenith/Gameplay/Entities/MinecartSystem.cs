@@ -16,7 +16,7 @@ namespace Zenith.Gameplay.Entities;
 /// docs/history/phases/phase-xxi-ecs-foundation-findings.md.
 /// </summary>
 [GameSystem("minecart")]
-sealed class MinecartSystem : IGameSystem
+sealed class MinecartSystem : ISpecies
 {
     private const float SpawnDistance = 5f;
     private const float InteractDistance = 2.25f;
@@ -49,7 +49,11 @@ sealed class MinecartSystem : IGameSystem
     internal ComponentStore<VehicleOccupancy> Occupancy => _minecarts;
 
     /// <summary>Cross-species dispatch seam (Phase XXI, Projectile's generalized hit query) — "is this ECS entity a minecart," nothing more.</summary>
-    internal bool Owns(EntityId id) => _minecarts.Has(id);
+    public bool Owns(EntityId id) => _minecarts.Has(id);
+
+    public MobDefinition Definition => _mob.Definition;
+
+    public IReadOnlySet<string> HandledEvents => SpeciesChecks.NoEvents;
     internal long ReplicatedSpawnCount => _replication.SpawnCount;
     internal long ReplicatedMoveCount => _replication.MoveCount;
     internal long ReplicatedMoveSkippedCount => _replication.MoveSkippedCount;

@@ -15,13 +15,42 @@ interface IDamageableSpecies
 }
 
 /// <summary>
+/// A species, as registration needs it (ADR §193): its system ticks, it owns its mobs and takes their damage, and its row in
+/// <c>mobs.json</c> must only name damage-sensor events it handles. <c>EntityModule.RegisterSpecies</c> does all three in one line.
+/// </summary>
+interface ISpecies : IDamageableSpecies, Zenith.Gameplay.Runtime.IGameSystem
+{
+    MobDefinition Definition { get; }
+
+    /// <summary>The damage-sensor events (BDS event names) the species reacts to.</summary>
+    IReadOnlySet<string> HandledEvents { get; }
+}
+
+/// <summary>The boot checks of a species (ADR §193).</summary>
+static class SpeciesChecks
+{
+    private static readonly IReadOnlySet<string> None = new HashSet<string>(StringComparer.Ordinal);
+
+    public static IReadOnlySet<string> NoEvents => None;
+
+    /// <summary>Every damage-sensor event the species' row names must be one its system handles; a row naming another fails the boot.</summary>
+    public static void CheckSensors(MobDefinition definition, IReadOnlySet<string> handled)
+    {
+        foreach (var trigger in definition.Sensors)
+            if (trigger.Event is { } eventName && !handled.Contains(eventName))
+                throw new InvalidDataException(
+                    $"{MobDefinitions.ResourceName}: '{definition.Name}' declares damageSensor event '{eventName}', which its system does not handle.");
+    }
+}
+
+/// <summary>
 /// The life cycle every ECS mob species shares (ADR §173): one pass over its entities per tick that despawns the ones nobody is
 /// near, keeps viewers in step, applies players' attacks, and then hands each survivor to <see cref="Think"/>, which is all a species
 /// writes of its own, plus its spawn composition. Afterwards viewers of departed actors are pruned and moves are replicated.
 /// A species keeps its state component (<typeparamref name="TState"/>), its AI and its attacks; spawning, damage, loot, replication
 /// and the <see cref="DamageDispatch"/> seam come from here and from <see cref="MobCore"/>.
 /// </summary>
-abstract class MobSystem<TState> : IGameSystem, IDamageableSpecies where TState : struct
+abstract class MobSystem<TState> : ISpecies where TState : struct
 {
     /// <summary>Despawn if no player is this close: larger than any species' detection range, so a chasing mob is never cut off.</summary>
     protected const float DefaultDespawnRadius = 64f;
@@ -45,13 +74,18 @@ abstract class MobSystem<TState> : IGameSystem, IDamageableSpecies where TState 
         _world = world;
         _players = players;
         _stores = stores;
-        _mob = new MobCore(definition, world, players, stores, itemPalette, trackPoses, withVelocity, random, handledEvents)
+        HandledEvents = handledEvents ?? SpeciesChecks.NoEvents;
+        _mob = new MobCore(definition, world, players, stores, itemPalette, trackPoses, withVelocity, random)
         {
             OnSensorEvent = OnDamageEvent
         };
         _replication = _mob.Replication;
         States = new ComponentStore<TState>(stores.Entities);
     }
+
+    public MobDefinition Definition => _mob.Definition;
+
+    public IReadOnlySet<string> HandledEvents { get; }
 
     /// <summary>Called when a <c>damage_sensor</c> trigger fires a named BDS event on this entity.</summary>
     protected virtual void OnDamageEvent(EntityId id, string eventName, IReadOnlyList<Player.Player> online) { }

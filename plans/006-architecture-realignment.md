@@ -1,6 +1,6 @@
 # Plan 006 — Architecture realignment before the next features
 
-- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Step 1 done (ADR §182). Step 3 done by diagnosis phase 5 (ADR §188, §189). Step 2 done (ADR §191). Step 4 done (ADR §192). Step 5 open.
+- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Step 1 done (ADR §182). Step 3 done by diagnosis phase 5 (ADR §188, §189). Step 2 done (ADR §191). Step 4 done (ADR §192). Step 5 done (ADR §193). Plan complete.
 - Premise: plan 005 delivered a lot of gameplay (phases A to I, about 15 000 lines between 2026-11-16 and 2026-11-18) and the tests kept up, but it added abstractions **next to** the old paths instead of replacing them. There are now two ways to do most things: two damage pipelines, two effect systems, six item-use paths, two composition roots. Every step below removes one of the two ways. No step adds gameplay.
 - Why now: the next roadmap fronts (furnaces, Nether/End, more mobs) each multiply one of these duplications. Doing the consolidation first is cheaper than doing it after.
 
@@ -80,6 +80,8 @@
   - One actor spatial index, rebuilt once per tick next to `PlayerSpatialIndex`, used by projectiles, lightning, potion splash, transient actors and explosions.
   - Potion ids kept as data on the projectile instead of a closure per shot (§179).
 - **Done when:** a new mob with existing behaviours is a JSON row and one registration line; no system scans every living mob to find the ones near a point.
+
+**Done (ADR §193).** Collision boxes come from the BDS entities through `pack-tables`, which corrected the golem's height and the cod's width. `RegisterSpecies` is one line per species, with the sensor check at registration. `ActorSpatialIndex` (`stores.Actors`, once per tick) serves every area query. Potions travel as data on the projectile, applied by `PotionImpact`.
 
 ## Not in this plan
 

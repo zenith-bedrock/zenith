@@ -302,6 +302,11 @@ Then (5e): smelting pays its Bedrock experience when the output is taken or the 
 
 Phase 5 did not cover: barrels, hoppers, shulkers and anvils (each is now one implementation of the contract), and campfire waterlogging, silk touch and flaming arrows (Zenith has no waterlogged blocks, enchantments or burning projectiles).
 
+**Phase 7 — done (ADR §191, §192, §193): plan 006 steps 2, 4 and 5.**
+- **Step 2:** one pipeline for living things. `Living` is a struct handle over a player or a mob, with one `EffectSystem`, one `HazardSystem` and the shared damage stages; mob damage returns its breakdown. Five systems are deleted.
+- **Step 4:** the level is split from the dimension. `Level` holds the rules, difficulty and weather; `World` is one dimension that knows its level; `Player.World` is the dimension and `Player.Level` the level.
+- **Step 5:** species as data. Collision boxes come from the BDS entities (the golem and cod sizes were wrong), there is one `RegisterSpecies` line per species, one actor spatial index serves every area query, and potions travel as data on the projectile.
+
 **Phase 6 — done (ADR §190); the real-client check waits with phase 5's.** Every "done when" of phase 6 holds:
 - `JoinSequence` is the one description of the join, and its stages follow the BDS capture. The world entry and the spawn release run on the loop, so the resource-pack handler no longer reads world state.
 - The immutable packets are encoded once at boot (`JoinPackets`).

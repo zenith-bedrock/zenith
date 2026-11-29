@@ -289,7 +289,7 @@ public sealed class PotionsAndBrewingTests
         bystander.Body.Clear();
         var actorOwnerId = fx.Players.AllocateRuntimeId();
         Assert.True(projectiles.TrySpawn(
-            ProjectileConfig.TippedArrow(poison.Effects, fx.Players, mobEffects),
+            ProjectileConfig.TippedArrow(poison, new PotionImpact(fx.World, fx.Context.EnvironmentPolicies, fx.Players, mobEffects, new TransientActorSystem(fx.Players, stores, mobEffects)).OnTippedArrow),
             actorOwnerId, 0.5f, 66.2f, 3.5f, 1.6f, 0f, 0f, fx.Players.Online));
         for (var t = 0; t < 15 && projectiles.Projectiles.Count > 0; t++)
         {

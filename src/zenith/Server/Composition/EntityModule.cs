@@ -35,34 +35,24 @@ static class EntityModule
         var bat = new BatSystem(world, players, entities, palette);
         var villager = new VillagerSystem(world, players, entities, palette);
 
-        damage.Register(zombie);
-        damage.Register(minecart.Owns, minecart.TryApplyDamage);
-        damage.Register(cow);
-        damage.Register(spider);
-        damage.Register(fish);
-        damage.Register(creeper);
-        damage.Register(enderman);
-        damage.Register(golem);
-        damage.Register(skeleton.Owns, skeleton.TryApplyDamage);
-        damage.Register(bat);
-        damage.Register(villager);
         creeper.Explosion.Mobs = damage;
 
 
         // Pushes move actors before any species ticks, so a push is replicated by that species' move batch.
         s.Register(new KnockbackSystem(world, entities));
-        s.Register(zombie);
-        s.Register(minecart);
+        // One line per species (ADR §193): its sensor events are checked, its damage entry registered and its tick registered, in tick order.
+        RegisterSpecies(zombie);
+        RegisterSpecies(minecart);
         s.Register(projectile);
-        s.Register(skeleton);
-        s.Register(cow);
-        s.Register(creeper);
-        s.Register(enderman);
-        s.Register(bat);
-        s.Register(spider);
-        s.Register(villager);
-        s.Register(golem);
-        s.Register(fish);
+        RegisterSpecies(skeleton);
+        RegisterSpecies(cow);
+        RegisterSpecies(creeper);
+        RegisterSpecies(enderman);
+        RegisterSpecies(bat);
+        RegisterSpecies(spider);
+        RegisterSpecies(villager);
+        RegisterSpecies(golem);
+        RegisterSpecies(fish);
         // What the world does to every living body, players and mobs alike (ADR §191): fish are aquatic, zombies and skeletons undead.
         s.Register(new HazardSystem(bodies, world, palette, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id)));
         var transients = new TransientActorSystem(players, entities, bodies);
@@ -104,5 +94,12 @@ static class EntityModule
         s.Register(new NaturalSpawnSystem(world, spawner, spawnTable));
 
         return new EntityModuleOutputs(projectile, transients, bodies);
+
+        void RegisterSpecies(ISpecies species)
+        {
+            SpeciesChecks.CheckSensors(species.Definition, species.HandledEvents);
+            damage.Register(species);
+            s.Register(species);
+        }
     }
 }

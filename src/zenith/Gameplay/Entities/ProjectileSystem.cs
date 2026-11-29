@@ -191,7 +191,7 @@ sealed class ProjectileSystem : IGameSystem
             if (config.ImpactDamage is { } range)
                 TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), online, currentTick);
             if (onFire && _bodies is not null) HazardSystem.Ignite(_bodies.Mob(actorId), ProjectileConfig.HitIgniteTicks, online);
-            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online, onFire));
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online, onFire, config.Potion));
             Remove(id, online);
             return;
         }
@@ -207,7 +207,7 @@ sealed class ProjectileSystem : IGameSystem
                 PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
             }
             if (onFire && !player.IsDead) HazardSystem.Ignite(Living.OfPlayer(player, _players), ProjectileConfig.HitIgniteTicks, online);
-            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire));
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire, config.Potion));
             Remove(id, online);
             return;
         }
@@ -215,7 +215,7 @@ sealed class ProjectileSystem : IGameSystem
         if (HitsWorld(nextX, nextY, nextZ))
         {
             var hitBlock = ((int)MathF.Floor(nextX), (int)MathF.Floor(nextY), (int)MathF.Floor(nextZ));
-            var hit = new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, null, hitBlock, currentTick, online, onFire);
+            var hit = new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, null, hitBlock, currentTick, online, onFire, config.Potion);
             var block = _world.GetBlock(hitBlock.Item1, hitBlock.Item2, hitBlock.Item3);
             foreach (var handler in _blockHits) handler.OnBlockHit(hit, block);
             ConcludeImpact(config, hit);

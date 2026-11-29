@@ -19,7 +19,7 @@ namespace Zenith.Gameplay.Entities;
 /// between two systems, exactly as narrow as it was before migration.
 /// </summary>
 [GameSystem("skeleton")]
-sealed class SkeletonSystem : IGameSystem
+sealed class SkeletonSystem : ISpecies
 {
     private const float SpawnDistance = 10f;
     private const float DetectionDistance = 20f;
@@ -66,7 +66,11 @@ sealed class SkeletonSystem : IGameSystem
     internal ComponentStore<SkeletonState> SkeletonStates => _skeletons;
 
     /// <summary>Cross-species dispatch seam (Phase XXI/XXII) — "is this ECS entity a skeleton," nothing more.</summary>
-    internal bool Owns(EntityId id) => _skeletons.Has(id);
+    public bool Owns(EntityId id) => _skeletons.Has(id);
+
+    public MobDefinition Definition => _mob.Definition;
+
+    public IReadOnlySet<string> HandledEvents => SpeciesChecks.NoEvents;
     internal long ReplicatedSpawnCount => _replication.SpawnCount;
     internal long ReplicatedMoveCount => _replication.MoveCount;
     internal long ReplicatedRemovalCount => _replication.RemovalCount;
@@ -213,6 +217,6 @@ sealed class SkeletonSystem : IGameSystem
         _mob.ApplyPlayerAttacks(id, online, currentTick, TryApplyDamage);
 
     /// <summary>Concrete Skeleton health/removal operation shared by the Projectile vertical slice.</summary>
-    internal bool TryApplyDamage(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick) =>
+    public bool TryApplyDamage(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick) =>
         _mob.TryApplyDamage(id, source, amount, online, currentTick);
 }

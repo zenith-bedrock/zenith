@@ -45,16 +45,14 @@ public class MobDefinitionTests
     [Fact]
     public void A_damage_sensor_event_no_system_handles_fails_at_boot()
     {
-        var fx = new IntentTestFixture();
         var json = """{"mobs":[{"name":"Zombie","maxHealth":20,"lootTable":"zombie","killExperience":5,"collisionBox":{"width":0.6,"height":1.9},"damageSensor":[{"dealsDamage":"no","onDamage":{"event":"become_witch"}}]}]}""";
         var definition = MobDefinitions.Parse(Json(json))["Zombie"];
 
-        var error = Assert.Throws<InvalidDataException>(() =>
-            new MobCore(definition, fx.World, fx.Players, new Zenith.Ecs.EntityRuntime(), fx.Context.ItemPalette));
+        // The registration check every species passes at boot (ADR §193).
+        var error = Assert.Throws<InvalidDataException>(() => SpeciesChecks.CheckSensors(definition, SpeciesChecks.NoEvents));
         Assert.Contains("become_witch", error.Message);
 
-        _ = new MobCore(definition, fx.World, fx.Players, new Zenith.Ecs.EntityRuntime(), fx.Context.ItemPalette,
-            handledEvents: new HashSet<string> { "become_witch" });
+        SpeciesChecks.CheckSensors(definition, new HashSet<string> { "become_witch" });
     }
 
     [Fact]

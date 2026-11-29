@@ -25,6 +25,8 @@ sealed class ItemUseSystem : IGameSystem
     private readonly ProjectileSystem _projectiles;
     private readonly ITransientActorSpawner _transients;
     private readonly LivingBodies _bodies;
+    // What a thrown potion does on landing: one handler per kind, shared by every shot (ADR §193).
+    private readonly PotionImpact _potions;
 
     public ItemUseSystem(
         World.World world,
@@ -44,6 +46,7 @@ sealed class ItemUseSystem : IGameSystem
         _projectiles = projectiles;
         _transients = transients;
         _bodies = bodies;
+        _potions = new PotionImpact(world, environmentPolicies, players, bodies, transients);
     }
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
@@ -155,32 +158,14 @@ sealed class ItemUseSystem : IGameSystem
 
             case ThrowableKind.Arrow:
                 return plan.Potion is { Effects.Count: > 0 } tipped
-                    ? ProjectileConfig.TippedArrow(tipped.Effects, _players, _bodies)
+                    ? ProjectileConfig.TippedArrow(tipped, _potions.OnTippedArrow)
                     : ProjectileConfig.Arrow;
 
             case ThrowableKind.SplashPotion:
-            {
-                var potion = plan.Potion!;
-                return ProjectileConfig.SplashPotion(hit =>
-                {
-                    if (potion.Id == PotionTable.WaterId)
-                        PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _bodies);
-                    else if (potion.Effects.Count > 0)
-                        PotionSplash.ApplyEffects(in hit, potion.Effects, _players, _entities, _bodies);
-                });
-            }
+                return ProjectileConfig.SplashPotion(plan.Potion!, _potions.OnSplash);
 
             case ThrowableKind.LingeringPotion:
-            {
-                var potion = plan.Potion!;
-                return ProjectileConfig.LingeringPotion(hit =>
-                {
-                    if (potion.Id == PotionTable.WaterId)
-                        PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _bodies);
-                    else if (potion.Effects.Count > 0)
-                        _transients.SpawnAreaEffectCloud(hit.X, hit.Y, hit.Z, potion.Effects, hit.Online);
-                });
-            }
+                return ProjectileConfig.LingeringPotion(plan.Potion!, _potions.OnLingering);
 
             default:
                 return ProjectileConfig.Snowball;

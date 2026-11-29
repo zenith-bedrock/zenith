@@ -31,7 +31,8 @@ readonly record struct ProjectileHit(
     (int X, int Y, int Z)? HitBlock,
     ulong CurrentTick,
     IReadOnlyList<Player.Player> Online,
-    bool OnFire = false);
+    bool OnFire = false,
+    PotionDefinition? Potion = null);
 
 /// <summary>
 /// Told about every block a projectile hits, with the projectile's state (ADR §189): where a burning arrow lights a campfire, a target
@@ -60,6 +61,9 @@ readonly record struct ProjectileConfig
     /// <summary>Launched alight (a bow with Flame, ADR §189).</summary>
     public bool LaunchOnFire { get; init; }
 
+    /// <summary>The potion this projectile carries, as data (ADR §193): a tipped arrow's, a splash or lingering bottle's.</summary>
+    public PotionDefinition? Potion { get; init; }
+
     /// <summary>Ticks a body this projectile hits while burning is set alight for (vanilla: five seconds).</summary>
     public const int HitIgniteTicks = 100;
 
@@ -80,30 +84,11 @@ readonly record struct ProjectileConfig
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
     };
 
-    public static ProjectileConfig TippedArrow(
-        IReadOnlyList<EffectSpec> effects,
-        PlayerManager players,
-        LivingBodies? bodies) =>
-        Arrow with
-        {
-            OnHit = effects.Count == 0
-                ? null
-                : hit =>
-                {
-                    foreach (var spec in effects)
-                    {
-                        var ticks = EffectTable.Default.Of(spec.Type).Instant is not null
-                            ? 0
-                            : Math.Max(1, spec.DurationTicks / 8);
-                        if (hit.HitPlayer is { } targetPlayer)
-                            EffectSystem.Give(targetPlayer, players, spec.Type, spec.Amplifier, ticks, hit.CurrentTick, hit.Online);
-                        else if (hit.HitActor is { } targetActor)
-                        {
-                            if (bodies is not null) EffectSystem.Give(bodies.Mob(targetActor), spec.Type, spec.Amplifier, ticks, hit.CurrentTick, hit.Online);
-                        }
-                    }
-                }
-        };
+    /// <summary>An arrow tipped with <paramref name="potion"/>; <paramref name="onHit"/> is the one shared handler that applies it (<see cref="PotionImpact"/>).</summary>
+    public static ProjectileConfig TippedArrow(PotionDefinition potion, Action<ProjectileHit> onHit) =>
+        Arrow with { Potion = potion, OnHit = onHit };
+
+    public static ProjectileConfig SplashPotion(PotionDefinition potion, Action<ProjectileHit> onHit) => SplashPotion(onHit) with { Potion = potion };
 
     public static ProjectileConfig SplashPotion(Action<ProjectileHit> onHit) => new()
     {
@@ -114,6 +99,8 @@ readonly record struct ProjectileConfig
         HitSound = SoundCue.GlassBreak,
         OnHit = onHit,
     };
+
+    public static ProjectileConfig LingeringPotion(PotionDefinition potion, Action<ProjectileHit> onHit) => LingeringPotion(onHit) with { Potion = potion };
 
     public static ProjectileConfig LingeringPotion(Action<ProjectileHit> onHit) => new()
     {
