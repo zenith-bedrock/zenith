@@ -133,24 +133,17 @@ class ZenithServer
             startupCleanup.Push(() => world.StopGenerationAsync().AsTask().GetAwaiter().GetResult());
             WorldStates.LoadAll(world);
             var eventBus = new EventBus(serverLogger);
-            var permissions = PermissionsComposition.Create(config);
-            var gate = new AuthorityGate(permissions, players);
-            var blockPolicies = PermissionsComposition.CreateBlockPolicies(permissions, serverLogger);
-            var containerPolicies = PermissionsComposition.CreateContainerPolicies(permissions, serverLogger);
-            var environmentPolicies = PermissionsComposition.CreateEnvironmentPolicies(world.Rules, serverLogger);
-            // Modules add their vetoes now: the world composition below freezes the policy sets.
-            var protect = Zenith.Modules.Protect.ProtectModule.Compose(
-                permissions, blockPolicies, containerPolicies, environmentPolicies,
-                new WorldModuleStateStore(world));
-            var spawner = new MobSpawner(gate);
+            // Permissions, policy sets and internal modules: one builder for the server and the tests (ADR §182).
+            var authority = ServerAuthority.Create(config, world, players, serverLogger, new WorldModuleStateStore(world));
+            var spawner = new MobSpawner(authority.Gate);
             var services = new ServerServices(
                 gameLoop, diagnostics, players, world, itemPalette, recipes, durability, creative,
                 entities, new PlayerSpatialIndex(), spawner,
-                gate,
+                authority.Gate,
                 eventBus,
-                blockPolicies,
-                containerPolicies,
-                environmentPolicies,
+                authority.BlockPolicies,
+                authority.ContainerPolicies,
+                authority.EnvironmentPolicies,
                 config.World.ChunkResidencySweepIntervalTicks,
                 brewing,
                 new Zenith.Gameplay.Survival.MovementAllowancePolicy(
@@ -161,7 +154,7 @@ class ZenithServer
             var worldModule = GameplayComposition.Register(services);
             serverLogger.Info($"startup: gameplay registration validated in {Stopwatch.GetElapsedTime(compositionStarted).TotalMilliseconds:F1} ms");
 
-            Context = new ServerContext(serverLogger, players, eventBus, clock, world, config, blockPalette, itemPalette, recipes, durability, creative, diagnostics, spawner, permissions, blockPolicies, containerPolicies, environmentPolicies, protect, brewing);
+            Context = new ServerContext(serverLogger, players, eventBus, clock, world, config, blockPalette, itemPalette, recipes, durability, creative, diagnostics, spawner, authority, brewing);
             GameLoop = gameLoop;
             _gravity = worldModule.Gravity;
 

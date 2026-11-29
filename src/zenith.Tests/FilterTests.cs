@@ -195,4 +195,11 @@ public sealed class FilterTests
         Assert.NotEmpty(SpawnTable.Default.Entries);
         Assert.NotNull(EntityRules.Default.BurnsInDaylight);
     }
+
+    [Fact]
+    public void The_shared_registry_cannot_be_changed_for_everyone()
+    {
+        Assert.Throws<InvalidOperationException>(() => FilterRegistry.Default.AddNumber("height", (c, _) => c.Y));
+        Assert.NotNull(FilterRegistry.CreateDefault().AddNumber("height", (c, _) => c.Y)); // a private copy still can
+    }
 }

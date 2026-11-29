@@ -38,6 +38,19 @@ sealed record ServerResources(
             BlockLoot.Load(palette);
             return palette;
         });
+        // The vanilla data tables are process-wide and immutable (ADR §182). Force them here, so a bad data file stops the boot with the
+        // stage named, instead of failing at its first use in play (the effect table used to load at the first effect).
+        LoadStage("gameplay data tables", () =>
+        {
+            _ = Zenith.Gameplay.Survival.EffectTable.Default;
+            _ = Zenith.Gameplay.Survival.PotionTable.Default;
+            _ = global::Zenith.World.BiomeCatalog.Default;
+            _ = Zenith.Gameplay.Filters.FilterRegistry.Default;
+            _ = EntityRules.Default;
+            _ = SpawnTable.Default;
+            _ = MobDefinitions.All;
+            return true;
+        });
         var recipes = LoadStage("recipes", () => RecipeRegistry.CreateDefault(items));
         var brewing = LoadStage("brewing recipes", () => BrewingRecipeRegistry.CreateDefault(items));
         var durability = LoadStage("item durability", () => ItemDurability.CreateDefault(items));

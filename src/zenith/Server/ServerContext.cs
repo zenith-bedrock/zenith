@@ -57,11 +57,7 @@ class ServerContext
         CreativeCatalog creative,
         ServerRuntimeDiagnostics? diagnostics = null,
         MobSpawner? spawner = null,
-        PermissionAuthority? permissions = null,
-        BlockEditPolicies? blockPolicies = null,
-        ContainerAccessPolicies? containerPolicies = null,
-        EnvironmentChangePolicies? environmentPolicies = null,
-        Zenith.Modules.Protect.ProtectModule? protect = null,
+        ServerAuthority? authority = null,
         BrewingRecipeRegistry? brewing = null)
     {
         Logger = logger;
@@ -79,13 +75,14 @@ class ServerContext
         Durability = durability;
         Creative = creative;
         Diagnostics = diagnostics ?? new ServerRuntimeDiagnostics();
-        Permissions = permissions ?? PermissionsComposition.Create(config);
-        Gate = new AuthorityGate(Permissions, playerManager);
-        BlockPolicies = blockPolicies ?? PermissionsComposition.CreateBlockPolicies(Permissions, logger);
-        ContainerPolicies = containerPolicies ?? PermissionsComposition.CreateContainerPolicies(Permissions, logger);
-        EnvironmentPolicies = environmentPolicies ?? PermissionsComposition.CreateEnvironmentPolicies(world.Rules, logger);
-        // Internal modules compose here, before the policy sets and the command catalog freeze.
-        Protect = protect ?? Zenith.Modules.Protect.ProtectModule.Compose(Permissions, BlockPolicies, ContainerPolicies, EnvironmentPolicies);
+        // The server passes the authority it composed; tests and benchmarks get one from the same builder (ADR §182).
+        authority ??= ServerAuthority.Create(config, world, playerManager, logger);
+        Permissions = authority.Permissions;
+        Gate = authority.Gate;
+        BlockPolicies = authority.BlockPolicies;
+        ContainerPolicies = authority.ContainerPolicies;
+        EnvironmentPolicies = authority.EnvironmentPolicies;
+        Protect = authority.Protect;
         Commands = new CommandRuntime(
             playerManager, Permissions, new DiagnosticsInvestigation(Diagnostics.Runtime, Diagnostics.Incidents), world.Rules, spawner,
             contributions: [Protect.Command], difficulty: world.Difficulty, weather: world.Weather);

@@ -1,6 +1,6 @@
 # Plan 006 — Architecture realignment before the next features
 
-- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Steps 1 to 5 not started.
+- Status: IN PROGRESS. Step 0 done (ADR §174 to §181, `AGENTS.md` and `docs/decisions.md` corrected). Step 1 done (ADR §182). Steps 2 to 5 not started.
 - Premise: plan 005 delivered a lot of gameplay (phases A to I, about 15 000 lines between 2026-11-16 and 2026-11-18) and the tests kept up, but it added abstractions **next to** the old paths instead of replacing them. There are now two ways to do most things: two damage pipelines, two effect systems, six item-use paths, two composition roots. Every step below removes one of the two ways. No step adds gameplay.
 - Why now: the next roadmap fronts (furnaces, Nether/End, more mobs) each multiply one of these duplications. Doing the consolidation first is cheaper than doing it after.
 
@@ -38,6 +38,11 @@
   - A `GameData` instance holds the loaded tables (`EffectTable`, `PotionTable`, `SpawnTable`, `BiomeCatalog`, `FilterRegistry`, `EntityRules`, brewing recipes) and is passed in. The `Default` statics become test conveniences over one shared instance, then go away.
   - `Blocks.Current` stays (it is hot-path and everywhere) but gains no new `Is*`: block facts go on `BlockFamily`, decided at catalog load, as `Surface` does since `f9b06be`.
 - **Done when:** `ServerContext` builds nothing on its own; `ServerServices` has no setters and no `??` fallbacks; no gameplay code reads a `Default` static.
+
+**Done (ADR §182), with two deviations from the text above:**
+- No `GameData` instance. The vanilla tables are immutable data read in about 35 places; they stay process-wide, are now forced and validated at boot by `ServerResources.Load` (stage `gameplay data tables`), and the shared `FilterRegistry` is frozen. So "no gameplay code reads a `Default` static" does not hold, by decision.
+- `ServerContext` still creates a `ServerAuthority` and the brewing registry when a test or benchmark passes none; both come from the same builders the server uses, so there is one definition of each.
+- Holds as written: `ServerServices` has no setters and no `??` fallbacks (a test reflects over it), the four mid-composition services travel as `EntityModuleOutputs`, and `ItemUseSystem` requires its collaborators.
 
 ## Step 2 — One pipeline for living things
 

@@ -6,11 +6,11 @@ using Zenith.Gameplay.Entities;
 namespace Zenith.Server.Composition;
 
 /// <summary>Systems that apply this tick's player input and publish its consequences to the rest of the tick.</summary>
-sealed class PlayerInputModule : IGameplayModule
+static class PlayerInputModule
 {
-    public string Name => "player-input";
+    public const string Name = "player-input";
 
-    public void Register(ServerServices s)
+    public static void Register(ServerServices s)
     {
         s.Register(new TimeSyncSystem());
         // Movement before Block/Inventory: IsSneaking must be applied before sneak-place / chest open (§53/§56).

@@ -23,8 +23,23 @@ public sealed class GameplayCompositionTests
         var services = new ServerServices(
             loop, diagnostics, fx.Players, fx.World, fx.Context.ItemPalette, fx.Context.Recipes, fx.Context.Durability,
             fx.Context.Creative, new EntityRuntime(), new PlayerSpatialIndex(),
-            new MobSpawner(), fx.Context.Gate, fx.Context.EventBus, fx.Context.BlockPolicies, fx.Context.ContainerPolicies, fx.Context.EnvironmentPolicies, ChunkResidencySweepIntervalTicks: 200);
+            new MobSpawner(), fx.Context.Gate, fx.Context.EventBus, fx.Context.BlockPolicies, fx.Context.ContainerPolicies, fx.Context.EnvironmentPolicies, ChunkResidencySweepIntervalTicks: 200,
+            fx.Context.Brewing, MovementAllowancePolicy.Disabled);
         return (loop, GameplayComposition.Register(services), services);
+    }
+
+    /// <summary>
+    /// Everything modules share exists before any module runs (ADR §182): a member a module could set halfway through composition would
+    /// make another module's behaviour depend on the order they ran in.
+    /// </summary>
+    [Fact]
+    public void Server_services_have_no_settable_members()
+    {
+        var settable = typeof(ServerServices).GetProperties()
+            .Where(p => p.SetMethod is { IsPublic: true } && !p.SetMethod.ReturnParameter.GetRequiredCustomModifiers()
+                .Any(m => m.FullName == "System.Runtime.CompilerServices.IsExternalInit"))
+            .Select(p => p.Name);
+        Assert.Empty(settable);
     }
 
     /// <summary>

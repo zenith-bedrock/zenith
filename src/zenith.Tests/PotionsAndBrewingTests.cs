@@ -149,7 +149,13 @@ public sealed class PotionsAndBrewingTests
         player.SelectedHotbarSlot = 0;
 
         var stores = new EntityRuntime();
-        var itemUse = new ItemUseSystem(fx.World, fx.Players, palette, fx.Context.EnvironmentPolicies, stores);
+        var damage = new DamageDispatch();
+        var mobEffects = new MobEffectSystem(stores, damage);
+        var itemUse = new ItemUseSystem(
+            fx.World, fx.Players, palette, fx.Context.EnvironmentPolicies, stores,
+            new ProjectileSystem(fx.World, fx.Players, stores, damage, new PlayerSpatialIndex()),
+            new TransientActorSystem(fx.Players, stores, mobEffects), mobEffects,
+            new MobHazardSystem(fx.World, stores, damage, _ => false));
         Assert.True(player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(0, glassBottle, 1, 64, 0, face: 1)));
 
         fx.Clock.Advance();

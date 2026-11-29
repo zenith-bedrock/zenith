@@ -22,10 +22,10 @@ sealed class ItemUseSystem : IGameSystem
     private readonly ItemPalette _itemPalette;
     private readonly EnvironmentChangePolicies _environmentPolicies;
     private readonly EntityRuntime _entities;
-    private readonly ProjectileSystem? _projectiles;
-    private readonly ITransientActorSpawner? _transients;
-    private readonly MobEffectSystem? _mobEffects;
-    private readonly MobHazardSystem? _mobHazards;
+    private readonly ProjectileSystem _projectiles;
+    private readonly ITransientActorSpawner _transients;
+    private readonly MobEffectSystem _mobEffects;
+    private readonly MobHazardSystem _mobHazards;
 
     public ItemUseSystem(
         World.World world,
@@ -33,10 +33,10 @@ sealed class ItemUseSystem : IGameSystem
         ItemPalette itemPalette,
         EnvironmentChangePolicies environmentPolicies,
         EntityRuntime entities,
-        ProjectileSystem? projectiles = null,
-        ITransientActorSpawner? transients = null,
-        MobEffectSystem? mobEffects = null,
-        MobHazardSystem? mobHazards = null)
+        ProjectileSystem projectiles,
+        ITransientActorSpawner transients,
+        MobEffectSystem mobEffects,
+        MobHazardSystem mobHazards)
     {
         _world = world;
         _players = players;
@@ -133,9 +133,6 @@ sealed class ItemUseSystem : IGameSystem
 
     private void ApplyThrow(Player.Player player, in ItemUseIntent use, in ThrowableUsePlan plan, IReadOnlyList<Player.Player> online)
     {
-        if (_projectiles is null)
-            return;
-
         var config = BuildProjectileConfig(in plan);
         if (player.GameMode != GameMode.Creative)
         {
@@ -184,7 +181,7 @@ sealed class ItemUseSystem : IGameSystem
                     if (potion.Id == PotionTable.WaterId)
                         PotionSplash.DouseFire(in hit, _world, _environmentPolicies, _entities, _mobHazards);
                     else if (potion.Effects.Count > 0)
-                        _transients?.SpawnAreaEffectCloud(hit.X, hit.Y, hit.Z, potion.Effects, hit.Online);
+                        _transients.SpawnAreaEffectCloud(hit.X, hit.Y, hit.Z, potion.Effects, hit.Online);
                 });
             }
 

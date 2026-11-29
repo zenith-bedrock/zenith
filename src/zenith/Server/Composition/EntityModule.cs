@@ -11,11 +11,11 @@ namespace Zenith.Server.Composition;
 /// the composition root (<see cref="ServerServices.Spawner"/>) so the command layer can be built from it without depending on this
 /// module having run.
 /// </summary>
-sealed class EntityModule : IGameplayModule
+static class EntityModule
 {
-    public string Name => "entities";
+    public const string Name = "entities";
 
-    public void Register(ServerServices s)
+    public static EntityModuleOutputs Register(ServerServices s)
     {
         var (world, players, entities, palette) = (s.World, s.Players, s.Entities, s.ItemPalette);
         var damage = new DamageDispatch();
@@ -70,11 +70,6 @@ sealed class EntityModule : IGameplayModule
         s.Register(transients);
         s.Register(new LightningSystem(world, players, entities, damage, mobHazards, transients, s.EnvironmentPolicies));
 
-        s.Projectiles = projectile;
-        s.Transients = transients;
-        s.MobEffects = mobEffects;
-        s.MobHazards = mobHazards;
-
         // What a selector's type= means: the species by the name /summon uses. Commands that act on selected entities queue on the spawner's
         // queue and run here, on the loop, where the entities live.
         var species = new MobDirectory();
@@ -108,5 +103,7 @@ sealed class EntityModule : IGameplayModule
         var spawnTable = SpawnTable.Default;
         spawner.Freeze(spawnTable);
         s.Register(new NaturalSpawnSystem(world, spawner, spawnTable));
+
+        return new EntityModuleOutputs(projectile, transients, mobEffects, mobHazards);
     }
 }

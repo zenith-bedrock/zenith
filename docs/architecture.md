@@ -97,13 +97,14 @@ These are internal composition boundaries; plugin discovery, contribution hooks 
 
 `ZenithServer` builds the shared objects (world, palettes, stores, the spatial index, the mob spawner) once into a `ServerServices`, then
 `GameplayComposition.Register` runs three modules in order: `PlayerInputModule`, `EntityModule`, `WorldModule` (`Server/Composition/`).
-A module constructs its systems and registers them with `services.Register(system, "diagnostics-name")`, which pairs the loop and the
-timing metric in one place. Registration order is execution order, so each ordering constraint is written next to the module that has it,
+A module constructs its systems and registers them with `services.Register(system)`, which pairs the loop with the timing metric the
+system's `[GameSystem("name")]` declares. Registration order is execution order, so each ordering constraint is written next to the module that has it,
 and `GameplayCompositionTests` pins the full system order: reordering is a visible change in that list.
 
-Adding a system means adding it to its module (or a new `IGameplayModule` in `GameplayComposition.Modules()`), not threading a new
-parameter through static helpers. Things several modules share live on `ServerServices` and exist before any module runs, so no module
-depends on another having run first for an object to exist. (`RuntimeLoadHarness` in the benchmarks still composes its own subset.)
+Adding a system means adding it to its module (or a new module called from `GameplayComposition.Register`), not threading a new
+parameter through static helpers. Things several modules share live on `ServerServices`, which has no settable members, and exist
+before any module runs. What one module builds for another is returned as a value (`EntityModuleOutputs`) and passed to the other's
+constructor. Permissions, policy sets and internal modules come from `ServerAuthority.Create` for the server and the tests alike (ADR §182). (`RuntimeLoadHarness` in the benchmarks still composes its own subset.)
 
 ## Player
 

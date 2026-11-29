@@ -36,33 +36,25 @@ sealed record ServerServices(
     ContainerAccessPolicies ContainerPolicies,
     EnvironmentChangePolicies EnvironmentPolicies,
     int ChunkResidencySweepIntervalTicks,
-    BrewingRecipeRegistry? Brewing = null,
-    MovementAllowancePolicy? MovementAllowance = null)
+    BrewingRecipeRegistry Brewing,
+    MovementAllowancePolicy MovementAllowance)
 {
-    /// <summary>Shared projectile owner populated by <see cref="EntityModule"/> for thrown items in <see cref="WorldModule"/>.</summary>
-    public ProjectileSystem? Projectiles { get; set; }
-
-    /// <summary>Shared transient-actor port populated by <see cref="EntityModule"/> for lingering clouds and lightning.</summary>
-    public ITransientActorSpawner? Transients { get; set; }
-
-    /// <summary>Shared mob-effect owner populated by <see cref="EntityModule"/> for splashed/lingering potions and tipped arrows.</summary>
-    public MobEffectSystem? MobEffects { get; set; }
-
-    /// <summary>Shared mob-hazard owner populated by <see cref="EntityModule"/> for splashed water bottles extinguishing mobs.</summary>
-    public MobHazardSystem? MobHazards { get; set; }
-
     /// <summary>Registers <paramref name="system"/> on the loop under the timing name its class declares with <see cref="GameSystemAttribute"/>.</summary>
     public void Register(IGameSystem system) =>
         Loop.Register(system, Diagnostics.System(GameSystemAttribute.NameOf(system.GetType())
             ?? throw new InvalidOperationException($"{system.GetType().Name} is registered as a game system but has no [GameSystem(\"name\")].")));
 }
 
-/// <summary>A feature's worth of game systems. A module constructs its systems and registers them; it does not own the loop.</summary>
-interface IGameplayModule
-{
-    string Name { get; }
-    void Register(ServerServices services);
-}
+/// <summary>
+/// What <see cref="EntityModule"/> builds that <see cref="WorldModule"/> needs (thrown potions, tipped arrows, splashed water reach
+/// mobs through them). Handed over as a value by <see cref="GameplayComposition.Register"/>, so the dependency between the two modules
+/// is a constructor parameter and not a property set halfway through composition (ADR §182).
+/// </summary>
+sealed record EntityModuleOutputs(
+    ProjectileSystem Projectiles,
+    ITransientActorSpawner Transients,
+    MobEffectSystem MobEffects,
+    MobHazardSystem MobHazards);
 
 /// <summary>
 /// The gameplay modules in the order they run each tick. Registration order is execution order, so the order here is a behaviour, and
@@ -80,26 +72,29 @@ interface IGameplayModule
 /// </summary>
 static class GameplayComposition
 {
-    public static IReadOnlyList<IGameplayModule> Modules() => [new PlayerInputModule(), new EntityModule(), new WorldModule()];
-
     /// <summary>Registers every module in order and returns the world module, which owns the one system shutdown must reach (gravity).</summary>
     public static WorldModule Register(ServerServices services)
     {
-        WorldModule? world = null;
-        foreach (var module in Modules())
-        {
-            try { module.Register(services); }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException($"Startup gameplay module '{module.Name}' failed: {ex.Message}", ex);
-            }
-            world ??= module as WorldModule;
-        }
+        Run(PlayerInputModule.Name, () => PlayerInputModule.Register(services));
+        var entities = Run(EntityModule.Name, () => EntityModule.Register(services));
+        var world = new WorldModule(entities);
+        Run(WorldModule.Name, () => world.Register(services));
 
         // Composition is over: no module may add a policy once the loop runs.
         services.BlockPolicies.Freeze();
         services.ContainerPolicies.Freeze();
         services.EnvironmentPolicies.Freeze();
-        return world ?? throw new InvalidOperationException("The gameplay composition has no world module.");
+        return world;
+    }
+
+    private static void Run(string module, Action register) => Run(module, () => { register(); return true; });
+
+    private static T Run<T>(string module, Func<T> register)
+    {
+        try { return register(); }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Startup gameplay module '{module}' failed: {ex.Message}", ex);
+        }
     }
 }

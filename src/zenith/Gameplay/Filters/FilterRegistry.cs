@@ -31,9 +31,18 @@ sealed class FilterRegistry
 {
     private readonly Dictionary<string, FilterTestDefinition> _tests = new(StringComparer.Ordinal);
 
-    private static readonly Lazy<FilterRegistry> Shared = new(CreateDefault);
+    private static readonly Lazy<FilterRegistry> Shared = new(() => CreateDefault().Freeze());
 
+    /// <summary>The shipped grammar, shared by every parser that is not given another; frozen, so nothing can change it for everyone (ADR §182).</summary>
     public static FilterRegistry Default => Shared.Value;
+
+    private bool _frozen;
+
+    private FilterRegistry Freeze()
+    {
+        _frozen = true;
+        return this;
+    }
 
     public bool TryGet(string name, out FilterTestDefinition definition) => _tests.TryGetValue(name, out definition!);
 
@@ -41,6 +50,7 @@ sealed class FilterRegistry
 
     public FilterRegistry Add(FilterTestDefinition definition)
     {
+        if (_frozen) throw new InvalidOperationException("The shared filter registry is frozen; build your own with CreateDefault() to add a test.");
         if (!_tests.TryAdd(definition.Name, definition)) throw new InvalidOperationException($"Filter test '{definition.Name}' is registered twice.");
         return this;
     }

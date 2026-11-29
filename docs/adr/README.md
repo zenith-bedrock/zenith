@@ -196,5 +196,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 179 | [Projectiles are configurations; short-lived actors have one owner](0179-projectile-configs-and-transient-actors.md) |
 | 180 | [Item uses are capabilities that return plans](0180-item-capabilities.md) |
 | 181 | [An opt-in horizontal movement allowance](0181-opt-in-movement-allowance.md) |
+| 182 | [One composition root; modules hand their outputs over explicitly](0182-one-composition-root.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).
