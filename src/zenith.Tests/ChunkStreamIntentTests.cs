@@ -257,6 +257,32 @@ public class ChunkStreamIntentTests
     }
 
 
+    /// <summary>ADR §183: a join that ends before its view was published leaves no column viewed.</summary>
+    [Fact]
+    public void An_aborted_pre_spawn_releases_every_column_it_acquired()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddPlayer("pre-spawn-abort", isInGame: false);
+        const int viewRadius = 2;
+        Assert.True(player.Chunks.TrySubmitPreSpawn(viewRadius));
+
+        var system = new ChunkStreamSystem(fx.World);
+        system.Tick(fx.Clock, fx.Players.Online);
+        Assert.True(fx.World.ChunkResidency.HasViewers(0, 0));
+
+        // The client leaves mid-join: it is no longer online, and its departure releases what it was shown.
+        fx.Players.Remove(player);
+        system.Tick(fx.Clock, fx.Players.Online);
+        var known = new List<(int X, int Z)>();
+        player.Chunks.CopyKnown(known);
+        foreach (var (x, z) in known)
+            fx.World.ChunkResidency.Release(x, z);
+
+        for (var x = -viewRadius; x <= viewRadius; x++)
+        for (var z = -viewRadius; z <= viewRadius; z++)
+            Assert.Equal(0, fx.World.ChunkResidency.ViewerCount(x, z));
+    }
+
     [Fact]
     public void ChunkStreamSystem_releases_spawn_after_ready_radius_before_full_view_is_loaded()
     {

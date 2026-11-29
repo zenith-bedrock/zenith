@@ -244,8 +244,12 @@ public sealed class ClientJourneyTests
         }
     }
 
-    private static void TickPresence(IntentTestFixture fx) =>
+    /// <summary>The loop's two departure steps, in tick order: apply the closed connection, then publish the facts (ADR §183).</summary>
+    private static void TickPresence(IntentTestFixture fx)
+    {
+        new Zenith.Gameplay.Replication.DepartureSystem(fx.Players).Tick(fx.Clock, fx.Players.Online);
         new Zenith.Gameplay.Replication.PresenceSystem(fx.Players, fx.Context.EventBus).Tick(fx.Clock, fx.Players.Online);
+    }
 
     [Fact]
     public async Task A_player_entering_the_world_is_announced_once_with_values_only()

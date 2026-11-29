@@ -44,27 +44,6 @@ partial class InGameSessionHandler : ISessionHandler
         }
     }
 
-    public void OnEnable(NetworkSession session)
-    {
-        if (session.Player is not null)
-        {
-            session.Player.IsSpawning = false;
-            session.Player.IsInGame = true;
-            // Catch-up overlays placed while we were PreSpawn/SpawnResponse (§14).
-            session.Player.Chunks.NeedsColumnResync = true;
-        }
-        session.Context.Logger.Info($"{session.Player?.Username} is now in-game.");
-    }
-
-    public void OnDisable(NetworkSession session)
-    {
-        if (session.Player is not null)
-        {
-            session.Player.IsInGame = false;
-            session.Player.IsSpawning = false;
-        }
-    }
-
     /// <summary>
     /// One delegate per packet ID, resolved once at startup instead of a per-call `switch`.
     /// `BinaryStream` is passed by `ref`, so this cannot be `Action&lt;&gt;` — needs a named delegate.
@@ -227,20 +206,10 @@ partial class InGameSessionHandler : ISessionHandler
             return;
         }
 
-        if (packet.Skin.TryGetClassicRgba(out var rgba, out var width, out var height))
-        {
-            player.SkinRgba = rgba;
-            player.SkinWidth = width;
-            player.SkinHeight = height;
-        }
-
-        PeerRelay.RelaySkin(
-            player,
-            packet.Skin,
-            packet.SkinName,
-            packet.OldSkinName,
-            packet.IsVerified,
-            session.Context.PlayerManager.SnapshotOnline());
+        var classic = packet.Skin.TryGetClassicRgba(out var rgba, out var width, out var height);
+        if (!session.QueuePeerRelay(new SkinRelayRequest(
+                packet.Skin, packet.SkinName, packet.OldSkinName, packet.IsVerified, classic ? rgba : null, width, height)))
+            session.Context.Logger.Debug($"Dropped skin change from {player.Username}: relay queue full.");
     }
 
     private static void HandleEmote(NetworkSession session, ref BinaryStream stream)
@@ -261,24 +230,8 @@ partial class InGameSessionHandler : ISessionHandler
         if (string.IsNullOrEmpty(packet.EmoteId))
             return;
 
-        var tick = session.Context.Clock.CurrentTick;
-        if (player.Replicated.LastEmoteTick != 0 && tick - player.Replicated.LastEmoteTick < 20)
-            return;
-
-        player.Replicated.LastEmoteTick = tick;
-        var xuid = !string.IsNullOrEmpty(player.Session.Profile.Xuid)
-            ? player.Session.Profile.Xuid
-            : packet.Xuid;
-        var platformChatId = !string.IsNullOrEmpty(player.Session.Profile.PlatformChatId)
-            ? player.Session.Profile.PlatformChatId
-            : packet.PlatformChatId;
-        PeerRelay.RelayEmote(
-            player,
-            packet.EmoteId,
-            packet.TickLength,
-            xuid,
-            platformChatId,
-            session.Context.PlayerManager.SnapshotOnline());
+        // Throttled and relayed on the loop (PeerRelaySystem, ADR §183).
+        _ = session.QueuePeerRelay(new EmoteRelayRequest(packet.EmoteId, packet.TickLength, packet.Xuid, packet.PlatformChatId));
     }
 
 }

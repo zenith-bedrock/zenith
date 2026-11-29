@@ -18,10 +18,4 @@ interface ISessionHandler
     /// do pacote (a sessão loga como "unhandled" nesse caso).
     /// </summary>
     bool HandleDataPacket(NetworkSession session, DataPacket.HeaderInfo header, ref BinaryStream stream);
-
-    /// <summary>Chamado assim que esse handler se torna o handler ativo da sessão.</summary>
-    void OnEnable(NetworkSession session) { }
-
-    /// <summary>Chamado logo antes desse handler ser substituído por outro.</summary>
-    void OnDisable(NetworkSession session) { }
 }

@@ -23,7 +23,9 @@ class PlayerManager
     // array has no lock, so reading it to build a save blob must happen on the GameLoop thread that
     // owns its mutation — never directly from the network-close callback (ADR §104b Adendo).
     private readonly ConcurrentQueue<Player> _disconnectedInventoryPersist = new();
-    private readonly ConcurrentQueue<PlayerDeparture> _departures = new();
+    private readonly ConcurrentQueue<ClosedConnection> _closedConnections = new();
+    // GameLoop only: departures applied at the start of the tick, published by the presence step at its end.
+    private readonly Queue<AppliedDeparture> _appliedDepartures = new();
     private long _nextRuntimeId = 1;
 
     public int Count => _players.Count;
@@ -96,11 +98,17 @@ class PlayerManager
     public bool TryConsumeDisconnectedInventoryPersist(out Player player) =>
         _disconnectedInventoryPersist.TryDequeue(out player!);
 
-    /// <summary>Network lifecycle handoff: a player who had entered the world is gone. Consumed by <c>PresenceSystem</c>.</summary>
-    public void SubmitDeparture(PlayerDeparture departure) => _departures.Enqueue(departure);
+    /// <summary>Network lifecycle handoff: this player's connection closed. Consumed by <c>DepartureSystem</c> (ADR §183).</summary>
+    public void SubmitClosedConnection(ClosedConnection closed) => _closedConnections.Enqueue(closed);
 
     /// <summary>GameLoop only.</summary>
-    public bool TryConsumeDeparture(out PlayerDeparture departure) => _departures.TryDequeue(out departure);
+    public bool TryConsumeClosedConnection(out ClosedConnection closed) => _closedConnections.TryDequeue(out closed);
+
+    /// <summary>GameLoop only: a departure applied this tick, for the presence step.</summary>
+    public void RecordAppliedDeparture(AppliedDeparture departure) => _appliedDepartures.Enqueue(departure);
+
+    /// <summary>GameLoop only.</summary>
+    public bool TryConsumeAppliedDeparture(out AppliedDeparture departure) => _appliedDepartures.TryDequeue(out departure);
 
     public Player? Get(string username) => _players.GetValueOrDefault(username);
 }

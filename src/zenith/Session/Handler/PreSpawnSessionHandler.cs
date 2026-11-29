@@ -15,11 +15,6 @@ namespace Zenith.Session.Handler;
 /// </summary>
 class PreSpawnSessionHandler : ISessionHandler
 {
-    public void OnEnable(NetworkSession session)
-    {
-        session.Context.Logger.Info($"{session.Player?.Username} entered pre-spawn stage, waiting for chunk radius request.");
-    }
-
     public bool HandleDataPacket(NetworkSession session, DataPacket.HeaderInfo header, ref BinaryStream stream)
     {
         switch (header.Id)

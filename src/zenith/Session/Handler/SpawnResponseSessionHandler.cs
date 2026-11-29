@@ -12,18 +12,6 @@ namespace Zenith.Session.Handler;
 /// </summary>
 class SpawnResponseSessionHandler : ISessionHandler
 {
-    public void OnEnable(NetworkSession session)
-    {
-        if (session.Player is not null)
-            session.Player.IsSpawning = true;
-    }
-
-    public void OnDisable(NetworkSession session)
-    {
-        if (session.Player is not null)
-            session.Player.IsSpawning = false;
-    }
-
     public bool HandleDataPacket(NetworkSession session, DataPacket.HeaderInfo header, ref BinaryStream stream)
     {
         switch (header.Id)

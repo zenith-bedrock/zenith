@@ -87,6 +87,9 @@ public class ArchitectureBoundaryTests
         const string Login = "Zenith.Session.Handler.LoginSessionHandler";
         const string InGame = "Zenith.Session.Handler.InGameSessionHandler";
         const string PlayerType = "Zenith.Player.Player";
+        const string ChunkStream = "Zenith.Session.ChunkStreamSystem";
+        const string Departure = "Zenith.Gameplay.Replication.DepartureSystem";
+        const string PeerRelay = "Zenith.Session.PeerRelaySystem";
 
         var owners = new Dictionary<string, string[]>
         {
@@ -115,13 +118,14 @@ public class ArchitectureBoundaryTests
             ["LastVillagerAttack"] = [PlayerType, "Zenith.Gameplay.Entities.VillagerSystem"],
             // Hotbar selection is the documented rule-6 exception (ADR §80): an atomic scalar the handler writes directly.
             ["SelectedHotbarSlot"] = [InGame],
-            // Connection data owned by the session boundary.
-            ["SkinRgba"] = [Login, InGame],
-            ["SkinWidth"] = [Login, InGame],
-            ["SkinHeight"] = [Login, InGame],
-            // Connection-lifecycle gates flipped by the session state machine (ADR §97): handler enable/disable and close.
-            ["IsInGame"] = [InGame, "Zenith.Session.NetworkSession"],
-            ["IsSpawning"] = [InGame, "Zenith.Session.Handler.SpawnResponseSessionHandler"],
+            // Skin pixels: login seeds them; a mid-game change is applied by the loop's relay step (ADR §183).
+            ["SkinRgba"] = [Login, PeerRelay],
+            ["SkinWidth"] = [Login, PeerRelay],
+            ["SkinHeight"] = [Login, PeerRelay],
+            // The player's place in the world is written only on the loop (ADR §183): the chunk stream moves it in, the departure
+            // step moves it out. Session handlers carry no lifecycle hooks.
+            ["IsInGame"] = [ChunkStream, Departure],
+            ["IsSpawning"] = [ChunkStream, Departure],
         };
 
         var playerType = typeof(Zenith.Player.Player);

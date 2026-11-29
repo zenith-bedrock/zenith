@@ -81,4 +81,71 @@ public class OutputBacklogBudgetTests
 
         Assert.False(session.IsClosed);
     }
+    private sealed class CloseCountingListener : IRakNetSessionListener
+    {
+        public int Closes;
+        public bool OtherThreadCouldTakeTheSessionLock = true;
+        public DisconnectReason? Reason;
+
+        public void OnSessionClose(RakNetSession session, DisconnectReason reason)
+        {
+            Interlocked.Increment(ref Closes);
+            Reason = reason;
+            // Game code may send to sessions from another thread while it cleans up. If the session lock were still
+            // held by the thread that decided the close, this flush would block (ADR §183).
+            var flush = Task.Run(session.FlushOutgoing);
+            OtherThreadCouldTakeTheSessionLock = flush.Wait(TimeSpan.FromSeconds(5));
+        }
+
+        public bool HandleGamePacket(RakNetSession session, ref Zenith.Binary.BinaryStream stream) => false;
+    }
+
+    [Fact]
+    public void The_backlog_close_runs_the_listener_after_the_session_lock_is_released()
+    {
+        var server = new RecordingServer();
+        var listener = new CloseCountingListener();
+        server.SessionListener = listener;
+        var session = new RakNetSession
+        {
+            EndPoint = new IPEndPoint(IPAddress.Loopback, 19142),
+            Id = 1,
+            Server = server,
+            MTU = 1400
+        };
+
+        var payload = new byte[1000];
+        for (var i = 0; i < 20_000 && !session.IsClosed; i++)
+            session.SendFrame(new Frame { Reliability = Reliability.Reliable, Buffer = payload }, RakNetSession.Priority.Normal);
+
+        Assert.True(session.IsClosed);
+        Assert.Equal(1, listener.Closes);
+        Assert.Equal(DisconnectReason.OutputBacklogExceeded, listener.Reason);
+        Assert.True(listener.OtherThreadCouldTakeTheSessionLock);
+    }
+
+    [Fact]
+    public async Task Concurrent_disconnects_close_the_session_once()
+    {
+        var server = new RecordingServer();
+        var listener = new CloseCountingListener();
+        server.SessionListener = listener;
+        var session = new RakNetSession
+        {
+            EndPoint = new IPEndPoint(IPAddress.Loopback, 19143),
+            Id = 1,
+            Server = server,
+            MTU = 1400
+        };
+
+        using var start = new ManualResetEventSlim();
+        var threads = Enumerable.Range(0, 8)
+            .Select(_ => Task.Run(() => { start.Wait(); session.Disconnect(); }))
+            .ToArray();
+        start.Set();
+        await Task.WhenAll(threads);
+
+        Assert.True(session.IsClosed);
+        Assert.Equal(1, listener.Closes);
+    }
 }

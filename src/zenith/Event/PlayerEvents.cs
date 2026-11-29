@@ -1,10 +1,10 @@
 namespace Zenith.Event;
 
 /// <summary>
-/// Connection-lifecycle notice, published on the network thread when an accepted session closes (disconnect, kick or timeout).
-/// It carries the live <see cref="Player"/> and exists for the one internal subscriber that must release that player's chunk
-/// residency from the connection thread. It is NOT a gameplay fact: observers use <see cref="PlayerEnteredWorld"/> and
-/// <see cref="PlayerLeftWorld"/>, which are published by the game loop and carry values only.
+/// Connection-lifecycle notice, published by the game loop's presence step after an accepted session closed (disconnect, kick or
+/// timeout) and the loop applied the departure (ADR §183). It carries the live <see cref="Player"/> and exists for the one internal
+/// subscriber that releases that player's chunk residency. It is NOT a gameplay fact: observers use
+/// <see cref="PlayerEnteredWorld"/> and <see cref="PlayerLeftWorld"/>, which carry values only.
 /// </summary>
 class PlayerQuitEvent
 {

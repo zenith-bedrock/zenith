@@ -4,18 +4,23 @@ using Zenith.Gameplay.Runtime;
 namespace Zenith.Gameplay.Replication;
 
 /// <summary>
-/// Turns departures the network thread queued into <see cref="PlayerLeftWorld"/> facts on the game loop. It runs after the systems
-/// that finish a departed player's work (container release, inventory persistence), so the fact means the departure is complete.
+/// Publishes departures as facts at the end of the tick, after the systems that finish a departed player's work (container release,
+/// inventory persistence), so the facts mean the departure is complete. Both facts are published on the game loop (ADR §183).
 /// </summary>
 [GameSystem("presence")]
 sealed class PresenceSystem(Player.PlayerManager players, EventBus events) : IGameSystem
 {
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {
-        while (players.TryConsumeDeparture(out var departure))
+        while (players.TryConsumeAppliedDeparture(out var departure))
         {
-            events.Publish(new PlayerLeftWorld(
-                departure.PlayerId, departure.Username, departure.SessionId, departure.Reason, clock.CurrentTick));
+            var player = departure.Player;
+            events.Publish(new PlayerQuitEvent(player, departure.WasInGame));
+            if (departure.WasInGame)
+            {
+                events.Publish(new PlayerLeftWorld(
+                    player.Uuid, player.Username, player.RuntimeId, departure.Reason, clock.CurrentTick));
+            }
         }
     }
 }

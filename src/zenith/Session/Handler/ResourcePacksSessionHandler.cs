@@ -97,6 +97,7 @@ class ResourcePacksSessionHandler : ISessionHandler
                 session.Protocol.Entity.SendAdventureSettings();
                 session.Protocol.World.SendGameRules(session.Context.World.Rules.Snapshot);
                 session.SetHandler(new PreSpawnSessionHandler());
+                session.Context.Logger.Info($"{player.Username} entered pre-spawn stage, waiting for chunk radius request.");
                 break;
         }
 

@@ -109,7 +109,12 @@ public class RakNetSession
     private const long MaxOutputBacklogBytes = 8 * 1024 * 1024;
     private bool _overBudgetDisconnecting;
 
-    private bool _closed;
+    // 0 = open, 1 = closed. Claimed with Interlocked: Close is reached from the RakNet tick, the receive
+    // thread and game-loop sends (ADR §183).
+    private int _closed;
+    // A close decided while _sessionLock is held (output backlog). The listener is game code, so it runs
+    // after the lock is released: at the end of SendFrame, or on the next Tick. -1 = none.
+    private int _deferredCloseReason = -1;
 
     public RakNetSession()
     {
@@ -119,25 +124,23 @@ public class RakNetSession
         }
     }
 
-    public bool IsClosed => _closed;
+    public bool IsClosed => Volatile.Read(ref _closed) != 0;
 
     public void Disconnect(DisconnectReason reason = DisconnectReason.ServerDisconnect)
     {
-        if (_closed) return;
+        if (IsClosed) return;
 
-        var disconnect = new Disconnect();
-
-        var frame = new Frame
-        {
-            Reliability = Reliability.ReliableOrdered,
-            OrderChannel = 0,
-            Buffer = disconnect.Encode().ToArray()
-        };
-
-        SendFrame(frame, Priority.Immediate);
+        SendFrame(DisconnectFrame(), Priority.Immediate);
 
         Close(reason);
     }
+
+    private static Frame DisconnectFrame() => new()
+    {
+        Reliability = Reliability.ReliableOrdered,
+        OrderChannel = 0,
+        Buffer = new Disconnect().Encode().ToArray()
+    };
 
     /// <summary>
     /// Marca a sessão como encerrada, avisa o listener e remove do servidor. Idempotente:
@@ -147,8 +150,7 @@ public class RakNetSession
     /// </summary>
     private void Close(DisconnectReason reason)
     {
-        if (_closed) return;
-        _closed = true;
+        if (Interlocked.Exchange(ref _closed, 1) != 0) return;
 
         Server.SessionListener?.OnSessionClose(this, reason);
         Server.RemoveSession(this);
@@ -156,6 +158,8 @@ public class RakNetSession
 
     public void Tick()
     {
+        if (RunDeferredClose()) return;
+
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (LastSeen + 15000 < now)
         {
@@ -226,7 +230,7 @@ public class RakNetSession
     {
         lock (_sessionLock)
         {
-            if (_closed) return;
+            if (IsClosed) return;
             while (OutputFrames.Count > 0)
                 SendQueueLocked(OutputFrames.Count);
         }
@@ -268,24 +272,44 @@ public class RakNetSession
         {
             SendFrameLocked(frame, priority);
         }
+
+        RunDeferredClose();
+    }
+
+    /// <summary>Runs a close decided under <see cref="_sessionLock"/>; the caller must not hold the lock.</summary>
+    private bool RunDeferredClose()
+    {
+        var reason = Interlocked.Exchange(ref _deferredCloseReason, -1);
+        if (reason < 0) return false;
+        Close((DisconnectReason)reason);
+        return true;
     }
 
     /// <summary>Caller must hold <see cref="_sessionLock"/>.</summary>
     private void SendFrameLocked(Frame frame, Priority priority)
     {
-        // _overBudgetDisconnecting guards re-entrancy: Disconnect() below sends its own frame
-        // through this same method (SendFrame → lock(_sessionLock), reentrant-safe same-thread),
-        // and that frame must go through even though the backlog is still over budget.
-        if (!_overBudgetDisconnecting && _outputFramesByteLength + _unacknowledgedFrameSetsByteLength > MaxOutputBacklogBytes)
+        if (IsClosed) return;
+
+        // Once over budget only the disconnect frame below still goes out. The close itself (which calls
+        // the game's session listener) is deferred until the lock is released (ADR §183).
+        if (_overBudgetDisconnecting) return;
+        if (_outputFramesByteLength + _unacknowledgedFrameSetsByteLength > MaxOutputBacklogBytes)
         {
             _overBudgetDisconnecting = true;
             Server.Logger?.Warning(
                 $"[{EndPoint}] Output backlog exceeded {MaxOutputBacklogBytes} bytes " +
                 $"({_outputFramesByteLength + _unacknowledgedFrameSetsByteLength} pending+unacked); disconnecting.");
-            Disconnect(DisconnectReason.OutputBacklogExceeded);
+            SendFrameCoreLocked(DisconnectFrame(), Priority.Immediate);
+            Interlocked.CompareExchange(ref _deferredCloseReason, (int)DisconnectReason.OutputBacklogExceeded, -1);
             return;
         }
 
+        SendFrameCoreLocked(frame, priority);
+    }
+
+    /// <summary>Order/sequence/split bookkeeping and queueing. Caller must hold <see cref="_sessionLock"/>.</summary>
+    private void SendFrameCoreLocked(Frame frame, Priority priority)
+    {
         // OrderChannel fora de 0..MAX_ORDER_CHANNELS-1 crashava nos arrays de índice.
         if (!Frame.IsValidOrderChannel(frame.OrderChannel))
         {
@@ -339,10 +363,6 @@ public class RakNetSession
                     // alive as long as any fragment referencing it is still reachable (no ArrayPool,
                     // no use-after-return risk) — zero allocations per fragment instead of one each.
                     // Bounded worst-case retention: ADR §125's per-session output backlog budget.
-                    // Slice, not copy: a ReadOnlyMemory<byte> slice keeps the GC-owned parent buffer
-                    // alive as long as any fragment referencing it is still reachable (no ArrayPool,
-                    // no use-after-return risk) — zero allocations per fragment instead of one each.
-                    // Bounded worst-case retention: ADR §125's per-session output backlog budget.
                     Buffer = frame.Buffer.Slice(i, chunkLength)
                 };
 
@@ -375,7 +395,7 @@ public class RakNetSession
 
     public void Incoming(byte[] buffer)
     {
-        if (_closed) return;
+        if (IsClosed) return;
         LastSeen = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         Server.Logger?.Debug($"[{EndPoint} Incoming {buffer.Length} bytes.");
@@ -718,7 +738,7 @@ public class RakNetSession
 
     private bool HandleFrame(Frame frame)
     {
-        if (_closed) return false;
+        if (IsClosed) return false;
         // OrderChannel vem do fio como um byte cru (0-255), mas os arrays de tracking
         // (InputOrderIndex, InputHighestSequenceIndex) têm exatamente Frame.MAX_ORDER_CHANNELS
         // slots. Sem essa validação, um frame malformado/hostil com OrderChannel >= 32 derruba
@@ -742,7 +762,7 @@ public class RakNetSession
     /// reliable já rodou (via <see cref="HandleFrame"/>) ou não se aplica (frame remontado).</summary>
     private bool DispatchFrame(Frame frame)
     {
-        if (_closed) return false;
+        if (IsClosed) return false;
         if (Frame.IsSequenced(frame.Reliability))
         {
             if (((frame.SequenceIndex - InputHighestSequenceIndex[frame.OrderChannel]) & SequenceMask) >= SequenceHalfSpace ||
@@ -767,7 +787,7 @@ public class RakNetSession
 
             var outOfOrderQueue = InputOrderingQueue[frame.OrderChannel];
 
-            while (!_closed && outOfOrderQueue.Remove(index, out var queued))
+            while (!IsClosed && outOfOrderQueue.Remove(index, out var queued))
             {
                 _orderedFrames--;
                 _orderedBytes -= queued.Buffer.Length;

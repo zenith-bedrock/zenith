@@ -197,5 +197,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 180 | [Item uses are capabilities that return plans](0180-item-capabilities.md) |
 | 181 | [An opt-in horizontal movement allowance](0181-opt-in-movement-allowance.md) |
 | 182 | [One composition root; modules hand their outputs over explicitly](0182-one-composition-root.md) |
+| 183 | [The network thread decodes and hands over; the game loop decides, replies and announces](0183-network-thread-decodes-loop-decides.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

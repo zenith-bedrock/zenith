@@ -67,6 +67,58 @@ public class PlayerVisibilityJoinTests
         Assert.Empty(fx.Transport.Captured);
     }
 
+    /// <summary>
+    /// ADR §183: a peer whose connection closed in the same tick another player finishes spawning is never announced to the joiner.
+    /// The departure is applied on the loop before the chunk stream announces the arrival, against the same online snapshot.
+    /// </summary>
+    [Fact]
+    public void A_departure_in_the_same_tick_as_an_arrival_is_never_announced_to_the_joiner()
+    {
+        var fx = new IntentTestFixture();
+        var alice = fx.AddInGamePlayer("alice");
+        var bob = fx.AddInGamePlayer("bob");
+        bob.IsInGame = false;
+
+        // This tick's snapshot still holds alice: her connection closes after the loop filled it.
+        var snapshot = fx.Players.Online.ToList();
+        fx.Players.Remove(alice);
+        fx.Players.SubmitClosedConnection(new ClosedConnection(alice, Zenith.Event.PlayerLeaveReason.Disconnected));
+
+        new DepartureSystem(fx.Players).Tick(fx.Clock, snapshot);
+        Assert.False(alice.IsInGame);
+
+        while (fx.Transport.Captured.TryDequeue(out _)) { }
+        PlayerVisibility.AnnounceJoin(bob, snapshot);
+        foreach (var p in snapshot)
+            p.Session.Transport.FlushOutgoing();
+
+        Assert.DoesNotContain((int)ProtocolInfo.ADD_PLAYER_PACKET, ReadUnsplitPacketIds(fx, bob.Session.RakSession().EndPoint));
+    }
+
+    /// <summary>ADR §183: an emote is relayed by the loop, not by the receive thread, and keeps the one-per-second throttle.</summary>
+    [Fact]
+    public void Emotes_reach_peers_on_the_loop_with_the_throttle()
+    {
+        var fx = new IntentTestFixture();
+        var alice = fx.AddInGamePlayer("alice");
+        var bob = fx.AddInGamePlayer("bob");
+        while (fx.Transport.Captured.TryDequeue(out _)) { }
+
+        Assert.True(bob.Session.QueuePeerRelay(new EmoteRelayRequest("wave", 40, "", "")));
+        Assert.True(bob.Session.QueuePeerRelay(new EmoteRelayRequest("wave", 40, "", "")));
+        foreach (var p in fx.Players.Online)
+            p.Session.Transport.FlushOutgoing();
+        Assert.DoesNotContain((int)ProtocolInfo.EMOTE_PACKET, ReadUnsplitPacketIds(fx, alice.Session.RakSession().EndPoint));
+
+        fx.Clock.Advance();
+        new PeerRelaySystem().Tick(fx.Clock, fx.Players.Online);
+        foreach (var p in fx.Players.Online)
+            p.Session.Transport.FlushOutgoing();
+
+        var received = ReadUnsplitPacketIds(fx, alice.Session.RakSession().EndPoint);
+        Assert.Single(received, id => id == (int)ProtocolInfo.EMOTE_PACKET);
+    }
+
     private static List<int> ReadUnsplitPacketIds(IntentTestFixture fx, IPEndPoint recipient)
     {
         var ids = new List<int>();

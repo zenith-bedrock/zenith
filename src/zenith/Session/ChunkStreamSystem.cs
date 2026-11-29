@@ -45,9 +45,9 @@ sealed class ChunkStreamSystem : IGameSystem
     public void Tick(GameClock clock, IReadOnlyList<global::Zenith.Player.Player> online)
     {
         _ = clock;
-        if (online.Count == 0) return;
-
+        // Before the empty check: the last player leaving mid-join must still release what its join acquired.
         RemoveOfflinePreSpawnPublications(online);
+        if (online.Count == 0) return;
 
         foreach (var player in online)
         {
@@ -140,7 +140,13 @@ sealed class ChunkStreamSystem : IGameSystem
         player.Session.Protocol.Inventory.SendUiInventoryContent(player);
         player.Session.Protocol.Inventory.SendArmorContent(player.Inventory);
         player.Session.Protocol.Inventory.SendOffhandContent(player.Inventory);
+        // The loop owns the player's place in the world (ADR §183).
+        player.IsSpawning = false;
+        player.IsInGame = true;
+        // Catch-up overlays placed while we were PreSpawn/SpawnResponse (§14).
+        player.Chunks.NeedsColumnResync = true;
         player.Session.SetHandler(new InGameSessionHandler());
+        player.Session.Context.Logger.Info($"{player.Username} is now in-game.");
 
         // Only now is the player part of the world: observers hear about it once, from the owner, as values.
         player.Session.Context.EventBus.Publish(new PlayerEnteredWorld(player.Uuid, player.Username, player.RuntimeId, tick));
@@ -221,7 +227,7 @@ sealed class ChunkStreamSystem : IGameSystem
             || (player.IsSpawning && !publication.SpawnReleased))
         {
             publication.Load.Cancel();
-            _preSpawnPublications.Remove(player);
+            EndPublication(player, publication);
             return;
         }
 
@@ -297,12 +303,12 @@ sealed class ChunkStreamSystem : IGameSystem
                 if (!publication.SpawnReleased)
                 {
                     load.Cancel();
-                    _preSpawnPublications.Remove(player);
+                    EndPublication(player, publication);
                     player.Session.Disconnect();
                 }
                 else
                 {
-                    _preSpawnPublications.Remove(player);
+                    EndPublication(player, publication);
                     load.Dispose();
                 }
                 return;
@@ -332,6 +338,7 @@ sealed class ChunkStreamSystem : IGameSystem
                     $"{publication.ReadyColumnsQueued}/{publication.ReadyColumnsRequired} central columns, " +
                     $"{publication.ColumnIndex} columns queued; continuing view stream in background " +
                     $"(load {load.LoadElapsedMilliseconds} ms)");
+                player.IsSpawning = true;
                 session.SetHandler(new SpawnResponseSessionHandler());
             }
 
@@ -339,7 +346,7 @@ sealed class ChunkStreamSystem : IGameSystem
                 && !publication.HasPendingColumn
                 && session.WorldStreamIdle)
             {
-                _preSpawnPublications.Remove(player);
+                EndPublication(player, publication);
                 load.Dispose();
             }
         }
@@ -359,10 +366,27 @@ sealed class ChunkStreamSystem : IGameSystem
 
         foreach (var player in _stalePreSpawnScratch)
         {
-            if (_preSpawnPublications.TryGetValue(player, out var publication))
-                publication.Load.Cancel();
-            _preSpawnPublications.Remove(player);
+            if (!_preSpawnPublications.TryGetValue(player, out var publication)) continue;
+            publication.Load.Cancel();
+            EndPublication(player, publication);
         }
+    }
+
+    /// <summary>
+    /// Every terminal path of a pre-spawn publication ends here. <see cref="StartPendingPreSpawn"/> acquired residency for the
+    /// whole view square up front; the columns that were published are now the player's known set (released by the regular
+    /// streaming or on departure), so the rest is released here. Without this an aborted join kept those columns viewed forever
+    /// (ADR §183).
+    /// </summary>
+    private void EndPublication(global::Zenith.Player.Player player, PreSpawnPublication publication)
+    {
+        _preSpawnPublications.Remove(player);
+        var snapshot = publication.Load.Snapshot;
+        PlayerChunkTracker.ForEachInSquare(snapshot.CenterChunkX, snapshot.CenterChunkZ, snapshot.ViewRadius, (x, z) =>
+        {
+            if (!player.Chunks.Knows(x, z))
+                _world.ChunkResidency.Release(x, z);
+        });
     }
 
     private sealed class PreSpawnPublication

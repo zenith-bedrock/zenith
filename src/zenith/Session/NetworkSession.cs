@@ -77,10 +77,37 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
 
     public byte CompressionAlgorithm { get; set; } = PacketCompression.NONE;
 
+    /// <summary>Pending skin/emote relays a client may queue between two ticks; more are dropped (they are cosmetic).</summary>
+    internal const int MaxPendingPeerRelays = 8;
+    private readonly System.Collections.Concurrent.ConcurrentQueue<PeerRelayRequest> _peerRelays = new();
+    private int _pendingPeerRelays;
+
+    /// <summary>Network handoff: a decoded skin or emote for <see cref="PeerRelaySystem"/> to relay on the loop (ADR §183).</summary>
+    internal bool QueuePeerRelay(PeerRelayRequest request)
+    {
+        if (Interlocked.Increment(ref _pendingPeerRelays) > MaxPendingPeerRelays)
+        {
+            Interlocked.Decrement(ref _pendingPeerRelays);
+            return false;
+        }
+        _peerRelays.Enqueue(request);
+        return true;
+    }
+
+    /// <summary>GameLoop only.</summary>
+    internal bool TryTakePeerRelay(out PeerRelayRequest request)
+    {
+        if (!_peerRelays.TryDequeue(out request!)) return false;
+        Interlocked.Decrement(ref _pendingPeerRelays);
+        return true;
+    }
+
     /// <summary>Evita dois CompleteSpawnAsync se o cliente reenviar RequestChunkRadius.</summary>
     public int PreSpawnLoadStarted;
 
-    private ISessionHandler _handler;
+    // Read by the receive thread for every packet; switched by the receive thread (login, resource packs) or the game loop (spawn).
+    // A handler carries no gameplay state, so the switch is one atomic reference swap (ADR §183).
+    private volatile ISessionHandler _handler;
 
     public NetworkSession(IGameTransportConnection transport, ISessionHandler initialHandler, ServerContext context)
     {
@@ -88,7 +115,6 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
         Context = context;
         Protocol = new BedrockProtocol(this);
         _handler = initialHandler;
-        _handler.OnEnable(this);
         _worldStreamWorker = Task.Run(ProcessWorldStreamAsync);
     }
 
@@ -174,13 +200,11 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
 
     private readonly record struct WorldStreamWork(WorldColumn Column, byte OrderChannel, long Sequence);
 
-    /// <summary>Troca o handler ativo, disparando OnDisable no antigo e OnEnable no novo.</summary>
-    public void SetHandler(ISessionHandler handler)
-    {
-        _handler.OnDisable(this);
-        _handler = handler;
-        _handler.OnEnable(this);
-    }
+    /// <summary>
+    /// Switches the connection state. Handlers have no lifecycle hooks: the player's place in the world (<c>IsSpawning</c>,
+    /// <c>IsInGame</c>) is written by the game loop, not by the handler that happens to be active (ADR §183).
+    /// </summary>
+    public void SetHandler(ISessionHandler handler) => _handler = handler;
 
     /// <summary>
     /// Default channel: the join sequence (StartGame + PreSpawn's <c>PublishChunks</c> batch) plus
@@ -280,11 +304,8 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
     }
 
     /// <summary>
-    /// Chamado pelo <see cref="GameSessionHost"/> quando a sessão de
-    /// transporte é encerrada (client disconnect, kick ou timeout). Avisa o handler ativo
-    /// pra ele poder limpar o que precisar, remove o Player do PlayerManager (se já tinha
-    /// logado) e publica PlayerQuitEvent pra quem quiser reagir a isso sem precisar tocar
-    /// aqui dentro.
+    /// Called by <see cref="GameSessionHost"/> on the network thread when the transport session ends (client disconnect, kick or
+    /// timeout): stops the world stream, takes the player out of the online registry and hands the closed connection to the loop.
     /// </summary>
     public void HandleClose(GameTransportCloseReason reason)
     {
@@ -293,42 +314,14 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
 
         if (Player is not null)
         {
-            var wasInGame = Player.IsInGame;
-            var online = Context.PlayerManager.SnapshotOnline();
-            if (wasInGame)
-                PlayerVisibility.AnnounceLeave(Player, online);
-
-            // The network thread owns transport teardown, not ChestStore mutation. InventorySystem
-            // releases this opener on its next tick against the authoritative world state.
-            if (Player.Windows.OpenChest.HasValue)
-                Context.PlayerManager.SubmitDisconnectedContainerCleanup(Player);
-
-            // Ephemeral login uuid — skip disk so we do not litter inv:/pd: (ADR §60).
-            // Deferred to the GameLoop tick (ADR §104b Adendo), not called directly here:
-            // PlayerInventory's backing array has no lock, and InventorySystem/other GameLoop
-            // systems can be concurrently mutating this exact player's inventory on the GameLoop
-            // thread while this callback runs on the network thread. Same reasoning as the
-            // ChestStore deferral above.
-            if (Player.IdentityStable)
-                Context.PlayerManager.SubmitDisconnectedInventoryPersist(Player);
-
-            // Connection-lifecycle exception: this scalar prevents further peer fan-out while the
-            // session is removed. It grants no authority to mutate gameplay/world state.
-            Player.IsInGame = false;
+            // The network thread owns transport teardown only. The game loop decides what the departure means for the world:
+            // DepartureSystem announces it and clears the player's place, InventorySystem releases containers and saves,
+            // PresenceSystem publishes the facts (ADR §183).
             Context.PlayerManager.Remove(Player);
-            // The departure is only a fact for a player who had entered the world; PresenceSystem publishes it on the game loop
-            // after the container/inventory work queued above has run.
-            if (wasInGame)
-            {
-                Context.PlayerManager.SubmitDeparture(new PlayerDeparture(
-                    Player.Uuid, Player.Username, Player.RuntimeId, ToLeaveReason(reason)));
-            }
-
-            Context.EventBus.Publish(new PlayerQuitEvent(Player, wasInGame));
+            Context.PlayerManager.SubmitClosedConnection(new ClosedConnection(Player, ToLeaveReason(reason)));
         }
 
         _transport.HasGameIdentity = false;
-        _handler.OnDisable(this);
     }
 
     private static PlayerLeaveReason ToLeaveReason(GameTransportCloseReason reason) => reason switch
@@ -405,6 +398,14 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
 
             return false;
         }
+        catch (Exception exception)
+        {
+            // A batch that cannot be decompressed or framed is the client's fault, not the transport's (ADR §183).
+            Context.Logger.Warning(
+                $"Inbound batch from {Player?.Username ?? EndPoint} rejected (handler {_handler.GetType().Name}); disconnecting: {exception.Message}");
+            DisconnectWithMessage("Invalid packet.");
+            return false;
+        }
         finally
         {
             stream.Dispose();
@@ -454,13 +455,36 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
         }
     }
 
+    /// <summary>
+    /// The one exception boundary for inbound packets (ADR §183): a packet that fails to decode or to be handled is logged with
+    /// its id, the active handler and the player, and the client is disconnected. Handlers do not pick their own catch sets.
+    /// </summary>
     private void HandleDataPacket(ref BinaryStream stream)
     {
         Context.Diagnostics.RecordPacketReceived(stream.Length - stream.Offset);
 
         var header = new DataPacket.HeaderInfo();
-        header.Decode(ref stream);
+        var handler = _handler;
+        try
+        {
+            header.Decode(ref stream);
+            DispatchDataPacket(handler, header, ref stream);
+        }
+        catch (Exception exception)
+        {
+            Context.Logger.Warning(
+                $"Inbound packet {header.Id} from {Player?.Username ?? EndPoint} failed in {handler.GetType().Name}; " +
+                $"disconnecting: {exception}");
+            DisconnectWithMessage("Invalid packet.");
+        }
+        finally
+        {
+            stream.Dispose();
+        }
+    }
 
+    private void DispatchDataPacket(ISessionHandler handler, DataPacket.HeaderInfo header, ref BinaryStream stream)
+    {
         if (header.Id == (int)ProtocolInfo.PACKET_VIOLATION_WARNING_PACKET)
         {
             var warning = DataPacket.From<PacketViolationWarningPacket>(ref stream);
@@ -470,13 +494,11 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
                 context = context[..2048] + "…";
             Context.Logger.Warning(
                 $"Client packet violation: packet={warning.PacketId} ({packetName}), type={warning.ViolationType}, " +
-                $"severity={warning.Severity}, handler={_handler.GetType().Name}, context={context}");
+                $"severity={warning.Severity}, handler={handler.GetType().Name}, context={context}");
         }
-        else if (!_handler.HandleDataPacket(this, header, ref stream))
+        else if (!handler.HandleDataPacket(this, header, ref stream))
         {
-            Context.Logger.Warning($"Unhandled Data Packet: {header.Id} (handler: {_handler.GetType().Name})");
+            Context.Logger.Warning($"Unhandled Data Packet: {header.Id} (handler: {handler.GetType().Name})");
         }
-
-        stream.Dispose();
     }
 }

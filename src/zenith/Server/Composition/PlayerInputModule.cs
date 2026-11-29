@@ -2,6 +2,7 @@ using Zenith.Gameplay.Replication;
 using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.WorldInteraction;
 using Zenith.Gameplay.Entities;
+using Zenith.Session;
 
 namespace Zenith.Server.Composition;
 
@@ -12,6 +13,9 @@ static class PlayerInputModule
 
     public static void Register(ServerServices s)
     {
+        // First: closed connections become departures before anything else this tick looks at the player (ADR §183).
+        s.Register(new DepartureSystem(s.Players));
+        s.Register(new PeerRelaySystem());
         s.Register(new TimeSyncSystem());
         // Movement before Block/Inventory: IsSneaking must be applied before sneak-place / chest open (§53/§56).
         s.Register(new MovementSystem(s.Players, s.MovementAllowance));

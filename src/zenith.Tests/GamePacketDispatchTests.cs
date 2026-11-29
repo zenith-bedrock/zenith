@@ -53,8 +53,9 @@ public class GamePacketDispatchTests
     {
         var fx=new IntentTestFixture(); var player=fx.AddInGamePlayer("overflow-length");
         var recorder=new RecordingHandler(); player.Session.SetHandler(recorder);
-        Assert.Throws<InvalidOperationException>(() => Dispatch(player.Session,Convert.FromHexString("82808080100A01")));
+        Dispatch(player.Session,Convert.FromHexString("82808080100A01"));
         Assert.Empty(recorder.Received);
+        Assert.True(player.Session.IsClosed); // ADR §183: rejected at the session boundary, the client is disconnected
     }
     private static void Dispatch(Zenith.Session.NetworkSession session, byte[] bytes)
     { var r=new BinaryStream(bytes); session.HandleGamePacket(ref r); }
@@ -68,6 +69,26 @@ public class GamePacketDispatchTests
             Received.Add((header.Id, marker));
             return true;
         }
+    }
+
+    private sealed class ThrowingHandler : ISessionHandler
+    {
+        public bool HandleDataPacket(Zenith.Session.NetworkSession session, DataPacket.HeaderInfo header, ref BinaryStream stream) =>
+            throw new FormatException("bad field");
+    }
+
+    [Fact]
+    public void A_handler_failure_disconnects_that_client_and_stops_the_batch()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("handler-throws");
+        player.Session.SetHandler(new ThrowingHandler());
+
+        var batch = BuildUncompressedBatch((7, 1), (8, 2));
+        var stream = new BinaryStream(batch);
+        player.Session.HandleGamePacket(ref stream);
+
+        Assert.True(player.Session.IsClosed);
     }
 
     /// <summary>Builds an uncompressed (NOT_PRESENT) batch: no leading algorithm byte, straight into
@@ -130,7 +151,7 @@ public class GamePacketDispatchTests
     /// (nonexistent) following data or corrupting the parse.
     /// </summary>
     [Fact]
-    public void Subpacket_declaring_a_length_longer_than_the_remaining_batch_throws_cleanly()
+    public void Subpacket_declaring_a_length_longer_than_the_remaining_batch_disconnects_the_client()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("malformed-length");
@@ -144,22 +165,18 @@ public class GamePacketDispatchTests
         var batch = writer.TakeOwnedBuffer();
 
         var stream = new BinaryStream(batch);
-        try
-        {
-            player.Session.HandleGamePacket(ref stream);
-            Assert.Fail("Expected InvalidOperationException");
-        }
-        catch (InvalidOperationException)
-        {
-            // Expected
-        }
+        player.Session.HandleGamePacket(ref stream);
+
+        // ADR §183: the session is the exception boundary; the transport never sees the failure.
+        Assert.Empty(recorder.Received);
+        Assert.True(player.Session.IsClosed);
     }
 
     /// <summary>A well-formed subpacket followed by a malformed one: the first must dispatch cleanly
     /// before the second is rejected — proves the loop doesn't reject the whole batch pre-emptively,
     /// only the malformed entry itself.</summary>
     [Fact]
-    public void Well_formed_subpacket_dispatches_before_a_later_malformed_one_throws()
+    public void Well_formed_subpacket_dispatches_before_a_later_malformed_one_disconnects()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("partial-batch");
@@ -180,18 +197,11 @@ public class GamePacketDispatchTests
         var batch = writer.TakeOwnedBuffer();
         var stream = new BinaryStream(batch);
 
-        try
-        {
-            player.Session.HandleGamePacket(ref stream);
-            Assert.Fail("Expected InvalidOperationException");
-        }
-        catch (InvalidOperationException)
-        {
-            // Expected
-        }
+        player.Session.HandleGamePacket(ref stream);
 
         Assert.Single(recorder.Received);
         Assert.Equal((7, (byte)0x55), recorder.Received[0]);
+        Assert.True(player.Session.IsClosed);
     }
 
     /// <summary>
@@ -267,17 +277,9 @@ public class GamePacketDispatchTests
         var wireBatch = writer.TakeOwnedBuffer();
 
         var stream = new BinaryStream(wireBatch);
-        var threw = false;
-        try
-        {
-            player.Session.HandleGamePacket(ref stream);
-        }
-        catch (NotSupportedException)
-        {
-            threw = true;
-        }
+        player.Session.HandleGamePacket(ref stream);
 
-        Assert.True(threw);
         Assert.Empty(recorder.Received);
+        Assert.True(player.Session.IsClosed);
     }
 }
