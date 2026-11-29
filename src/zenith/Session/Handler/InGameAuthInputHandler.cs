@@ -6,6 +6,7 @@ using Zenith.Packets;
 using Zenith.Protocol;
 using Zenith.Player;
 using Zenith.World;
+using Zenith.Gameplay.WorldInteraction;
 
 namespace Zenith.Session.Handler;
 
@@ -93,7 +94,7 @@ partial class InGameSessionHandler
             {
                 session.Context.Logger.Debug(
                     $"AuthInput break from {player.Username}: action={action.Action} @ {action.BlockX},{action.BlockY},{action.BlockZ}");
-                TrySubmitBreak(player, action.BlockX, action.BlockY, action.BlockZ);
+                BreakRequests.TrySubmit(player, action.BlockX, action.BlockY, action.BlockZ);
             }
         }
 
@@ -161,7 +162,7 @@ partial class InGameSessionHandler
 
         session.Context.Logger.Debug(
             $"PlayerAction break from {player.Username}: action={packet.Action} @ {packet.BlockX},{packet.BlockY},{packet.BlockZ}");
-        TrySubmitBreak(player, packet.BlockX, packet.BlockY, packet.BlockZ);
+        BreakRequests.TrySubmit(player, packet.BlockX, packet.BlockY, packet.BlockZ);
     }
 
     private static void HandleRespawn(NetworkSession session, ref BinaryStream stream)
@@ -199,19 +200,8 @@ partial class InGameSessionHandler
         if (player.Dig.TryGetDigAuth(x, y, z, out _, out _))
             return;
 
-        var block = session.Context.World.GetBlock(x, y, z);
-        var held = player.Inventory.Get(player.SelectedHotbarSlot);
-        var heldId = held.IsEmpty ? default : held.Id;
-        var need = DigPenalty.BreakTicksFor(player, block, heldId);
-        // Unknown DigProfile → no Survival dig auth (ADR §55).
-        if (need < 0)
-        {
-            session.Context.Logger.Debug(
-                $"AuthInput dig ignored (no DigProfile) for {player.Username} @ {x},{y},{z} block={block}");
-            return;
-        }
-
-        if (!player.Dig.SubmitDigStart(x, y, z, tick, need, heldId))
+        // The break time is computed on the loop from the authoritative block and held item (ADR §183).
+        if (!player.Dig.SubmitDigStart(x, y, z, tick))
             session.Context.Logger.Debug($"Dropped dig start from {player.Username}: dig queue full.");
         else
         {
@@ -221,46 +211,7 @@ partial class InGameSessionHandler
                 PlayerAuthInputPacket.ActionCrackBreak => "crack_break",
                 _ => "continue_destroy"
             };
-            session.Context.Logger.Debug(
-                $"AuthInput {label} from {player.Username} @ {x},{y},{z} need={need} ticks held={heldId}");
-        }
-    }
-
-    private static void TrySubmitBreak(Player.Player player, int x, int y, int z)
-    {
-        if (player.IsDead) return;
-
-        BlockEditIntent intent;
-        if (player.GameMode != GameMode.Creative &&
-            player.Dig.TryGetDigAuth(x, y, z, out var started, out var need) &&
-            need > 0)
-        {
-            intent = BlockEditIntent.BreakWithDig(x, y, z, started, need);
-            // Clear dig lock + cancel pending Start so same-AuthInput Continue can retarget (§27).
-            // ApplyEdit must StopCrack on success AND reject — lock is already gone here.
-            player.Dig.CancelDigAuthorization(x, y, z);
-        }
-        else
-        {
-            intent = BlockEditIntent.Set(x, y, z, World.World.AirRuntimeId);
-        }
-
-        if (!intent.IsInWorldBounds()) return;
-        if (!player.Intents.SubmitBlockEdit(intent))
-            player.Session.Context.Logger.Debug($"Dropped break from {player.Username}: block-edit queue full.");
-        else
-        {
-            // Creative instant / predict without dig auth — Survival dig swings on tick ApplyDig.
-            if (player.GameMode == GameMode.Creative || !intent.DigAuthorized)
-            {
-                PlayerVisibility.RelaySwingArm(
-                    player,
-                    player.Session.Context.PlayerManager.SnapshotOnline(),
-                    swingSource: "mine");
-            }
-
-            player.Session.Context.Logger.Debug(
-                $"Break queued from {player.Username} @ {x},{y},{z} dig={intent.DigAuthorized}");
+            session.Context.Logger.Debug($"AuthInput {label} from {player.Username} @ {x},{y},{z}");
         }
     }
 

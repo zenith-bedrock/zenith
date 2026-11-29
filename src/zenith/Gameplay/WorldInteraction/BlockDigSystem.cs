@@ -72,14 +72,26 @@ sealed class BlockDigSystem : IGameSystem
     private void ApplyNewBreak(
         global::Zenith.Player.Player player, in DigIntent dig, IReadOnlyList<global::Zenith.Player.Player> online)
     {
+        if (player.GameMode == GameMode.Creative) return;
+        // The break time comes from the authoritative block and held item, here on the loop (ADR §183). A block with no dig profile
+        // (need < 0, ADR §55), which includes the unknown edge of a column that is not resident, has no survival dig.
+        var hitBlock = _world.GetBlock(dig.X, dig.Y, dig.Z);
+        var held = player.Inventory.Get(player.SelectedHotbarSlot);
+        var heldId = held.IsEmpty ? default : held.Id;
+        var need = DigPenalty.BreakTicksFor(player, hitBlock, heldId);
+        if (need < 0)
+        {
+            player.Level.Logger?.Debug($"Dig ignored (no dig profile) for {player.Username} @ {dig.X},{dig.Y},{dig.Z} block={hitBlock}");
+            return;
+        }
+
         if (player.Dig.TryGetBreakState(out var activeBreak))
             BlockCrackFanout.Stop(online, player.Client, activeBreak.X, activeBreak.Y, activeBreak.Z);
 
-        player.Dig.BeginBreak(dig.X, dig.Y, dig.Z, dig.StartedTick, dig.RequiredTicks, dig.HeldStackId);
-        if (dig.RequiredTicks > 0)
+        player.Dig.BeginBreak(dig.X, dig.Y, dig.Z, dig.StartedTick, need, heldId);
+        if (need > 0)
         {
-            BlockCrackFanout.Start(online, player.Client, dig.X, dig.Y, dig.Z, dig.RequiredTicks);
-            var hitBlock = _world.GetBlock(dig.X, dig.Y, dig.Z);
+            BlockCrackFanout.Start(online, player.Client, dig.X, dig.Y, dig.Z, need);
             if (hitBlock != World.World.AirRuntimeId)
                 BlockSoundFanout.Hit(online, player.Client, dig.X, dig.Y, dig.Z, hitBlock);
         }

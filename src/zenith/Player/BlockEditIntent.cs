@@ -77,6 +77,12 @@ readonly struct BlockEditIntent
 
     public int DigRequiredTicks { get; init; }
 
+    /// <summary>
+    /// The arm swing peers see for this edit, relayed by <c>BlockEditSystem</c> when it takes the edit on the loop. Set for edits the
+    /// network thread queues, which may not fan out to peers themselves (ADR §183).
+    /// </summary>
+    public string? SwingOnApply { get; init; }
+
     public static BlockEditIntent Set(
         int x,
         int y,

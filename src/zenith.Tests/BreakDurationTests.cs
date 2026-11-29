@@ -245,7 +245,9 @@ public class DigToolIntentTests
         var pickNeed = Blocks.BreakTicks(Blocks.Stone, StackId.FromItem(pick));
         Assert.True(pickNeed < handNeed);
 
-        Assert.True(player.Dig.SubmitDigStart(2, Blocks.FlatSpawnY, 2, startedTick: 10, pickNeed, StackId.FromItem(pick)));
+        // The dig system times the break from the block that is really there (ADR §183).
+        fx.World.SetBlock(2, Blocks.FlatSpawnY, 2, Blocks.Stone);
+        Assert.True(player.Dig.SubmitDigStart(2, Blocks.FlatSpawnY, 2, startedTick: 10));
         new BlockDigSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
         Assert.True(player.Dig.IsBreakTarget(2, Blocks.FlatSpawnY, 2));
         Assert.Equal(pickNeed, player.Dig.BreakRequiredTicks);

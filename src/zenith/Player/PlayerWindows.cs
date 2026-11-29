@@ -10,6 +10,8 @@ namespace Zenith.Player;
 sealed class PlayerWindows(Func<bool> isDead)
 {
     public const int MaxPendingWindowIntents = 4;
+    /// <summary>Refused requests a client may have waiting for their reply; a client that refuses to slow down past this is disconnected.</summary>
+    public const int MaxPendingRefusals = 16;
     private const int ClaimedRequestMemory = 256;
 
     // GameLoop alone changes the active session. Network submissions reserve generation tokens
@@ -20,6 +22,7 @@ sealed class PlayerWindows(Func<bool> isDead)
     private readonly Queue<(InventoryWindowIntent? Window, InventoryStackIntent? Stack)> _requests = new();
     private int _pendingWindows;
     private int _pendingStacks;
+    private int _pendingRefusals;
     private InventoryWindowIntent? _applyingWindow;
 
     // GameLoop-owned replay ledger: request IDs are protocol correlation tokens, not item authority.
@@ -194,6 +197,28 @@ sealed class PlayerWindows(Func<bool> isDead)
         }
     }
 
+    /// <summary>
+    /// Queues a request the handler refused, in the same FIFO as accepted requests so its reply keeps request order (ADR §183). It does
+    /// not count against the stack cap, so a refused request always gets its reply; it has its own cap.
+    /// </summary>
+    public bool SubmitInventoryRefusal(in InventoryStackIntent refusal)
+    {
+        lock (_containerLock)
+        {
+            if (_pendingRefusals >= MaxPendingRefusals) return false;
+            _requests.Enqueue((null, refusal));
+            _pendingRefusals++;
+            return true;
+        }
+    }
+
+    private void CountDequeued(InventoryWindowIntent? window, InventoryStackIntent? stack)
+    {
+        if (window.HasValue) _pendingWindows--;
+        else if (stack is { Refusal: not null }) _pendingRefusals--;
+        else _pendingStacks--;
+    }
+
     /// <summary>One FIFO preserves window/transaction order; only the gameplay tick applies it.</summary>
     public bool TryConsumeInventoryRequest(out InventoryWindowIntent? window, out InventoryStackIntent? stack)
     {
@@ -208,7 +233,7 @@ sealed class PlayerWindows(Func<bool> isDead)
             window = request.Window;
             stack = request.Stack;
             _applyingWindow = window;
-            if (window.HasValue) _pendingWindows--; else _pendingStacks--;
+            CountDequeued(window, stack);
             return true;
         }
     }
@@ -227,7 +252,7 @@ sealed class PlayerWindows(Func<bool> isDead)
             if (_requests.TryPeek(out var next) && next.Stack is { } stack)
             {
                 _requests.Dequeue();
-                _pendingStacks--;
+                CountDequeued(null, stack);
                 intent = stack;
                 return true;
             }

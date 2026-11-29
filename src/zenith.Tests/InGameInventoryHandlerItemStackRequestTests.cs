@@ -77,6 +77,6 @@ public class InGameInventoryHandlerItemStackRequestTests
         var stream = new BinaryStream(batch);
         player.Session.HandleGamePacket(ref stream);
 
-        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+        IntentTestFixture.AssertOnlyRefusalQueued(player);
     }
 }

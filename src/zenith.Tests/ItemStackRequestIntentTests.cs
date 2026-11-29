@@ -37,7 +37,7 @@ public class ItemStackRequestIntentTests
 
         SubmitCraftRecipeRequest(player, requestId: 501, TestRecipes.OakLogToPlanks);
 
-        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+        IntentTestFixture.AssertOnlyRefusalQueued(player);
         Assert.Equal(1, player.Windows.CraftUi.GetGrid(0).Count);
         Assert.True(player.Windows.CraftUi.Result.IsEmpty);
     }
@@ -123,7 +123,7 @@ public class ItemStackRequestIntentTests
         WriteSlotInfo(ref request, InventoryContainerMap.Hotbar, 1);
         SubmitItemStackRequest(player, request);
 
-        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+        IntentTestFixture.AssertOnlyRefusalQueued(player);
         Assert.Equal(2, player.Inventory.Get(0).Count);
         Assert.Equal(slotOneBefore, player.Inventory.Get(1));
     }
@@ -175,7 +175,7 @@ public class ItemStackRequestIntentTests
 
         SubmitCraftRecipeRequest(player, requestId: 504, TestRecipes.OakLogToPlanks);
 
-        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+        IntentTestFixture.AssertOnlyRefusalQueued(player);
         Assert.Equal(1, player.Windows.CraftUi.GetGrid(0).Count);
         Assert.True(player.Windows.CraftUi.Result.IsEmpty);
     }
@@ -189,7 +189,7 @@ public class ItemStackRequestIntentTests
 
         SubmitDropRequest(player, requestId: 505, InventoryContainerMap.Cursor, 0);
 
-        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+        IntentTestFixture.AssertOnlyRefusalQueued(player);
     }
 
 
@@ -202,7 +202,7 @@ public class ItemStackRequestIntentTests
 
         SubmitChestTransferRequest(player, requestId: 506);
 
-        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+        IntentTestFixture.AssertOnlyRefusalQueued(player);
     }
 
 
@@ -215,7 +215,7 @@ public class ItemStackRequestIntentTests
 
         SubmitChestAndCraftRequest(player, requestId: 507, TestRecipes.OakLogToPlanks);
 
-        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+        IntentTestFixture.AssertOnlyRefusalQueued(player);
     }
 
 

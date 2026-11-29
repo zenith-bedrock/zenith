@@ -188,22 +188,6 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
     }
 
     /// <summary>
-    /// Reconciles the player-owned inventory plus the currently visible authoritative view after
-    /// a rejected wire request. Container-specific replication stays at the protocol boundary;
-    /// inbound handlers do not inspect gameplay container implementations.
-    /// </summary>
-    public void ResyncActiveInventoryView(global::Zenith.Player.Player player)
-    {
-        SendInventoryContent(player.Inventory);
-        SendUiInventoryContent(player);
-        if (player.Windows.OpenContainer is { Target: OpenContainerSession.TargetKind.Chest, Chest: { } chest })
-            SendChestContent(_session.Context.World.Chests, chest);
-        else if (player.Windows.OpenBrewingStand is { } bs &&
-                 _session.Context.World.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
-            SendBrewingStandContent(stand);
-    }
-
-    /// <summary>
     /// Single path for InventoryContent / UI / chest / ISR OK: refresh advertisement then
     /// build wire DTO. Prefer this over separate Refresh+Get (ADR §54).
     /// Wire fields: <c>ItemNetworkId</c> + optional <c>BlockRuntimeId</c> + <c>StackNetworkId</c> (ISR) —
@@ -220,6 +204,15 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
     /// <paramref name="clientStackNetId"/> ≤ 0 → accept (air / prediction deferred).
     /// Positive mismatch → false (caller rejects + resync).
     /// </summary>
+    public bool MatchesClaim(InventorySlot actual, in StackClaim claim, bool compareCount)
+    {
+        var expected = ToNetworkStack(actual, stackNetworkId: 0);
+        return claim.NetworkId == expected.NetworkId &&
+               claim.Meta == expected.Meta &&
+               claim.BlockRuntimeId == expected.BlockRuntimeId &&
+               (!compareCount || claim.Count == expected.Count);
+    }
+
     public bool MatchesAdvertisedStackNetId(in InventorySlotReference reference, int clientStackNetId)
     {
         if (clientStackNetId <= 0)

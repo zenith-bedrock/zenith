@@ -16,6 +16,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     public const int MaxPendingBuckets = 4;
     public const int MaxPendingItemUses = 8;
     public const int MaxPendingChat = 8;
+    public const int MaxPendingHeldActions = 8;
 
     private readonly Lock _movementInputLock = new();
     private MovementInputState _movementInput;
@@ -32,6 +33,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     private readonly PendingMailbox<BucketIntent> _buckets = new(MaxPendingBuckets);
     private readonly PendingMailbox<ItemUseIntent> _itemUses = new(MaxPendingItemUses);
     private readonly PendingMailbox<string> _chat = new(MaxPendingChat);
+    private readonly PendingMailbox<HeldAction> _heldActions = new(MaxPendingHeldActions);
     private readonly PendingValue<GameModeRequest> _gameMode = new();
     private readonly PendingSignal _respawn = new();
     private readonly PendingSignal _spawnReady = new();
@@ -108,6 +110,14 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     public bool SubmitItemUse(in ItemUseIntent intent) => _itemUses.Submit(intent);
 
     public bool TryConsumeItemUse(out ItemUseIntent intent) => _itemUses.TryConsume(out intent);
+
+    /// <summary>
+    /// Queues an action taken with the held item, carrying the client's claim about that slot (FIFO, overflow rejects the newest).
+    /// The loop checks the claim before it becomes an attack, interact, release, use or selection (ADR §183).
+    /// </summary>
+    public bool SubmitHeldAction(in HeldAction action) => _heldActions.Submit(action);
+
+    public bool TryConsumeHeldAction(out HeldAction action) => _heldActions.TryConsume(out action);
 
     /// <summary>Queues a rearrange ISR (FIFO). Overflow rejects the newest.</summary>
     public bool SubmitInventoryStack(in InventoryStackIntent intent) => windows.SubmitInventoryStack(intent);

@@ -33,11 +33,17 @@ sealed class StackRequestApplier
 
     public void Apply(
         global::Zenith.Player.Player player,
-        in InventoryStackIntent intent,
+        InventoryStackIntent intent,
         IReadOnlyList<global::Zenith.Player.Player> online)
     {
         var protocol = player.Client.Inventory;
         var inventory = player.Inventory;
+
+        if (intent.LegacyDrop is { } legacy && !TryBakeLegacyDrop(player, legacy, ref intent))
+        {
+            Reject(player, intent, "legacy drop does not match the authoritative slot");
+            return;
+        }
 
         if (!intent.UncorrelatedLegacyDrop && !player.Windows.TryClaimInventoryRequest(intent.RequestId))
         {
@@ -287,17 +293,48 @@ sealed class StackRequestApplier
     /// <summary>Tells the client the request failed and resends every store it may have shown stale, optionally logging why.</summary>
     private void Reject(global::Zenith.Player.Player player, in InventoryStackIntent intent, string? reason)
     {
-        var protocol = player.Client.Inventory;
-        if (!intent.UncorrelatedLegacyDrop) protocol.SendItemStackResponseError(intent.RequestId);
-        protocol.SendInventoryContent(player.Inventory);
-        protocol.SendUiInventoryContent(player);
-        if (player.Windows.OpenChest is { } open)
-            protocol.SendChestContent(_world.Chests, open);
-        if (player.Windows.OpenBrewingStand is { } bs &&
-            _world.BrewingStands.TryGet(bs.X, bs.Y, bs.Z, out var stand))
-            protocol.SendBrewingStandContent(stand);
+        if (!intent.UncorrelatedLegacyDrop) player.Client.Inventory.SendItemStackResponseError(intent.RequestId);
+        InventoryResync.Send(player, _world);
         if (reason is not null)
             player.Level.Logger?.Debug($"ISR rejected for {player.Username}: {reason}.");
+    }
+
+    /// <summary>
+    /// The legacy drop-outside-the-menu transaction: the slot must hold what the client said (with the stack id this server advertised),
+    /// the dropped stack must be that item, and what the client says is left must be the rest. Then it is one <c>Drop</c> action with
+    /// the slot's content as its precondition. A drop without a correlatable id must empty the slot.
+    /// </summary>
+    private static bool TryBakeLegacyDrop(global::Zenith.Player.Player player, in LegacyDropClaim claim, ref InventoryStackIntent intent)
+    {
+        var protocol = player.Client.Inventory;
+        if (!PlayerInventory.IsValidInventorySlot(claim.Slot)) return false;
+        var actual = player.Inventory.Get(claim.Slot);
+        if (actual.IsEmpty ||
+            !protocol.MatchesClaim(actual, claim.Old, compareCount: true) ||
+            !protocol.MatchesAdvertisedStackNetId(InventorySlotReference.Player(claim.Slot), claim.Old.StackNetworkId))
+            return false;
+
+        var dropCount = claim.Dropped.Count;
+        if (dropCount <= 0 || dropCount > actual.Count || !protocol.MatchesClaim(actual, claim.Dropped, compareCount: false))
+            return false;
+
+        var remainderMatches = dropCount == actual.Count
+            ? claim.Remainder.IsWireEmpty
+            : protocol.MatchesClaim(actual with { Count = actual.Count - dropCount }, claim.Remainder, compareCount: true);
+        if (!remainderMatches) return false;
+        if (intent.UncorrelatedLegacyDrop && dropCount != actual.Count) return false;
+
+        intent = intent with
+        {
+            LegacyDrop = null,
+            Actions =
+            [
+                InventoryStackAction.Drop(
+                    InventorySlotReference.Player(claim.Slot), dropCount,
+                    new WireSlot(InventoryContainerMap.Inventory, (byte)claim.Slot, claim.Old.StackNetworkId)) with { ExpectedSourceStack = actual }
+            ]
+        };
+        return true;
     }
 
     /// <summary>Every store a request may touch, captured before it runs so a failure leaves nothing half-applied.</summary>

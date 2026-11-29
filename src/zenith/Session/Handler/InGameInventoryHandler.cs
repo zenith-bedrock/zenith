@@ -1,11 +1,7 @@
-using Zenith.Gameplay.Replication;
 using Zenith.Gameplay.Inventory;
-using System.Collections.Generic;
 using Zenith.Binary;
 using Zenith.Packets;
-using Zenith.Protocol;
 using Zenith.Player;
-using Zenith.World;
 
 namespace Zenith.Session.Handler;
 
@@ -69,31 +65,35 @@ partial class InGameSessionHandler
             packet.InventorySlot != packet.HotbarSlot ||
             !PlayerInventory.IsValidHotbarSlot(packet.HotbarSlot))
         {
-            session.Context.Logger.Debug(
-                $"Rejected MobEquipment: window={packet.WindowId}, inventory={packet.InventorySlot}, hotbar={packet.HotbarSlot}.");
-            session.Protocol.Inventory.ResyncActiveInventoryView(player);
+            RefuseInventoryRequest(session, player, requestId: 0, respond: false,
+                $"MobEquipment window={packet.WindowId}, inventory={packet.InventorySlot}, hotbar={packet.HotbarSlot}");
             return;
         }
 
-        var claimed = new DecodedTransactionItem
-        {
-            NetworkId = packet.Item.NetworkId,
-            Count = packet.Item.Count,
-            Meta = packet.Item.Meta,
-            BlockRuntimeId = packet.Item.BlockRuntimeId,
-            StackNetworkId = packet.Item.StackNetworkId
-        };
-        if (!MatchesCurrentStack(session, player, packet.HotbarSlot, claimed) ||
-            !session.Protocol.Inventory.MatchesAdvertisedStackNetId(
-                InventorySlotReference.Player(packet.HotbarSlot), claimed.StackNetworkId))
-        {
-            session.Context.Logger.Debug($"Rejected MobEquipment: held stack mismatch in hotbar {packet.HotbarSlot}.");
-            session.Protocol.Inventory.ResyncActiveInventoryView(player);
-            return;
-        }
-
-        // Selection is real-time control state, but only after the wire claim is coherent with
-        // the authoritative inventory snapshot (same policy as UseItem/UseOnActor).
-        player.SelectedHotbarSlot = packet.HotbarSlot;
+        // The claim is checked against the authoritative slot on the loop, which then selects it (ADR §183).
+        if (!player.Intents.SubmitHeldAction(HeldAction.Select(packet.HotbarSlot, ToClaim(packet.Item))))
+            session.Context.Logger.Debug($"Dropped MobEquipment from {player.Username}: held-action queue full.");
     }
+
+    /// <summary>
+    /// Hands a refused inventory request to the loop, which replies and resyncs in request order (ADR §183). A client that keeps
+    /// sending refused requests faster than the loop can answer them is disconnected rather than left waiting for replies.
+    /// </summary>
+    private static void RefuseInventoryRequest(
+        NetworkSession session, Player.Player player, int requestId, bool respond, string reason)
+    {
+        session.Context.Logger.Debug($"Inventory request {requestId} from {player.Username} refused: {reason}.");
+        if (player.Windows.SubmitInventoryRefusal(InventoryStackIntent.Refused(requestId, reason, respond)))
+            return;
+
+        session.Context.Logger.Warning(
+            $"{player.Username} has more than {PlayerWindows.MaxPendingRefusals} refused inventory requests waiting; disconnecting.");
+        session.DisconnectWithMessage("Too many inventory requests.");
+    }
+
+    private static StackClaim ToClaim(in DecodedTransactionItem item) =>
+        new(item.NetworkId, item.Count, item.Meta, item.BlockRuntimeId, item.StackNetworkId);
+
+    private static StackClaim ToClaim(in NetworkItemStack item) =>
+        new(item.NetworkId, item.Count, item.Meta, item.BlockRuntimeId, item.StackNetworkId);
 }

@@ -140,6 +140,11 @@ interface IInventoryChannel
     void SendItemStackResponseError(int requestId);
     /// <summary>True when the stack network id the client sent is the one this server last advertised for the slot.</summary>
     bool MatchesAdvertisedStackNetId(in InventorySlotReference reference, int clientStackNetId);
+    /// <summary>
+    /// True when the wire description of <paramref name="actual"/> has the claimed item, meta and block runtime id, and the claimed
+    /// count when <paramref name="compareCount"/> is set. Game loop only (ADR §183).
+    /// </summary>
+    bool MatchesClaim(InventorySlot actual, in StackClaim claim, bool compareCount);
 }
 
 interface IWorldChannel

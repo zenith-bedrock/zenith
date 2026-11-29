@@ -75,6 +75,12 @@ sealed class InventorySystem : IGameSystem
                 {
                     // A departed player may still occur in this tick's online snapshot.
                     if (!player.IsInGame) continue;
+                    if (stack is { Refusal: { } refusal } refused)
+                    {
+                        // Refused by the handler: the reply and the resync go out here, in request order (ADR §183).
+                        _requests.Refuse(player, refused, refusal);
+                        continue;
+                    }
                     if (window is { } lifecycle)
                     {
                         if (!player.IsDead || lifecycle.Action == InventoryWindowIntent.Kind.Close)

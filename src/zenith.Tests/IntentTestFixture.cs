@@ -89,6 +89,23 @@ internal sealed class IntentTestFixture
     public InventorySystem CreateInventorySystem() =>
         new(Players, World, Context.Recipes, Context.Creative, Context.ContainerPolicies);
 
+    /// <summary>
+    /// The loop step that checks held-stack claims and resolves use-item requests (ADR §183). A test that sends a packet to a handler
+    /// runs it where the server would: after the handler, before the system that consumes what it submits.
+    /// </summary>
+    public void TickHeldActions() => new HeldActionSystem(World, Context.ItemPalette).Tick(Clock, Players.Online);
+
+    /// <summary>The inventory step: window intents, requests and refusals in their FIFO order.</summary>
+    public void TickInventory() => CreateInventorySystem().Tick(Clock, Players.Online);
+
+    /// <summary>The handler refused the request: the only thing queued is a refusal for the loop to answer (ADR §183).</summary>
+    public static void AssertOnlyRefusalQueued(Player.Player player)
+    {
+        Assert.True(player.Intents.TryConsumeInventoryStack(out var refused), "a refused request is queued for its reply");
+        Assert.NotNull(refused.Refusal);
+        Assert.False(player.Intents.TryConsumeInventoryStack(out _));
+    }
+
     public Player.Player AddInGamePlayer(string name, GameMode gameMode = GameMode.Survival) =>
         AddPlayer(name, gameMode, isInGame: true);
 

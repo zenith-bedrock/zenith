@@ -163,5 +163,7 @@ public class FoodUseInteropTests
         Assert.True(new InGameSessionHandler().HandleDataPacket(player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET }, ref reader));
         reader.Dispose();
+        // The loop's held-action step checks the claim and turns the use into the food intent (ADR §183); it reads no clock.
+        new Zenith.Gameplay.Inventory.HeldActionSystem(player.Level, player.ItemPalette).Tick(new Zenith.Gameplay.Runtime.GameClock(), [player]);
     }
 }

@@ -54,7 +54,7 @@ public sealed class GameplayCompositionTests
         Type[] expected =
         [
             // player input
-            typeof(DepartureSystem), typeof(PeerRelaySystem), typeof(TimeSyncSystem), typeof(MovementSystem), typeof(PlayerSpatialIndexSystem), typeof(PlayerMeleeSystem), typeof(ChatSystem), typeof(GameModeSystem),
+            typeof(DepartureSystem), typeof(PeerRelaySystem), typeof(TimeSyncSystem), typeof(MovementSystem), typeof(PlayerSpatialIndexSystem), typeof(HeldActionSystem), typeof(PlayerMeleeSystem), typeof(ChatSystem), typeof(GameModeSystem),
             // entities
             typeof(KnockbackSystem), typeof(ZombieSystem), typeof(MinecartSystem), typeof(ProjectileSystem), typeof(SkeletonSystem), typeof(CowSystem), typeof(CreeperSystem),
             typeof(EndermanSystem), typeof(BatSystem), typeof(SpiderSystem), typeof(VillagerSystem), typeof(GolemSystem), typeof(FishSystem), typeof(MobHazardSystem), typeof(MobEffectSystem),

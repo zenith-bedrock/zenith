@@ -355,9 +355,9 @@ partial class InGameSessionHandler
         int requestId,
         [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
     {
-        // The call site's line says which gate refused the request — the wire only ever sees a bare error status.
-        session.Context.Logger.Debug($"ItemStackRequest {requestId} from {player.Username} refused (InGameInventoryHandler.cs:{line}).");
-        session.Protocol.Inventory.SendItemStackResponseError(requestId);
-        session.Protocol.Inventory.ResyncActiveInventoryView(player);
+        // The call site's line says which gate refused the request — the wire only ever sees a bare error status. The reply and the
+        // resync go out on the loop, in request order (ADR §183).
+        RefuseInventoryRequest(session, player, requestId, respond: true,
+            $"ItemStackRequest gate at InGameInventoryHandler.StackRequests.cs:{line}");
     }
 }

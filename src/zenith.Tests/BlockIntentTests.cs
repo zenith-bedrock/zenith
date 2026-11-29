@@ -537,7 +537,7 @@ public class BlockIntentTests
         var need = Blocks.BreakTicks(Blocks.Dirt);
         Assert.True(need > 2);
 
-        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, fx.Clock.CurrentTick, need));
+        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, fx.Clock.CurrentTick));
         new BlockDigSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
         Assert.True(player.Dig.HasBreakTarget);
 
@@ -570,7 +570,7 @@ public class BlockIntentTests
         Assert.True(need > 1);
 
         var start = fx.Clock.CurrentTick;
-        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, start, need));
+        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, start));
         Assert.True(player.Intents.SubmitBlockEdit(BlockEditIntent.BreakWithDig(0, 90, 0, start, need)));
         player.Dig.CancelPendingDigStart(0, 90, 0);
 
@@ -592,7 +592,7 @@ public class BlockIntentTests
         var start = fx.Clock.CurrentTick;
         fx.Clock.AdvanceBy(need);
 
-        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, start, need));
+        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, start));
         Assert.True(player.Dig.TryGetDigAuth(0, 90, 0, out var authStart, out var authNeed));
         Assert.True(player.Intents.SubmitBlockEdit(BlockEditIntent.BreakWithDig(0, 90, 0, authStart, authNeed)));
         player.Dig.CancelPendingDigStart(0, 90, 0);
@@ -670,11 +670,11 @@ public class BlockIntentTests
         var need = Blocks.BreakTicks(Blocks.Dirt);
         var start = fx.Clock.CurrentTick;
 
-        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, start, need));
+        Assert.True(player.Dig.SubmitDigStart(0, 90, 0, start));
         Assert.False(player.Dig.HasBreakTarget);
         Assert.True(player.Dig.TryGetDigAuth(0, 90, 0, out var authStart, out var authNeed));
         Assert.Equal(start, authStart);
-        Assert.Equal(need, authNeed);
+        Assert.Equal(DigIntent.RequiredTicksPending, authNeed); // timed on the loop (ADR §183)
 
         new BlockDigSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
         Assert.True(player.Dig.IsBreakTarget(0, 90, 0));
@@ -747,7 +747,7 @@ public class BlockIntentTests
         var need = Blocks.BreakTicks(Blocks.Stone);
         Assert.True(need > (int)Player.PlayerDig.DigIdleAbortTicks);
 
-        Assert.True(miner.Dig.SubmitDigStart(0, 90, 0, fx.Clock.CurrentTick, need));
+        Assert.True(miner.Dig.SubmitDigStart(0, 90, 0, fx.Clock.CurrentTick));
         new BlockDigSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
         Assert.True(miner.Dig.HasBreakTarget);
 
@@ -781,7 +781,7 @@ public class BlockIntentTests
         var need = Blocks.BreakTicks(Blocks.Stone);
         Assert.True(need > (int)Player.PlayerDig.DigIdleAbortTicks);
 
-        Assert.True(miner.Dig.SubmitDigStart(0, 90, 0, fx.Clock.CurrentTick, need));
+        Assert.True(miner.Dig.SubmitDigStart(0, 90, 0, fx.Clock.CurrentTick));
         new BlockDigSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
         Assert.True(miner.Dig.HasBreakTarget);
 
@@ -947,7 +947,7 @@ public class BlockIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("disconnect-dig");
-        Assert.True(player.Dig.SubmitDigStart(1, 64, 1, fx.Clock.CurrentTick, requiredTicks: 20));
+        Assert.True(player.Dig.SubmitDigStart(1, 64, 1, fx.Clock.CurrentTick));
 
         player.IsInGame = false;
         new BlockDigSystem(fx.World).Tick(fx.Clock, fx.Players.Online);

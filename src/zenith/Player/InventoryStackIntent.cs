@@ -150,6 +150,31 @@ readonly struct InventoryStackIntent
     /// </summary>
     public bool RequiresOpenContainer { get; init; }
     public OpenContainerSession.TargetKind? RequiredOpenContainerTarget { get; init; }
+    /// <summary>
+    /// Set when the handler refused the request: the loop answers it with an error (unless uncorrelated) and a resync, in request
+    /// order, and applies nothing (ADR §183).
+    /// </summary>
+    public string? Refusal { get; init; }
+    /// <summary>The legacy drop as the client described it; checked and baked into a <c>Drop</c> action on the loop.</summary>
+    public LegacyDropClaim? LegacyDrop { get; init; }
+
+    /// <summary>A refused request. <paramref name="respond"/> is false when the client sent no correlatable id (only a resync goes out).</summary>
+    public static InventoryStackIntent Refused(int requestId, string reason, bool respond = true) => new()
+    {
+        RequestId = requestId,
+        Actions = [],
+        Refusal = reason,
+        UncorrelatedLegacyDrop = !respond
+    };
+
+    /// <summary>The legacy drop-outside-the-menu transaction, checked on the loop.</summary>
+    public static InventoryStackIntent LegacyDropRequest(int legacyRequestId, in LegacyDropClaim claim) => new()
+    {
+        RequestId = legacyRequestId,
+        Actions = [],
+        LegacyDrop = claim,
+        UncorrelatedLegacyDrop = legacyRequestId == 0
+    };
 
     public static InventoryStackIntent Create(
         int requestId,

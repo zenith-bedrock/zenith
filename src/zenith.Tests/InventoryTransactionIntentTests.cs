@@ -77,6 +77,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.MOB_EQUIPMENT_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         Assert.Equal(4, player.SelectedHotbarSlot);
     }
@@ -102,6 +103,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.MOB_EQUIPMENT_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         Assert.Equal(0, player.SelectedHotbarSlot);
     }
@@ -131,6 +133,7 @@ public class InventoryTransactionIntentTests
             player.Session,
         new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream);
+        fx.TickHeldActions();
 
         Assert.True(handled);
         Assert.Equal(4, player.SelectedHotbarSlot);
@@ -168,6 +171,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         zombies.Tick(fx.Clock, fx.Players.Online);
 
@@ -204,6 +208,7 @@ public class InventoryTransactionIntentTests
             attacker.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         new PlayerMeleeSystem(fx.Players, fx.Context.ItemPalette).Tick(fx.Clock, fx.Players.Online);
 
@@ -246,6 +251,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         cows.Tick(fx.Clock, fx.Players.Online);
 
@@ -280,6 +286,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         Assert.Equal(0, player.SelectedHotbarSlot);
         Assert.False(player.Intents.TryConsumeAttackIntent(99));
@@ -310,6 +317,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         Assert.Equal(5, player.SelectedHotbarSlot);
         Assert.True(player.Intents.TryConsumeFoodUse(out var cancellation));
@@ -349,6 +357,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref use));
+        fx.TickHeldActions();
         Assert.Equal(0, player.SelectedHotbarSlot);
 
         var actor = new BinaryStream();
@@ -366,6 +375,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref actor));
+        fx.TickHeldActions();
         Assert.Equal(0, player.SelectedHotbarSlot);
 
         var release = new BinaryStream();
@@ -382,6 +392,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref release));
+        fx.TickHeldActions();
         Assert.Equal(0, player.SelectedHotbarSlot);
     }
 
@@ -418,6 +429,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         Assert.False(player.Intents.TryConsumeAttackIntent());
     }
@@ -457,6 +469,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         new BlockEditSystem(fx.Players, fx.World, fx.Context.Durability).Tick(fx.Clock, fx.Players.Online);
 
@@ -511,6 +524,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         new BlockEditSystem(fx.Players, fx.World, fx.Context.Durability).Tick(fx.Clock, fx.Players.Online);
 
@@ -554,6 +568,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickHeldActions();
 
         new BlockEditSystem(fx.Players, fx.World, fx.Context.Durability).Tick(fx.Clock, fx.Players.Online);
 
@@ -583,6 +598,7 @@ public class InventoryTransactionIntentTests
             player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
             ref stream));
+        fx.TickInventory();
         FlushRaknet(fx.Players);
 
         Assert.NotEmpty(fx.Transport.Captured);

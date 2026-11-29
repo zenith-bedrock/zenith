@@ -2,6 +2,7 @@ using Zenith.Gameplay.Replication;
 using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.WorldInteraction;
 using Zenith.Gameplay.Entities;
+using Zenith.Gameplay.Inventory;
 using Zenith.Session;
 
 namespace Zenith.Server.Composition;
@@ -22,6 +23,9 @@ static class PlayerInputModule
         // Rebuilds from this tick's just-applied pose, so every later system (this tick) queries current, not stale,
         // player positions. See PlayerSpatialIndexSystem.
         s.Register(new PlayerSpatialIndexSystem(s.PlayerSpatial));
+        // After movement (sneaking is this tick's) and before melee, entities and the world module, which consume what it submits:
+        // checks held-stack claims and turns use-item requests into intents on the loop (ADR §183).
+        s.Register(new HeldActionSystem(s.World, s.ItemPalette));
         // ItemUseOnActor player targets are resolved after movement established this tick's pose.
         s.Register(new PlayerMeleeSystem(s.Players, s.ItemPalette));
         s.Register(new ChatSystem());

@@ -118,8 +118,7 @@ public sealed class ClientJourneyTests
         client.Drain();
 
         client.Send(ClientPacket.DestroyBlock(X, Y, Z, Held(player, 0)));
-        fx.Clock.AdvanceBy(1);
-        new BlockEditSystem(fx.Players, fx.World, fx.Context.Durability).Tick(fx.Clock, fx.Players.Online);
+        TickEdits(fx);
 
         Assert.Equal(World.World.AirRuntimeId, fx.World.GetBlock(X, Y, Z));
         var update = Assert.Single(client.Drain(), p => p.Id == (int)ProtocolInfo.UPDATE_BLOCK_PACKET);
@@ -143,8 +142,10 @@ public sealed class ClientJourneyTests
         return (fx, client, player);
     }
 
+    /// <summary>The loop's held-action step (claims, use-item resolution; ADR §183), then block edits, as the tick runs them.</summary>
     private static void TickEdits(IntentTestFixture fx)
     {
+        fx.TickHeldActions();
         fx.Clock.AdvanceBy(1);
         new BlockEditSystem(fx.Players, fx.World, fx.Context.Durability).Tick(fx.Clock, fx.Players.Online);
     }
@@ -186,7 +187,7 @@ public sealed class ClientJourneyTests
             // A survival client digs first (PlayerAuthInput start/continue, which the probe cannot encode): the dig intent is
             // submitted as the handler would, the dig system runs, and the destroy arrives once the mining time has elapsed.
             var need = Blocks.BreakTicks(fx.World.GetBlock(X, Y + 1, Z), default);
-            Assert.True(player.Dig.SubmitDigStart(X, Y + 1, Z, fx.Clock.CurrentTick, need));
+            Assert.True(player.Dig.SubmitDigStart(X, Y + 1, Z, fx.Clock.CurrentTick));
             new BlockDigSystem(fx.World).Tick(fx.Clock, fx.Players.Online);
             fx.Clock.AdvanceBy(need);
         }

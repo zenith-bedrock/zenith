@@ -171,10 +171,10 @@ sealed class PlayerDig(Func<bool> isDead)
     }
 
     /// <summary>Queue dig start (handler). Provisional auth for same-packet Predict.</summary>
-    public bool SubmitDigStart(int x, int y, int z, ulong startedTick, int requiredTicks, StackId heldStackId = default)
+    public bool SubmitDigStart(int x, int y, int z, ulong startedTick)
     {
         if (isDead()) return false;
-        var intent = DigIntent.Start(x, y, z, startedTick, requiredTicks, heldStackId);
+        var intent = DigIntent.Start(x, y, z, startedTick);
         lock (_lock)
         {
             if (_intents.Count >= MaxPendingDig)

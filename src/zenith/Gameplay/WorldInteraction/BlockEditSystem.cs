@@ -61,6 +61,8 @@ sealed class BlockEditSystem : IGameSystem
                 // The online list is captured once per tick. A disconnect can remove a player
                 // after that snapshot; its queued client edit must not mutate world state.
                 if (!player.IsInGame || player.IsDead) continue;
+                if (edit.SwingOnApply is { } swing)
+                    PlayerVisibility.RelaySwingArm(player, online, swingSource: swing);
                 _extra.Clear();
                 if (edit.IsToggle)
                 {
@@ -377,9 +379,10 @@ sealed class BlockEditSystem : IGameSystem
         var heldId = held.IsEmpty ? default : held.Id;
         var current = DigPenalty.BreakTicksFor(player, previous, heldId);
         // The dig was timed when it began; if the breaker has since landed or surfaced the client digs faster, so the faster of the two counts.
-        var need = edit.DigAuthorized
-            ? (edit.DigRequiredTicks > 0 && current >= 0 ? Math.Min(edit.DigRequiredTicks, current) : edit.DigRequiredTicks)
-            : current;
+        // A break predicted in the same packet as its dig start carries no break time yet: the current one counts.
+        var need = !edit.DigAuthorized || edit.DigRequiredTicks == DigIntent.RequiredTicksPending
+            ? current
+            : edit.DigRequiredTicks > 0 && current >= 0 ? Math.Min(edit.DigRequiredTicks, current) : edit.DigRequiredTicks;
         if (need < 0 || (need > 0 && !edit.DigAuthorized))
         {
             player.Level.Logger?.Debug($"Break rejected (no dig auth) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
