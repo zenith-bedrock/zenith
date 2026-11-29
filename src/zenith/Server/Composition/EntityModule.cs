@@ -18,7 +18,7 @@ static class EntityModule
     public static EntityModuleOutputs Register(ServerServices s)
     {
         var (world, players, entities, palette) = (s.World, s.Players, s.Entities, s.ItemPalette);
-        var damage = new DamageDispatch();
+        var damage = new DamageDispatch(entities); // mob hits run the shared body stages from the mob bodies (ADR §191)
 
         var zombie = new ZombieSystem(world, players, entities, palette);
         var minecart = new MinecartSystem(world, players, entities, palette);
@@ -46,7 +46,6 @@ static class EntityModule
         damage.Register(villager);
         creeper.Explosion.Mobs = damage;
 
-        damage.Mitigate = (id, source, amount) => MobMitigation.Apply(entities, id, source, amount);
 
         // Pushes move actors before any species ticks, so a push is replicated by that species' move batch.
         s.Register(new KnockbackSystem(world, entities));

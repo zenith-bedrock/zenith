@@ -5,17 +5,6 @@ using Zenith.Gameplay.Survival;
 
 namespace Zenith.Gameplay.Entities;
 
-/// <summary>What a mob's effects do to a hit before its species sees it (the mob counterpart of the Resistance and Fire Resistance stages of the player pipeline).</summary>
-static class MobMitigation
-{
-    public static float Apply(EntityRuntime stores, EntityId id, DamageSource source, float amount)
-    {
-        if (!stores.Bodies.TryGet(id, out var component) || component.Body.Effects.Active.Count == 0) return amount;
-        if (source.Cause.IsFire() && EffectRules.ImmuneToFire(component.Body)) return 0f;
-        return EffectRules.AfterResistance(component.Body, source, amount);
-    }
-}
-
 /// <summary>
 /// Status effects on mobs: the same table, the same <see cref="Body"/> and the same stacking rule as a player's, ticked here for every mob that
 /// has been given an effect. Poison, wither, regeneration and the instant kinds act through the species' own damage path

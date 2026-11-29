@@ -54,41 +54,6 @@ internal readonly record struct PlayerDamageResult(
     }
 }
 
-/// <summary>One stage of the damage pipeline: the amount that came in and the amount that left.</summary>
-internal readonly record struct DamageStep(string Stage, float Before, float After);
-
-/// <summary>
-/// What each stage of the pipeline did to one hit (PocketMine's event modifiers, typed): in the order they ran. A test asserts a stage, and an
-/// observer can read why a hit was 3 and not 5.
-/// </summary>
-internal sealed class DamageBreakdown(float initial)
-{
-    private readonly List<DamageStep> _steps = [];
-
-    public float Initial { get; } = initial;
-    public IReadOnlyList<DamageStep> Steps => _steps;
-
-    /// <summary>What the absorption shield took of the hit.</summary>
-    public float Absorbed { get; set; }
-
-    public float Final => _steps.Count == 0 ? Initial : _steps[^1].After;
-
-    public void Add(string stage, float before, float after) => _steps.Add(new DamageStep(stage, before, after));
-
-    public DamageStep? Of(string stage) => _steps.Cast<DamageStep?>().FirstOrDefault(s => s!.Value.Stage == stage);
-}
-
-/// <summary>The stage names of <see cref="DamageBreakdown"/>, in pipeline order.</summary>
-internal static class DamageStage
-{
-    public const string Gate = "gate";
-    public const string Difficulty = "difficulty";
-    public const string FireImmunity = "fire-immunity";
-    public const string Armor = "armor";
-    public const string Resistance = "resistance";
-    public const string Absorption = "absorption";
-}
-
 /// <summary>One authoritative Player damage transition shared by concrete gameplay causes.</summary>
 static class PlayerDamage
 {
@@ -142,16 +107,13 @@ static class PlayerDamage
             if (amount <= 0f) return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);
         }
 
-        if (source.Cause.IsFire() && EffectRules.ImmuneToFire(player))
-        {
-            breakdown.Add(DamageStage.FireImmunity, amount, 0f);
+        // The body stages every living thing shares (ADR §191), with the player's armour between them.
+        if (DamagePipeline.RefusedByFireImmunity(player.Body, source, amount, breakdown))
             return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);
-        }
 
         var armored = ArmorMitigation.Apply(player, source, amount);
         breakdown.Add(DamageStage.Armor, amount, armored);
-        var mitigated = EffectRules.AfterResistance(player, source, armored);
-        breakdown.Add(DamageStage.Resistance, armored, mitigated);
+        var mitigated = DamagePipeline.AfterResistance(player.Body, source, armored, breakdown);
         var result = player.ApplyDamage(source, mitigated, currentTick);
         if (!result.WasApplied)
             return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);

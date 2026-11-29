@@ -187,9 +187,8 @@ public sealed class SelectorTests
 
         var stores = new EntityRuntime();
         var zombies = new ZombieSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette);
-        var damage = new DamageDispatch();
+        var damage = new DamageDispatch(stores);
         damage.Register(zombies);
-        damage.Mitigate = (id, source, amount) => MobMitigation.Apply(stores, id, source, amount);
         var zombie = zombies.SpawnZombie(8.5f, 200f, 8.5f);
 
         var directory = new MobDirectory();

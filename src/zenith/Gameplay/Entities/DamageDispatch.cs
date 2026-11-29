@@ -19,7 +19,7 @@ namespace Zenith.Gameplay.Entities;
 /// feature-owned because death consequences (loot item, dismount, knockback, ...) differ per
 /// species and were never going to be absorbed into the ECS itself.
 /// </summary>
-sealed class DamageDispatch
+sealed class DamageDispatch(EntityRuntime? stores = null)
 {
     private readonly List<(Func<EntityId, bool> Owns, Func<EntityId, DamageSource, float, IReadOnlyList<Player.Player>, ulong, bool> TryApplyDamage)> _handlers = [];
 
@@ -28,28 +28,31 @@ sealed class DamageDispatch
         Func<EntityId, DamageSource, float, IReadOnlyList<Player.Player>, ulong, bool> tryApplyDamage) =>
         _handlers.Add((owns, tryApplyDamage));
 
-    /// <summary>
-    /// What the target's effects do to a hit before its species sees it (Resistance, Fire Resistance); returns the amount left, 0 to refuse it.
-    /// Set once at composition, from the mob bodies.
-    /// </summary>
-    public Func<EntityId, DamageSource, float, float>? Mitigate { get; set; }
-
     public void Register(IDamageableSpecies species) => Register(species.Owns, species.TryApplyDamage);
 
-    /// <summary>Dispatches to whichever registered system owns <paramref name="id"/>; false if none does.</summary>
-    public bool TryApplyDamage(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick)
+    /// <summary>
+    /// A hit on the mob <paramref name="id"/> (ADR §191): the body stages every living thing shares run first (fire immunity, Resistance,
+    /// from the mob's <see cref="Body"/> in <paramref name="stores"/>), then whichever registered species owns the mob applies what is left
+    /// and reacts (loot, knockback, anger). Returns whether it was applied and what each stage did.
+    /// </summary>
+    public MobDamageResult Apply(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick)
     {
+        var breakdown = new DamageBreakdown(amount);
         foreach (var (owns, tryApplyDamage) in _handlers)
-            if (owns(id))
+        {
+            if (!owns(id)) continue;
+            if (stores is not null && stores.TryGetBody(id, out var body))
             {
-                if (Mitigate is not null)
-                {
-                    amount = Mitigate(id, source, amount);
-                    if (amount <= 0f) return false;
-                }
-
-                return tryApplyDamage(id, source, amount, online, currentTick);
+                if (DamagePipeline.RefusedByFireImmunity(body, source, amount, breakdown)) return new MobDamageResult(false, breakdown);
+                amount = DamagePipeline.AfterResistance(body, source, amount, breakdown);
+                if (amount <= 0f) return new MobDamageResult(false, breakdown);
             }
-        return false;
+            return new MobDamageResult(tryApplyDamage(id, source, amount, online, currentTick), breakdown);
+        }
+        return new MobDamageResult(false, breakdown);
     }
+
+    /// <summary>As <see cref="Apply"/>, for callers that only need to know whether the hit landed.</summary>
+    public bool TryApplyDamage(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick) =>
+        Apply(id, source, amount, online, currentTick).Applied;
 }
