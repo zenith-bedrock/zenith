@@ -16,7 +16,7 @@ namespace Zenith.BedrockData.Commands;
 /// </summary>
 internal sealed class ImportCommand : Command<ImportCommand.Settings>
 {
-    private static readonly string[] CapturedBodies = ["item_registry", "creative_content", "biome_definitions"];
+    private static readonly string[] CapturedBodies = ["item_registry", "creative_content"];
 
     private static readonly JsonSerializerOptions Indented = new()
     {
@@ -76,7 +76,6 @@ internal sealed class ImportCommand : Command<ImportCommand.Settings>
             ["block_palette.nbt"] = BlockPaletteWriter.Write(blocks),
             ["item_palette.json"] = Text(new JsonObject { ["items"] = items.DeepClone() }),
             ["creative_items.json"] = Text(creative),
-            ["biome_definitions.bin"] = File.ReadAllBytes(Path.Combine(capture, "biome_definitions.bin")),
         };
         if (assets.Values.Any(a => a.Length == 0)) throw new InvalidDataException("An imported asset is empty.");
 
@@ -101,7 +100,6 @@ internal sealed class ImportCommand : Command<ImportCommand.Settings>
                 ["item_component_definitions"] = imported.Count,
                 ["creative_groups"] = creative["groups"]!.AsArray().Count,
                 ["creative_items"] = creative["items"]!.AsArray().Count,
-                ["biomes"] = FirstVarUInt(assets["biome_definitions.bin"]),
             },
             ["assets"] = ToObject(assets.Select(a => KeyValuePair.Create(a.Key,
                 (JsonNode)new JsonObject { ["bytes"] = a.Value.Length, ["sha256"] = Sha256(a.Value) }))),
@@ -138,15 +136,4 @@ internal sealed class ImportCommand : Command<ImportCommand.Settings>
     }
 
     private static string Sha256(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
-
-    private static int FirstVarUInt(byte[] payload)
-    {
-        var value = 0;
-        for (var i = 0; i < Math.Min(5, payload.Length); i++)
-        {
-            value |= (payload[i] & 127) << (7 * i);
-            if (payload[i] < 128) return value;
-        }
-        throw new InvalidDataException("Invalid leading biome array count.");
-    }
 }

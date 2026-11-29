@@ -3,13 +3,6 @@
  "protocol": 2225,
  "minecraft_version": "1.26.62",
  "files": {
-  "biome_definitions.bin": {
-   "sha256": "6c444ef1401a2a7f0dcd1de4eb744b9235b8bd578035f626562e48f732a0fb69",
-   "bytes": 7667,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "BiomeDefinitionList body, byte-identical to bds-reference/out/join (BDS 1.26.63.1 join capture) 033_biome_definition_list.bin (sha256 6c444ef1401a2a7f0dcd1de4eb744b9235b8bd578035f626562e48f732a0fb69)."
-  },
   "biome_tags.json": {
    "sha256": "26b4abfad8c98ea0eb959376fbe2d57a31d49fb9aa1398aee132f5fd7eb1c6f1",
    "bytes": 1354,
@@ -79,182 +72,91 @@
    "bytes": 209535,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
-   "source": "JigsawStructureData body (network NBT) copied from bds-reference/out/join (BDS 1.26.63.1 join capture) 007_jigsaw_structure_data.bin (sha256 61b1f6a0f292f9f618f72f91e971cedf959eb8c414f37ac80328fd09c8b78e61)."
+   "source": "JigsawStructureData body (network NBT) copied from bds-reference/out/join (BDS 1.26.63.1 join capture) 007_jigsaw_structure_data.bin (sha256 61b1f6a0f292f9f618f72f91e971cedf959eb8c414f37ac80328fd09c8b78e61); written by `bedrock-data join-data` and re-encoded equal to the capture (JoinDataGoldenTests)."
   },
-  "join_static.json": {
-   "sha256": "81ec00124550e68c3e7ad0a0d53aba8d9bb203a335c51d89ba26d6349de57671",
-   "bytes": 5856,
+  "join/biome_definitions.json": {
+   "sha256": "d6b4279ef9ed834b0a1c8700849e5337703135dd275df36f213d220dac203968",
+   "bytes": 37704,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
-   "source": "`bedrock-data join-static` from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 033_biome_definition_list.bin (sha256 6c444ef1401a2a7f0dcd1de4eb744b9235b8bd578035f626562e48f732a0fb69), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
+  },
+  "join/camera_aim_assist_presets.json": {
+   "sha256": "1fb1d0f143d01ead8d858ba7230ff8d9bb5e5f9f7706356a1626318e60032fa4",
+   "bytes": 3450,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 037_camera_aim_assist_presets.bin (sha256 6e98c043f457b00a43ef28b91e018d1b43d7bd159d9de1168c833209b9c12b5a), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
+  },
+  "join/camera_presets.json": {
+   "sha256": "8a552393da531d9feb1f410a2d0da34b19c627c14b529d2fbf7f5344e979d454",
+   "bytes": 4327,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 036_camera_presets.bin (sha256 5cea450cbd4b48de442512d6efa3889d85c538f24e101371528fa3ebc566d0df), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
+  },
+  "join/entity_identifiers.nbt": {
+   "sha256": "5f01f36caa4ea927e62a544b9e887415bdc43c3d4a7a3e994299871d589036bb",
+   "bytes": 8971,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 034_available_entity_identifiers.bin (sha256 5f01f36caa4ea927e62a544b9e887415bdc43c3d4a7a3e994299871d589036bb), the network NBT body as sent, decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
+  },
+  "join/entity_properties.nbt": {
+   "sha256": "fd31e59c0be387dca7b8a62fc73f12c08070516a8a2a83fccfe9ed7ad024e04a",
+   "bytes": 1929,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 010..022_sync_entity_property.bin (13 network NBT bodies back to back, in BDS order), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
+  },
+  "join/trim_data.json": {
+   "sha256": "f4c97f78fc662a7c9414e97253a4e90f7a53be80472d194b64e3a2c845d9f41e",
+   "bytes": 3349,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 040_trim_data.bin (sha256 db0fdab6ea1618b6fd634b7865d9f5856ad7b04c8b1959cdac2ca0ac4cbd5bed), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
+  },
+  "join/voxel_shapes.json": {
+   "sha256": "c8d9162562425d95e200c51eb9b52ef4f9756c00d9a6f072114ae0133bc5f84b",
+   "bytes": 121052,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 008_voxel_shapes.bin (sha256 7cd81b39d20489d703c5ca0319ff8793a3b225e49a701edf504516a12fffc406), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
+  },
+  "join_static.json": {
+   "sha256": "e56aa05b1864c014e7c3b0f6ee1cecd7e9f6a14f28d6e4f52b5ee58bd2298c9f",
+   "bytes": 1271,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-static` from bds-reference/out/join (BDS 1.26.63.1 join capture): the captured packets Zenith decodes into a model at load."
   },
   "join_static/00_sync_world_clocks.bin": {
    "sha256": "b0dd3de30012f3ae0f59564efdb267d108ef645f5efb640f20a5120f890ea689",
    "bytes": 15,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/01_voxel_shapes.bin": {
-   "sha256": "7cd81b39d20489d703c5ca0319ff8793a3b225e49a701edf504516a12fffc406",
-   "bytes": 23178,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/02_sync_entity_property.bin": {
-   "sha256": "4fdc87469b16a58df5c9aa4b3f852c2475d12f26308fc3780c252d056dbd2b1c",
-   "bytes": 103,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/03_sync_entity_property.bin": {
-   "sha256": "daf23d8a3ce85ba8148060442c678c16a2e2a7444698b9fb1650ed163f142577",
-   "bytes": 123,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/04_sync_entity_property.bin": {
-   "sha256": "43cf230b76aeebe4823b1f114fb3eedbd6a7f39f032609ef5cd9870579a67dd3",
-   "bytes": 220,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/05_sync_entity_property.bin": {
-   "sha256": "52c560eae348926b02794d983e2200477c2b96d96c8903e4f3b3abd88d5192cd",
-   "bytes": 169,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/06_sync_entity_property.bin": {
-   "sha256": "562761075fdc3404e3b3db22b16be3f4d02c5a5c6a6a2683f9ffd8eaf22ea715",
-   "bytes": 212,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/07_sync_entity_property.bin": {
-   "sha256": "6acf6b4b2826edfe640f8738ed42f016409aebd127fb4eaf51aa07d77a001c03",
-   "bytes": 168,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/08_sync_entity_property.bin": {
-   "sha256": "874960e948d4eb70508e366cd24c3a4e1deff8dbe8e1352605128ef09a367c94",
-   "bytes": 97,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/09_sync_entity_property.bin": {
-   "sha256": "e93bbf05d30a6c9797dadce9307408be4aea18509f2a9e7cef569e93f36ab02e",
-   "bytes": 105,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/10_sync_entity_property.bin": {
-   "sha256": "4801ccca87f0f042f53b1519ec991e1e355428ab5457a06f9535608fd5128c27",
-   "bytes": 167,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/11_sync_entity_property.bin": {
-   "sha256": "c77ecbcdd0c33fd5e0fb4b248dd0ea4fa6100bfa6e3fa61f2e1199f0c599ffa8",
-   "bytes": 78,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/12_sync_entity_property.bin": {
-   "sha256": "c8cf9b5ecf12b43e87339cd067467305e61213fbd68fabc37b15d6db6c559966",
-   "bytes": 250,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/13_sync_entity_property.bin": {
-   "sha256": "668e0a2d30746d799f8f97060364fae7b6be4629cdbdc5f798bca7a457dcd57f",
-   "bytes": 72,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/14_sync_entity_property.bin": {
-   "sha256": "53dcb0b9d61a1a1790c04e032ab6f2ebc42869f64393fbc165728292858f7388",
-   "bytes": 165,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
+   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture), decoded into a model at load; not replayed."
   },
   "join_static/15_sync_world_clocks.bin": {
    "sha256": "9847447e71a32e2843ef0d5e14fc3de491d7f603d24037d7f1fea1199a341322",
    "bytes": 238,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
+   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture), decoded into a model at load; not replayed."
   },
   "join_static/16_game_rules_changed.bin": {
    "sha256": "3311c6e8e29e0091f0ce4a039ca62912a41c37f7b5f867d937bd6820193603b9",
    "bytes": 749,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/17_available_entity_identifiers.bin": {
-   "sha256": "5f01f36caa4ea927e62a544b9e887415bdc43c3d4a7a3e994299871d589036bb",
-   "bytes": 8971,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/18_player_fog.bin": {
-   "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
-   "bytes": 1,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/19_camera_presets.bin": {
-   "sha256": "5cea450cbd4b48de442512d6efa3889d85c538f24e101371528fa3ebc566d0df",
-   "bytes": 337,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/20_camera_aim_assist_presets.bin": {
-   "sha256": "6e98c043f457b00a43ef28b91e018d1b43d7bd159d9de1168c833209b9c12b5a",
-   "bytes": 1096,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/21_camera_spline.bin": {
-   "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
-   "bytes": 1,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
-  },
-  "join_static/22_trim_data.bin": {
-   "sha256": "db0fdab6ea1618b6fd634b7865d9f5856ad7b04c8b1959cdac2ca0ac4cbd5bed",
-   "bytes": 1269,
-   "protocol": 2225,
-   "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
+   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture), decoded into a model at load; not replayed."
   },
   "join_static/23_unlocked_recipes.bin": {
    "sha256": "e127326cdc0f82cb124f8787e2e9e54d73441804927f66383f2cf32c3c4a99de",
    "bytes": 656,
    "protocol": 2225,
    "bedrock_version": "1.26.63.1",
-   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture); replaced by typed packets in diagnosis phase 3."
+   "source": "Raw packet body from bds-reference/out/join (BDS 1.26.63.1 join capture), decoded into a model at load; not replayed."
   },
   "legacy/item_ids_2193.json": {
    "sha256": "717ea7e288b18a4ad8bd40c42311f6ebc2a8ee1d3b52c9c1d8939db98b34768b",

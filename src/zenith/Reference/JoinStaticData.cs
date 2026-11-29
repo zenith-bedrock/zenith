@@ -6,9 +6,9 @@ namespace Zenith.Reference;
 
 /// <summary>
 /// Reference data captured from a stock BDS. This namespace depends on nothing else in the server: it holds neither
-/// game logic nor packet types, only bytes. The bytes are the join-time packets that carry no per-player or per-world
-/// data (entity identifiers, entity property sync, voxel shapes, trim data, camera presets, the default game rules),
-/// embedded by <c>bedrock-data join-static</c>. The manifest records the BDS build they were captured from; every body
+/// game logic nor packet types, only bytes: the captured join packets the server decodes into a model at load (world clocks,
+/// default game rules, the recipes unlocked for a new player), embedded by <c>bedrock-data join-static</c>. None is replayed
+/// as is; every other vanilla join packet is a typed model in <c>Zenith.Packets.JoinData</c> (ADR 185). The manifest records the BDS build they were captured from; every body
 /// is checked against its recorded hash at load, and the whole set must have been captured for the protocol this server speaks.
 /// </summary>
 static class JoinStaticData
@@ -72,15 +72,6 @@ static class JoinStaticData
 /// <summary>The names under which <see cref="JoinStaticData"/> holds its packets (those of <c>bedrock-data join-static</c>).</summary>
 static class JoinStaticNames
 {
-    public const string VoxelShapes = "voxel_shapes";
-    public const string EntityProperties = "sync_entity_property";
-    public const string EntityIdentifiers = "available_entity_identifiers";
-    public const string PlayerFog = "player_fog";
-    public const string CameraPresets = "camera_presets";
-    public const string CameraAimAssistPresets = "camera_aim_assist_presets";
-    public const string CameraSpline = "camera_spline";
-    public const string TrimData = "trim_data";
-
     /// <summary>Source of the overworld clock registry (<see cref="Zenith.Packets.WorldClockRegistry"/>); never replayed as is, its time is stale.</summary>
     public const string WorldClocks = "sync_world_clocks";
 

@@ -267,7 +267,16 @@ Phases 1 and 2 come first because every later fix needs an honest harness and a 
 - `RakNetServer` opens its socket when it starts, so tests open no sockets.
 - New tests cover two viewers on one chest, breaking an open chest, and conservation across chest, both players and the floor. The two bugs they exposed (only the actor was sent the chest's new content; breaking a chest left the other viewers' windows open) are fixed, as the brewing stand already behaved. Breaking a crafting table while another player uses it is still not handled; that is part of the container contract (phase 5).
 
-Left for the user to decide: `World/IBlockRegistry.cs` and `World/BlockRegistry.cs` (ADR §112's seam) are no longer referenced by any code. Deleting files needs the user's approval, so they stay until then.
+`World/IBlockRegistry.cs` and `World/BlockRegistry.cs` (ADR §112's seam), no longer referenced after phase 2, were deleted in phase 3 with the user's approval.
+
+**Phase 3 — done (ADR §185).** Commits `28f1168` (3a), `37b2c6a` (3b) and the phase 3c commit after them. Every "done when" of phase 3 holds:
+- Saved stacks are identified by name (`SlotBlob` v6); v1–v5 saves migrate through the frozen 2193 id table, so a palette change no longer turns saved items into other items.
+- The item palette and creative content are decoded from the BDS 1.26.63.1 capture; Zenith's ItemRegistry and CreativeContent equal the captured bodies byte for byte.
+- The block families 2225 changed or added come from Dragonfly's state list and were confirmed against a local BDS; every network id is its state's hash.
+- No join packet is replayed opaquely. Biomes, voxel shapes, camera and aim-assist presets, camera spline, player fog, trim data, entity identifiers, entity properties and jigsaw structures are typed models (or NBT trees) built from `data/join` and checked against the capture by hash. `join_static` keeps only the world clocks, default game rules and unlocked recipes, each decoded into a model at load.
+- `data/manifest.json` lists every data file with its source and sha256 and is verified at boot.
+
+Phase 3 did not cover, by design: the classic block palette is still the 1.26.52 Endstone export apart from the six replaced families (regenerating it needs the Endstone plugin); the hand-authored gameplay tables (loot, spawns, biome tags, tools, armor) are still hand-authored, and generating them from the packs is phase 4.
 
 Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands still run on the network thread and return feedback (ADR §100).
 

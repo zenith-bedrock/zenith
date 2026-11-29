@@ -7,9 +7,8 @@ namespace Zenith.World;
 /// <remarks>
 /// Known debt (ADR §25): ainda estático. Cresceu a set lista mínima de variedade sem migrar
 /// pra <c>ServerContext</c> nesta leva — chest/crafting usam os mesmos ids; migrar o façade
-/// quando recipes/chest store já estabilizarem. ADR §112 adicionou <see cref="IBlockRegistry"/>/
-/// <see cref="BlockRegistry"/> como seam injetável atrás desta classe; nenhum código chegou a usá-lo, e o
-/// <c>ServerContext</c> deixou de expô-lo (ADR §184). Fatos de bloco novos vão em <c>BlockFamily</c> (plano 006, passo 1).
+/// quando recipes/chest store já estabilizarem. O seam IBlockRegistry do ADR §112 nunca foi usado e foi removido (ADR §184).
+/// Fatos de bloco novos vão em <c>BlockFamily</c> (plano 006, passo 1).
 /// </remarks>
 static class Blocks
 {

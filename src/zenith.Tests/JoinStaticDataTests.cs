@@ -1,10 +1,13 @@
 using Xunit;
-using Zenith.Packets;
 using Zenith.Reference;
 using Zenith.Server;
 
 namespace Zenith.Tests;
 
+/// <summary>
+/// The captured join packets the server decodes into a model at load (ADR 185): world clocks, default game rules and the recipes
+/// BDS unlocks for a new player. Every other vanilla join packet is a typed model (<see cref="JoinDataGoldenTests"/>).
+/// </summary>
 public class JoinStaticDataTests
 {
     [Fact]
@@ -15,36 +18,22 @@ public class JoinStaticDataTests
     }
 
     [Theory]
-    [InlineData(JoinStaticNames.VoxelShapes, 1)]
-    [InlineData(JoinStaticNames.EntityProperties, 13)]
-    [InlineData(JoinStaticNames.EntityIdentifiers, 1)]
-    [InlineData(JoinStaticNames.PlayerFog, 1)]
-    [InlineData(JoinStaticNames.CameraPresets, 1)]
-    [InlineData(JoinStaticNames.CameraAimAssistPresets, 1)]
-    [InlineData(JoinStaticNames.CameraSpline, 1)]
-    [InlineData(JoinStaticNames.TrimData, 1)]
-    public void Every_name_the_join_sequence_sends_has_its_captured_packets(string name, int count)
+    [InlineData(JoinStaticNames.WorldClocks, 2)]
+    [InlineData(JoinStaticNames.GameRules, 1)]
+    [InlineData(JoinStaticNames.InitialRecipes, 1)]
+    public void Every_name_the_server_decodes_has_its_captured_packets(string name, int count)
     {
-        var packets = JoinStaticData.Named(name).Select(e => new StaticDataPacket(e.Id, e.Body)).ToArray();
+        var packets = JoinStaticData.Named(name).ToArray();
 
         Assert.Equal(count, packets.Length);
-        foreach (var packet in packets)
-        {
-            var bytes = packet.Encode().ToArray();
-            Assert.True(bytes.Length > 1);
-        }
+        Assert.All(packets, p => Assert.NotEmpty(p.Body));
     }
 
     [Fact]
-    public void An_encoded_packet_is_its_id_varint_followed_by_the_captured_body()
+    public void Only_packets_the_server_decodes_are_embedded()
     {
-        var entity = JoinStaticData.All.First(e => e.Name == JoinStaticNames.EntityIdentifiers);
-        var encoded = new StaticDataPacket(entity.Id, entity.Body).Encode().ToArray();
-
-        // id 119 is one varint byte; the body follows untouched.
-        Assert.Equal(119, entity.Id);
-        Assert.Equal(119, encoded[0]);
-        Assert.Equal(entity.Body, encoded[1..]);
+        string[] decoded = [JoinStaticNames.WorldClocks, JoinStaticNames.GameRules, JoinStaticNames.InitialRecipes];
+        Assert.All(JoinStaticData.All, e => Assert.Contains(e.Name, decoded));
     }
 
     [Fact]

@@ -16,17 +16,12 @@ namespace Zenith.BedrockData.Commands;
 /// </summary>
 internal sealed class JoinStaticCommand : Command<JoinStaticCommand.Settings>
 {
-    /// <summary>Packets that are the same for every player on a given build, in the order BDS sent them.</summary>
+    /// <summary>
+    /// Captured packets the server decodes into a model at load. Every other vanilla join packet is a typed model built by
+    /// <c>join-data</c> (ADR 185); nothing imported here is replayed as bytes.
+    /// </summary>
     internal static readonly string[] Allowed =
     [
-        "voxel_shapes",
-        "sync_entity_property",
-        "available_entity_identifiers",
-        "player_fog",
-        "camera_presets",
-        "camera_aim_assist_presets",
-        "camera_spline",
-        "trim_data",
         "game_rules_changed",
         "sync_world_clocks",
         "unlocked_recipes",

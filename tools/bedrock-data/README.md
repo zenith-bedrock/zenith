@@ -1,12 +1,34 @@
 # Stable Bedrock asset import
 
-Developer tooling only. All tooling is the C# `bedrock-data` CLI (`dotnet run --project tools/bedrock-data -- <command>`, tests in `tools/bedrock-data.Tests`). The one exception is the Endstone plugin in `endstone/`: Endstone only loads Python plugins, so that script cannot be C#. Runtime loads embedded assets and does not download BDS or run Endstone. The current bundle comes from BDS 1.26.52.3 / protocol 2193, queried through Endstone 0.11.13. Versions and SHA-256 hashes are recorded in `src/zenith/data/manifest.json`.
+Developer tooling only. All tooling is the C# `bedrock-data` CLI (`dotnet run --project tools/bedrock-data -- <command>`, tests in `tools/bedrock-data.Tests`). The one exception is the Endstone plugin in `endstone/`: Endstone only loads Python plugins, so that script cannot be C#. Runtime loads embedded assets and does not download BDS or run Endstone. Every file under `src/zenith/data` is listed in `src/zenith/data/manifest.json` with its source and SHA-256; the server verifies them at boot (ADR 185).
+
+## Protocol 2225 data (BDS 1.26.63.1)
+
+The current data is derived from a stock BDS 1.26.63.1 join capture (`bds-reference/out/join`, raw packet bodies plus their sha256) and checked byte for byte against it:
+
+```powershell
+dotnet run --project tools/bedrock-data -- catalogs <capture> src/zenith/data
+dotnet run --project tools/bedrock-data -- update-block-states <block_states.nbt> src/zenith/data/block_palette.nbt <family>...
+dotnet run --project tools/bedrock-data -- join-data <capture> src/zenith/data
+dotnet run --project tools/bedrock-data -- join-static <capture> src/zenith/data
+dotnet run --project tools/bedrock-data -- manifest src/zenith/data
+```
+
+- `catalogs` decodes ItemRegistry and CreativeContent into `item_palette.json` and `creative_items.json`; the golden tests re-encode them to the captured bodies.
+- `update-block-states` replaces named block families in the palette with a reference state list (Dragonfly `block_states.nbt`, MIT) and computes their network ids (FNV-1a 32 over the little-endian NBT of `{name, states}`). Changed families are confirmed against a running BDS by placing them and reading the UpdateBlock runtime id.
+- `join-data` decodes the vanilla join packets (biomes, voxel shapes, camera and aim-assist presets, trim data, entity identifiers and properties, jigsaw structures) with the server's own typed packets into `data/join/*` and `jigsaw_structures_data.nbt`. Nothing is replayed as bytes; `JoinDataGoldenTests` re-encodes each packet to its captured hash.
+- `join-static` keeps the three captured packets the server decodes into a model at load (world clocks, default game rules, unlocked recipes).
+- `manifest` recomputes the hashes and fails on a data file without a recorded source.
+
+## Endstone bundle (protocol 2193, historical)
+
+The bundle import below produced the 2193 block palette. It is kept for regenerating a palette from a fresh Endstone export; biomes and the other join packets now come from `join-data`.
 
 ## Extract a bundle
 
 1. Install Endstone and the matching official BDS in a temporary directory. Verify the archive SHA-256 against Endstone's release metadata. Use a separate offline test world and ports.
 2. Install `endstone/endstone_zenith_data.py` as an Endstone plugin, with entry point `zenith_data=endstone_zenith_data:DataExportPlugin`. Supply `block-candidates.json` and `item-candidates.json` in the BDS working directory. The former is a JSON array of typed block entries (`name`, `states`, with each state containing `type` and `value`) from the previous palette plus reference states; the latter is the decoded BDS ItemRegistry (`itemstates`). The plugin queries BDS for each candidate, expands new state domains, discovers new block types from the item registry, and writes `exported-blocks.json`. Resolve every reported error before import. Candidate enumeration is not a guarantee of all hypothetical states; only states returned unchanged by BDS are accepted.
-3. Use the separate smoke-bot's matching protocol codec to capture packet **bodies** for ItemRegistry, CreativeContent and BiomeDefinitionList. Decode the captures with that codec. Check exact ItemRegistry and biome roundtrips before importing. The current CreativeContent decoder succeeds, but its encoder differs from the original capture; the creative dump remains a reference for the curated runtime catalog.
+3. Use the separate smoke-bot's matching protocol codec to capture packet **bodies** for ItemRegistry and CreativeContent. Decode the captures with that codec. Check exact ItemRegistry roundtrips before importing. The current CreativeContent decoder succeeds, but its encoder differs from the original capture; the creative dump remains a reference for the curated runtime catalog.
 4. Normalize item entries into `name`, signed `id`, `component_based`, `version` (legacy=0, data_driven=1, none=2), and optional `component_nbt_b64` containing Network NBT for non-empty definitions. Preserve definitions independently of the component-based flag. Normalize creative groups/items into the existing reference JSON shape, resolving signed block runtime IDs against the validated block export; `block_state_b64` and creative `nbt_b64` use little-endian NBT.
 
 The input directory must contain:
@@ -18,7 +40,6 @@ capture/item_registry-decoded.json
 capture/item_palette.json
 capture/creative_content.bin
 capture/creative_items.json
-capture/biome_definitions.bin
 ```
 
 Capture and normalization belong to the external bot workflow; this CLI does not automate them. Keep raw bundles outside the C# checkout.
@@ -32,7 +53,7 @@ dotnet run --project tools/bedrock-data -- import C:/Temp/verified-bundle --bedr
 dotnet test zenith.sln -c Release
 ```
 
-The importer checks the exported version, unresolved errors, duplicate item names and the set of non-empty component definitions. It writes deterministic gzip BigEndian block NBT, normalized item/creative JSON, the exact biome body, and a manifest with source and output hashes. It does not itself perform the capture roundtrip checks or validate the supplied archive file.
+The importer checks the exported version, unresolved errors, duplicate item names and the set of non-empty component definitions. It writes deterministic gzip BigEndian block NBT and normalized item/creative JSON, and prints a summary with source and output hashes; update the sources in `manifest.json` and run `manifest` afterwards. It does not itself perform the capture roundtrip checks or validate the supplied archive file.
 
 Use a fresh `ZENITH_DATA` directory and run `smoke:join` from the sibling bot. Old persisted numeric IDs require a separate version-aware migration before reuse. No operator world is deleted by the importer.
 

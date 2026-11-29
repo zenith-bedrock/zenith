@@ -9,72 +9,43 @@ namespace Zenith.Tests;
 
 public class SpawnPathWireTests
 {
+    private static readonly JoinData Join = JoinData.LoadEmbedded();
+
+    /// <summary>The 2225 biome list BDS sends: 89 biomes, tags but no chunk-generation data, every index inside the string table.</summary>
     [Fact]
-    public void Captured_biomes_follow_2225_optional_gates_and_string_table_to_EOF()
+    public void Captured_biomes_index_their_string_table()
     {
-        var reader = new Zenith.Binary.BinaryStream(BiomeDefinitionListBlob.WireBody.ToArray());
-        var count = reader.ReadUnsignedVarInt();
-        Assert.Equal(89, count);
-        var stringReferences = new List<ushort>();
-        for (var n = 0; n < count; n++)
-        {
-            stringReferences.Add(reader.ReadUShort(Zenith.Binary.BinaryStream.Endianess.Little)); // name-table map key
-            _ = reader.ReadUShort(Zenith.Binary.BinaryStream.Endianess.Little); // numeric biome ID, may be 65535
-            for (var f = 0; f < 5; f++) _ = reader.ReadFloat(Zenith.Binary.BinaryStream.Endianess.Little);
-            _ = reader.ReadInt(Zenith.Binary.BinaryStream.Endianess.Little); // water color
-            Assert.InRange(reader.ReadByte(), (byte)0, (byte)1); // rain
-            var tags = reader.ReadByte();
-            Assert.InRange(tags, (byte)0, (byte)1);
-            if (tags == 1)
-            {
-                var tagCount = reader.ReadUnsignedVarInt();
-                for (var t = 0; t < tagCount; t++)
-                    stringReferences.Add(reader.ReadUShort(Zenith.Binary.BinaryStream.Endianess.Little));
-            }
-            Assert.Equal(0, reader.ReadByte()); // this capture has no client chunk-generation payload
-        }
-        var strings = reader.ReadUnsignedVarInt();
-        Assert.Equal(187, strings);
-        for (var n = 0; n < strings; n++) _ = reader.ReadVarString();
-        Assert.All(stringReferences, index => Assert.InRange((int)index, 0, strings - 1));
-        Assert.True(reader.IsEndOfFile);
+        var biomes = Join.BiomeDefinitions;
+        Assert.Equal(89, biomes.Biomes.Length);
+        Assert.Equal(187, biomes.Strings.Length);
+        var references = biomes.Biomes.SelectMany(b => (b.Tags ?? []).Append(b.NameIndex));
+        Assert.All(references, index => Assert.InRange((int)index, 0, biomes.Strings.Length - 1));
     }
 
     [Fact]
-    public void Biome_definition_list_embeds_non_empty_vanilla_body()
+    public void Biome_definition_list_is_packet_0x7a_with_89_definitions()
     {
-        Assert.True(BiomeDefinitionListBlob.ByteLength > 2,
-            "embedded biome_definitions.bin must be non-empty (ADR §70)");
-
-        var bytes = new BiomeDefinitionListPacket().Encode().ToArray();
-        Assert.Equal(0x7a, bytes[0]); // packet id varuint
-        // Body length = encode length - 1 (id fits in one byte for 0x7a).
-        Assert.Equal(1 + BiomeDefinitionListBlob.ByteLength, bytes.Length);
-        // BDS 1.26.52.3 supplies 89 definitions; this is the captured wire body.
+        var bytes = Join.BiomeDefinitions.Encode().ToArray();
+        Assert.Equal(0x7a, bytes[0]);
         Assert.Equal(0x59, bytes[1]);
     }
 
     [Fact]
     public void Jigsaw_structure_data_encodes_the_vanilla_network_nbt_compound()
     {
-        Assert.True(JigsawStructureDataBlob.ByteLength > 2,
-            "embedded jigsaw_structures_data.nbt must contain the vanilla rule compound");
-
-        var bytes = new JigsawStructureDataPacket().Encode().ToArray();
+        var bytes = Join.JigsawStructures.Encode().ToArray();
         var stream = new Zenith.Binary.BinaryStream(bytes);
         Assert.Equal(313, (int)stream.ReadUnsignedVarInt());
 
         var decoded = NbtCodec.Decode(
             stream.Buffer.AsSpan(stream.Offset, stream.Length - stream.Offset), NbtEncoding.Network);
-        Assert.Equal(JigsawStructureDataBlob.ByteLength, decoded.BytesConsumed);
+        Assert.Equal(stream.Length - stream.Offset, decoded.BytesConsumed);
         Assert.Equal(string.Empty, decoded.Root.Name);
         Assert.True(decoded.Root.Tag.TryGetCompound(out var rules));
         Assert.True(rules.TryGet("jigsaws", out var jigsawRulesTag));
         Assert.True(jigsawRulesTag.TryGetList(out var jigsawRules));
         Assert.Equal(NbtType.Compound, jigsawRules.ElementType);
         Assert.True(jigsawRules.Count > 0);
-        stream.Offset += decoded.BytesConsumed;
-        Assert.True(stream.IsEndOfFile);
     }
 
     [Fact]

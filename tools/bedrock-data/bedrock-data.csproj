@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\libs\binary\binary.csproj" />
     <ProjectReference Include="..\..\libs\nbt\nbt.csproj" />
+    <ProjectReference Include="..\..\src\zenith\zenith.csproj" />
   </ItemGroup>
 
   <ItemGroup>

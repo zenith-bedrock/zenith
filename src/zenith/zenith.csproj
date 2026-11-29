@@ -36,9 +36,6 @@
     <EmbeddedResource Include="data\item_palette.json">
       <LogicalName>item_palette.json</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="data\biome_definitions.bin">
-      <LogicalName>biome_definitions.bin</LogicalName>
-    </EmbeddedResource>
     <EmbeddedResource Include="data\item_durability.json">
       <LogicalName>item_durability.json</LogicalName>
     </EmbeddedResource>
@@ -84,6 +81,9 @@
     <EmbeddedResource Include="data\recipes.json.gz">
       <LogicalName>recipes.json.gz</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="data\join\*">
+      <LogicalName>join/%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="data\legacy\item_ids_2193.json">
       <LogicalName>legacy/item_ids_2193.json</LogicalName>
     </EmbeddedResource>
@@ -101,6 +101,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="zenith.Tests" />
     <InternalsVisibleTo Include="zenith.Benchmarks" />
+    <InternalsVisibleTo Include="bedrock-data" />
   </ItemGroup>
 
 </Project>

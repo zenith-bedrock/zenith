@@ -46,9 +46,10 @@ class ResourcePacksSessionHandler : ISessionHandler
                 var player = session.Player!;
                 // Current Bedrock clients require the vanilla jigsaw rule compound before StartGame.
                 session.Protocol.World.SendWorldClockState(session.Context.Clock.WorldTime);
-                session.Protocol.World.SendJigsawStructureData();
+                var join = session.Context.JoinData;
+                session.Protocol.World.SendJoinData(join.JigsawStructures);
                 // BDS order: jigsaw data, voxel shapes, StartGame, entity properties, ... (see docs/bds-differential-join.md).
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.VoxelShapes);
+                session.Protocol.World.SendJoinData(join.VoxelShapes);
                 // StartGame position is eye-space (feet + PlayerEyeHeight), not domain feet.
                 // SpawnBiomeType is a StartGame enum, not a Bedrock biome network ID. Zenith only
                 // uses vanilla biome definitions, so send Default and let chunks carry the biome.
@@ -69,25 +70,25 @@ class ResourcePacksSessionHandler : ISessionHandler
                     biomeName: "",
                     gameRules: session.Context.World.Rules.Snapshot,
                     difficulty: (int)session.Context.World.Difficulty.Value);
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.EntityProperties);
+                session.Protocol.World.SendJoinData(join.EntityProperties);
                 session.Protocol.Inventory.SendItemRegistry();
                 session.Protocol.World.SendWorldClockRegistry(session.Context.Clock.WorldTime);
                 session.Protocol.World.SendDifficulty((int)session.Context.World.Difficulty.Value);
                 session.Protocol.World.SendCommandsEnabled(StartGamePacket.DefaultCommandsEnabled);
                 // Catalog seed for all modes (PM/DF/Serenity). UI gated by gamemode — ADR §31/§52.
                 session.Protocol.Inventory.SendCreativeContent();
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.TrimData);
+                session.Protocol.World.SendJoinData(join.TrimData);
                 session.Protocol.Inventory.SendCraftingData();
                 session.Protocol.Inventory.SendInitiallyUnlockedRecipes();
                 session.Protocol.Commands.SendAvailableCommands(
                     BedrockCommandAdapter.CreateMetadata(session.Context.Commands.Catalog, node => session.Context.Permissions.Has(player.Principal, node)));
                 // Vanilla BiomeDefinitionList — required once by modern clients after CraftingData (ADR §70).
-                session.Protocol.World.SendBiomeDefinitionList();
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.EntityIdentifiers);
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.PlayerFog);
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.CameraPresets);
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.CameraAimAssistPresets);
-                session.Protocol.World.SendJoinStatic(JoinStaticNames.CameraSpline);
+                session.Protocol.World.SendJoinData(join.BiomeDefinitions);
+                session.Protocol.World.SendJoinData(join.EntityIdentifiers);
+                session.Protocol.World.SendJoinData(join.PlayerFog);
+                session.Protocol.World.SendJoinData(join.CameraPresets);
+                session.Protocol.World.SendJoinData(join.CameraAimAssistPresets);
+                session.Protocol.World.SendJoinData(join.CameraSpline);
                 // Local HUD seed (§34): Breathing metadata + frozen attributes (before PreSpawn chunks).
                 session.Protocol.Entity.SendLocalActorData((ulong)player.RuntimeId, player.Username);
                 session.Protocol.Entity.SendPlayerAttributes(player);

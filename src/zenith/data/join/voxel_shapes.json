@@ -1,0 +1,7168 @@
+{
+  "shapes": [
+    {
+      "size_x": 0,
+      "size_y": 0,
+      "size_z": 0,
+      "storage": "",
+      "x_coordinates": [
+        0
+      ],
+      "y_coordinates": [
+        0
+      ],
+      "z_coordinates": [
+        0
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 7,
+      "size_y": 4,
+      "size_z": 7,
+      "storage": "PgAA4AMA/j4O4O/jIP4+DuDvAwD+PgAAAA==",
+      "x_coordinates": [
+        0.125,
+        0.1875,
+        0.25,
+        0.375,
+        0.625,
+        0.75,
+        0.8125,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.625,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.1875,
+        0.25,
+        0.75,
+        0.8125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 3,
+      "size_z": 5,
+      "storage": "H4DvwHfkO/ABAA==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0.25,
+        0.375,
+        0.8125,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 3,
+      "size_z": 5,
+      "storage": "AJAPyHfkAwIAAQ==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0.25,
+        0.375,
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 3,
+      "size_z": 5,
+      "storage": "AJAPyHfkAwIAAQ==",
+      "x_coordinates": [
+        0.1875,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0.25,
+        0.375,
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        0.5625,
+        0.9375,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.8125
+      ],
+      "z_coordinates": [
+        0.5625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        0.5625,
+        0.9375,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.625
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.75
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.0625
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.125
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.25
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.375
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.5625
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.0625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.0625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.1875,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.4375,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.5625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.6875,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.8125,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "x3UA",
+      "x_coordinates": [
+        0.0625,
+        0.4375,
+        0.5625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.5,
+        0.875
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.4375,
+        0.5625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.0625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.125,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.1875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.3125,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.4375,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.5625,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.8125,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "//sD",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.9375,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "x3UA",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.8125,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.375,
+        0.625
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.375,
+        0.625
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0.125,
+        0.8125
+      ],
+      "z_coordinates": [
+        0.4375,
+        0.5625
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0.3125,
+        1
+      ],
+      "z_coordinates": [
+        0.4375,
+        0.5625
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 4,
+      "size_z": 5,
+      "storage": "hDgA/v+EOAA=",
+      "x_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.4375,
+        0.8125,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.5
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "x3UA",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.125,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        0.5
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.1875,
+        0.8125
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.1875,
+        0.8125
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.1875,
+        0.8125
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.5,
+        1
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.1875,
+        0.8125
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 3,
+      "size_z": 1,
+      "storage": "Lw==",
+      "x_coordinates": [
+        0,
+        0.1875,
+        0.3125
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 3,
+      "size_z": 2,
+      "storage": "Ow==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "z_coordinates": [
+        0.6875,
+        0.8125,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 3,
+      "size_z": 2,
+      "storage": "Nw==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.1875,
+        0.3125
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 3,
+      "size_z": 1,
+      "storage": "PQ==",
+      "x_coordinates": [
+        0.6875,
+        0.8125,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.5,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Cw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "Fw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "zn3nHAE=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3nXMEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3nXMEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "ugA=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0iUA",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "twA=",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "zn3vHAE=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3vXMEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3vXMEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wi0A",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0i0A",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "7u/uBA==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "BO7v7gQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "RO7v7gQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Lg==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "ugI=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "Lw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "nwA=",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "zv3nHAE=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3n3MEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3n3MEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wicA",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0icA",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "vwA=",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "zv3vHAE=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3v3MEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3v3MEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wi8A",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0i8A",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "7v/uBA==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "BO7/7gQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "RO7/7gQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "8gI=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "+gI=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Bw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "d393Ag==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "And/dwI=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "Ind/dwI=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "HQ==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "dQE=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "Hw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "d/93Ag==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "Anf/dwI=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "Inf/dwI=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "8QE=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "9QE=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "vwA=",
+      "x_coordinates": [
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wi8A",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0i8A",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 1,
+      "storage": "Bw==",
+      "x_coordinates": [
+        0,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "qw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "lwQ=",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "zn3nHCE=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3nXOEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3nXOEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wiUB",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0iUB",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "twQ=",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "zn3vHCE=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3vXOEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3vXOEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wi0B",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0i0B",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "7u/uRA==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "BO7v7kQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "RO7v7kQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "sgo=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "ugo=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Cw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "nwQ=",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "zv3nHCE=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3n3OEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3n3OEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wicB",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0icB",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "Fw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 1,
+      "size_z": 5,
+      "storage": "7jsC",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3v3OEAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 1,
+      "size_z": 5,
+      "storage": "xH1HAA==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wi8B",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "ugA=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 1,
+      "size_z": 4,
+      "storage": "/k4=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "BO7/7kQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 1,
+      "size_z": 4,
+      "storage": "5O8E",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "8go=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Lg==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "Vw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "d393Ig==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "And/dyI=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "Ind/dyI=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "cQU=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "dQU=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Bw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 1,
+      "size_z": 4,
+      "storage": "9yc=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "Anf/dyI=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 1,
+      "size_z": 4,
+      "storage": "cn8C",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "8QU=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "HQ==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "Fw==",
+      "x_coordinates": [
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wi8B",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "ugA=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 1,
+      "storage": "DQ==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        0.5
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.5,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0,
+        0.5
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.5,
+        1
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0iUB",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3nXM=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3nXM=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "Og==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0gU=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "Cw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0i0B",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3vXM=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3vXM=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wg0=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0g0=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "ugo=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "BO7v7g==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "RO7v7g==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Dg==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "ug==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "Bw==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0icB",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3n3M=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "hDj3n3M=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wgc=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "0gc=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "ugA=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 5,
+      "storage": "BDj3v3M=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 1,
+      "size_z": 5,
+      "storage": "xH0H",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wg8=",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "Og==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Lg==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "BO7/7g==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 1,
+      "size_z": 4,
+      "storage": "5O8=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "8g==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "Dg==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.3125,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "dQU=",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "And/dw==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "Ind/dw==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "DQ==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "dQ==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "HQ==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 2,
+      "size_z": 4,
+      "storage": "Anf/dw==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 1,
+      "size_z": 4,
+      "storage": "cn8=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 2,
+      "storage": "8Q==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 2,
+      "storage": "DQ==",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "wg8=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        0.875,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 2,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "Og==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.875
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.4375,
+        0.5625
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.3125,
+        1
+      ],
+      "z_coordinates": [
+        0.4375,
+        0.5625
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0.4375,
+        0.5625
+      ],
+      "y_coordinates": [
+        0.3125,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0.4375,
+        0.5625
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.4375,
+        0.5625
+      ],
+      "y_coordinates": [
+        0.3125,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.125,
+        0.8125
+      ],
+      "z_coordinates": [
+        0.4375,
+        0.5625
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0.4375,
+        0.5625
+      ],
+      "y_coordinates": [
+        0.125,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.4375,
+        0.5625
+      ],
+      "y_coordinates": [
+        0.125,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.3125
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        0.3125
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.125,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.1875,
+        0.8125
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.1875,
+        0.8125
+      ],
+      "y_coordinates": [
+        0.625,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 7,
+      "size_y": 4,
+      "size_z": 7,
+      "storage": "AADA9wcAfH8OwPfnIHx/DsD3BwB8AADABw==",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.1875,
+        0.25,
+        0.75,
+        0.8125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.625,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.1875,
+        0.25,
+        0.375,
+        0.625,
+        0.75,
+        0.8125,
+        0.875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.1875,
+        0.8125
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.625,
+        1
+      ],
+      "z_coordinates": [
+        0.1875,
+        0.8125
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "7wE=",
+      "x_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        0.125,
+        0.875,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        0.0625,
+        0.4375,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.4375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.6875,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        0.0625,
+        0.4375,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.6875,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        0.8125
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.4375
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.5625,
+        0.9375,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.5625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.5625,
+        0.9375,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.5625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        0.8125
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.6875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.5625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.0625,
+        0.4375,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.0625,
+        0.4375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 2,
+      "size_z": 3,
+      "storage": "uI4D",
+      "x_coordinates": [
+        0,
+        0.0625,
+        0.4375,
+        1
+      ],
+      "y_coordinates": [
+        0,
+        0.6875,
+        0.8125
+      ],
+      "z_coordinates": [
+        0,
+        0.3125,
+        0.6875,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.0625,
+        0.4375
+      ],
+      "y_coordinates": [
+        0,
+        0.8125
+      ],
+      "z_coordinates": [
+        0.3125,
+        0.6875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.4375,
+        0.5625
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.4375,
+        0.5625
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 3,
+      "size_z": 5,
+      "storage": "DgBHgCPfEeAAAA==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0.25,
+        0.375,
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        0.8125
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.4375,
+        0.5625
+      ],
+      "y_coordinates": [
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0.4375,
+        0.5625
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 3,
+      "size_z": 5,
+      "storage": "DgBHgCPfEeAAAA==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0.25,
+        0.375,
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0.1875,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 3,
+      "size_z": 5,
+      "storage": "AJAPyHfkAwIAAQ==",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        0.8125
+      ],
+      "y_coordinates": [
+        0.25,
+        0.375,
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 3,
+      "size_z": 5,
+      "storage": "DgBHgCPfEeAAAA==",
+      "x_coordinates": [
+        0.25,
+        0.3125,
+        0.4375,
+        0.5625,
+        0.6875,
+        0.75
+      ],
+      "y_coordinates": [
+        0.25,
+        0.375,
+        0.8125,
+        0.9375
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.3125,
+        0.6875,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.1875,
+        0.8125
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.25,
+        0.75
+      ],
+      "z_coordinates": [
+        0.1875,
+        0.8125
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.1875,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.3125,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.4375,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.5625,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.6875,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.8125,
+        0.9375
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.0625,
+        0.9375
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.375,
+        0.625
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.875
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 4,
+      "size_z": 3,
+      "storage": "kARd/QVdkAQ=",
+      "x_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        0.25,
+        0.4375,
+        0.8125,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0.375,
+        0.625
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.125,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        1
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 4,
+      "size_z": 5,
+      "storage": "wBHy/wfAEQI=",
+      "x_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        0.1875,
+        0.5625,
+        0.75,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ]
+    },
+    {
+      "size_x": 5,
+      "size_y": 4,
+      "size_z": 3,
+      "storage": "kqAL+qsLkgA=",
+      "x_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ],
+      "y_coordinates": [
+        0,
+        0.1875,
+        0.5625,
+        0.75,
+        1
+      ],
+      "z_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 5,
+      "size_z": 4,
+      "storage": "QEfg7u5ARwA=",
+      "x_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ],
+      "y_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.25,
+        0.4375,
+        0.8125,
+        1
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ],
+      "y_coordinates": [
+        0.375,
+        0.625
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0.25,
+        0.75
+      ],
+      "y_coordinates": [
+        0.125,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 5,
+      "size_z": 3,
+      "storage": "kiT9l3QJKAA=",
+      "x_coordinates": [
+        0,
+        0.1875,
+        0.5625,
+        0.75,
+        1
+      ],
+      "y_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ],
+      "z_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 1,
+      "storage": "AQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.125,
+        0.875
+      ],
+      "z_coordinates": [
+        0.25,
+        0.75
+      ]
+    },
+    {
+      "size_x": 1,
+      "size_y": 1,
+      "size_z": 3,
+      "storage": "BQ==",
+      "x_coordinates": [
+        0,
+        1
+      ],
+      "y_coordinates": [
+        0.375,
+        0.625
+      ],
+      "z_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ]
+    },
+    {
+      "size_x": 3,
+      "size_y": 5,
+      "size_z": 4,
+      "storage": "IC5wd3cgLgA=",
+      "x_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ],
+      "y_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ],
+      "z_coordinates": [
+        0,
+        0.1875,
+        0.5625,
+        0.75,
+        1
+      ]
+    },
+    {
+      "size_x": 4,
+      "size_y": 5,
+      "size_z": 3,
+      "storage": "QAHpkv5LkgQ=",
+      "x_coordinates": [
+        0,
+        0.25,
+        0.4375,
+        0.8125,
+        1
+      ],
+      "y_coordinates": [
+        0.125,
+        0.3125,
+        0.375,
+        0.625,
+        0.6875,
+        0.875
+      ],
+      "z_coordinates": [
+        0.125,
+        0.25,
+        0.75,
+        0.875
+      ]
+    }
+  ],
+  "names": [
+    {
+      "name": "minecraft:wall_east_low_north_low_south_low_up_west_tall",
+      "handle": 60
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_low_up",
+      "handle": 58
+    },
+    {
+      "name": "minecraft:wall_south_low_up_west_tall",
+      "handle": 206
+    },
+    {
+      "name": "minecraft:bell_attachment_single_wall",
+      "handle": 6
+    },
+    {
+      "name": "minecraft:slab_type_top",
+      "handle": 54
+    },
+    {
+      "name": "minecraft:empty",
+      "handle": 0
+    },
+    {
+      "name": "minecraft:bell_attachment_floor",
+      "handle": 5
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_tall_west_low",
+      "handle": 85
+    },
+    {
+      "name": "minecraft:bell_attachment_double_wall",
+      "handle": 4
+    },
+    {
+      "name": "minecraft:anvil",
+      "handle": 2
+    },
+    {
+      "name": "minecraft:unit_cube",
+      "handle": 1
+    },
+    {
+      "name": "minecraft:bell_attachment_ceiling",
+      "handle": 3
+    },
+    {
+      "name": "minecraft:big_dripleaf",
+      "handle": 7
+    },
+    {
+      "name": "minecraft:wall_east_low_south_low_up",
+      "handle": 93
+    },
+    {
+      "name": "minecraft:big_dripleaf_tilt_full",
+      "handle": 8
+    },
+    {
+      "name": "minecraft:wall_south_tall_up",
+      "handle": 210
+    },
+    {
+      "name": "minecraft:box_16x8x16",
+      "handle": 19
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_tall_up",
+      "handle": 64
+    },
+    {
+      "name": "minecraft:big_dripleaf_tilt_partial",
+      "handle": 9
+    },
+    {
+      "name": "minecraft:box_16x10x16",
+      "handle": 10
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low",
+      "handle": 110
+    },
+    {
+      "name": "minecraft:box_16x12x16",
+      "handle": 11
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_low_west_tall",
+      "handle": 80
+    },
+    {
+      "name": "minecraft:box_16x6x16",
+      "handle": 18
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_tall_up_west_low",
+      "handle": 119
+    },
+    {
+      "name": "minecraft:box_16x13x16",
+      "handle": 12
+    },
+    {
+      "name": "minecraft:box_16x1x16",
+      "handle": 15
+    },
+    {
+      "name": "minecraft:box_16x14x16",
+      "handle": 13
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_tall",
+      "handle": 63
+    },
+    {
+      "name": "minecraft:box_16x15x16",
+      "handle": 14
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_low_west_low",
+      "handle": 61
+    },
+    {
+      "name": "minecraft:box_16x2x16",
+      "handle": 16
+    },
+    {
+      "name": "minecraft:box_16x4x16",
+      "handle": 17
+    },
+    {
+      "name": "minecraft:box_16x9x16",
+      "handle": 20
+    },
+    {
+      "name": "minecraft:heavy_core",
+      "handle": 44
+    },
+    {
+      "name": "minecraft:cactus",
+      "handle": 21
+    },
+    {
+      "name": "minecraft:cake_bites_0",
+      "handle": 22
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_low_west_low",
+      "handle": 150
+    },
+    {
+      "name": "minecraft:cake_bites_1",
+      "handle": 23
+    },
+    {
+      "name": "minecraft:wall_east_tall_up_west_low",
+      "handle": 159
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_low_up_west_tall",
+      "handle": 132
+    },
+    {
+      "name": "minecraft:shelf_facing_south",
+      "handle": 52
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_low_up",
+      "handle": 130
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_west_tall",
+      "handle": 91
+    },
+    {
+      "name": "minecraft:cake_bites_2",
+      "handle": 24
+    },
+    {
+      "name": "minecraft:cake_bites_3",
+      "handle": 25
+    },
+    {
+      "name": "minecraft:cake_bites_4",
+      "handle": 26
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_low_west_tall",
+      "handle": 62
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_low",
+      "handle": 57
+    },
+    {
+      "name": "minecraft:end_portal_frame_eye",
+      "handle": 39
+    },
+    {
+      "name": "minecraft:cake_bites_5",
+      "handle": 27
+    },
+    {
+      "name": "minecraft:shelf_facing_east",
+      "handle": 50
+    },
+    {
+      "name": "minecraft:cake_bites_6",
+      "handle": 28
+    },
+    {
+      "name": "minecraft:candle_cake",
+      "handle": 29
+    },
+    {
+      "name": "minecraft:shelf_facing_west",
+      "handle": 53
+    },
+    {
+      "name": "minecraft:chest_type_single",
+      "handle": 30
+    },
+    {
+      "name": "minecraft:composter",
+      "handle": 31
+    },
+    {
+      "name": "minecraft:fence",
+      "handle": 40
+    },
+    {
+      "name": "minecraft:composter_level_1",
+      "handle": 32
+    },
+    {
+      "name": "minecraft:piglin_wall_head_facing_west",
+      "handle": 49
+    },
+    {
+      "name": "minecraft:composter_level_2",
+      "handle": 33
+    },
+    {
+      "name": "minecraft:fence_gate_occlusion",
+      "handle": 42
+    },
+    {
+      "name": "minecraft:composter_level_3",
+      "handle": 34
+    },
+    {
+      "name": "minecraft:composter_level_4",
+      "handle": 35
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_up_west_tall",
+      "handle": 125
+    },
+    {
+      "name": "minecraft:composter_level_5",
+      "handle": 36
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_up_west_tall",
+      "handle": 143
+    },
+    {
+      "name": "minecraft:composter_level_6",
+      "handle": 37
+    },
+    {
+      "name": "minecraft:lectern",
+      "handle": 45
+    },
+    {
+      "name": "minecraft:composter_level_7",
+      "handle": 38
+    },
+    {
+      "name": "minecraft:fence_gate_in_wall_occlusion",
+      "handle": 41
+    },
+    {
+      "name": "minecraft:grindstone",
+      "handle": 43
+    },
+    {
+      "name": "minecraft:wall_north_low_south_low",
+      "handle": 168
+    },
+    {
+      "name": "minecraft:piglin_wall_head_facing_east",
+      "handle": 46
+    },
+    {
+      "name": "minecraft:piglin_wall_head_facing_north",
+      "handle": 47
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_tall_up_west_low",
+      "handle": 83
+    },
+    {
+      "name": "minecraft:piglin_wall_head_facing_south",
+      "handle": 48
+    },
+    {
+      "name": "minecraft:shelf_facing_north",
+      "handle": 51
+    },
+    {
+      "name": "minecraft:wall_east_low_south_low_west_low",
+      "handle": 96
+    },
+    {
+      "name": "minecraft:wall_east_low",
+      "handle": 55
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low",
+      "handle": 56
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_low_up_west_low",
+      "handle": 59
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_tall_up_west_low",
+      "handle": 65
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_tall_up_west_tall",
+      "handle": 66
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_tall_up",
+      "handle": 118
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_tall_west_low",
+      "handle": 67
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_south_tall_west_tall",
+      "handle": 68
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_up",
+      "handle": 69
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_up_west_low",
+      "handle": 70
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_up_west_tall",
+      "handle": 71
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_west_low",
+      "handle": 72
+    },
+    {
+      "name": "minecraft:wall_east_low_north_low_west_tall",
+      "handle": 73
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall",
+      "handle": 74
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_low",
+      "handle": 75
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_low_up",
+      "handle": 76
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_low_up_west_low",
+      "handle": 77
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_low_up_west_tall",
+      "handle": 78
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_low_west_low",
+      "handle": 79
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_tall",
+      "handle": 81
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_tall_up",
+      "handle": 82
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_tall_up_west_low",
+      "handle": 154
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_tall_up_west_tall",
+      "handle": 84
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_west_low",
+      "handle": 144
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_south_tall_west_tall",
+      "handle": 86
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_up",
+      "handle": 87
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_up_west_low",
+      "handle": 88
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_up_west_tall",
+      "handle": 89
+    },
+    {
+      "name": "minecraft:wall_east_low_north_tall_west_low",
+      "handle": 90
+    },
+    {
+      "name": "minecraft:wall_east_low_south_low",
+      "handle": 92
+    },
+    {
+      "name": "minecraft:wall_east_low_south_low_up_west_low",
+      "handle": 94
+    },
+    {
+      "name": "minecraft:wall_south_low_west_low",
+      "handle": 207
+    },
+    {
+      "name": "minecraft:wall_east_low_south_low_up_west_tall",
+      "handle": 95
+    },
+    {
+      "name": "minecraft:wall_east_tall",
+      "handle": 109
+    },
+    {
+      "name": "minecraft:wall_east_low_south_low_west_tall",
+      "handle": 97
+    },
+    {
+      "name": "minecraft:wall_east_low_south_tall",
+      "handle": 98
+    },
+    {
+      "name": "minecraft:wall_east_low_south_tall_up",
+      "handle": 99
+    },
+    {
+      "name": "minecraft:wall_east_low_south_tall_up_west_low",
+      "handle": 100
+    },
+    {
+      "name": "minecraft:wall_east_low_south_tall_up_west_tall",
+      "handle": 101
+    },
+    {
+      "name": "minecraft:wall_east_low_south_tall_west_low",
+      "handle": 102
+    },
+    {
+      "name": "minecraft:wall_east_low_up",
+      "handle": 104
+    },
+    {
+      "name": "minecraft:wall_east_low_south_tall_west_tall",
+      "handle": 103
+    },
+    {
+      "name": "minecraft:wall_east_low_up_west_low",
+      "handle": 105
+    },
+    {
+      "name": "minecraft:wall_east_low_up_west_tall",
+      "handle": 106
+    },
+    {
+      "name": "minecraft:wall_east_low_west_low",
+      "handle": 107
+    },
+    {
+      "name": "minecraft:wall_east_low_west_tall",
+      "handle": 108
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_low",
+      "handle": 111
+    },
+    {
+      "name": "minecraft:wall_south_tall_up_west_tall",
+      "handle": 212
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_low_up",
+      "handle": 112
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_low_up_west_low",
+      "handle": 113
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_low_up_west_tall",
+      "handle": 114
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_low_west_low",
+      "handle": 115
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_low_west_tall",
+      "handle": 116
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_tall",
+      "handle": 117
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_tall_up_west_tall",
+      "handle": 120
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_tall_west_low",
+      "handle": 121
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_south_tall_west_tall",
+      "handle": 122
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_up",
+      "handle": 123
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_up_west_low",
+      "handle": 124
+    },
+    {
+      "name": "minecraft:wall_east_tall_west_tall",
+      "handle": 162
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_west_low",
+      "handle": 126
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_low_west_tall",
+      "handle": 127
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall",
+      "handle": 128
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_low",
+      "handle": 129
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_low_up_west_low",
+      "handle": 131
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_low_west_low",
+      "handle": 133
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_low_west_tall",
+      "handle": 134
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_tall",
+      "handle": 135
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_tall_up",
+      "handle": 136
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_tall_up_west_low",
+      "handle": 137
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_tall_up_west_tall",
+      "handle": 138
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_tall_west_low",
+      "handle": 139
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_south_tall_west_tall",
+      "handle": 140
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_up",
+      "handle": 141
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_up_west_low",
+      "handle": 142
+    },
+    {
+      "name": "minecraft:wall_east_tall_north_tall_west_tall",
+      "handle": 145
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_low",
+      "handle": 146
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_low_up",
+      "handle": 147
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_low_up_west_low",
+      "handle": 148
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_low_up_west_tall",
+      "handle": 149
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_low_west_tall",
+      "handle": 151
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_tall",
+      "handle": 152
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_tall_up",
+      "handle": 153
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_tall_up_west_tall",
+      "handle": 155
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_tall_west_low",
+      "handle": 156
+    },
+    {
+      "name": "minecraft:wall_east_tall_south_tall_west_tall",
+      "handle": 157
+    },
+    {
+      "name": "minecraft:wall_east_tall_up",
+      "handle": 158
+    },
+    {
+      "name": "minecraft:wall_east_tall_up_west_tall",
+      "handle": 160
+    },
+    {
+      "name": "minecraft:wall_east_tall_west_low",
+      "handle": 161
+    },
+    {
+      "name": "minecraft:wall_head_facing_east",
+      "handle": 163
+    },
+    {
+      "name": "minecraft:wall_head_facing_north",
+      "handle": 164
+    },
+    {
+      "name": "minecraft:wall_head_facing_south",
+      "handle": 165
+    },
+    {
+      "name": "minecraft:wall_head_facing_west",
+      "handle": 166
+    },
+    {
+      "name": "minecraft:wall_north_low",
+      "handle": 167
+    },
+    {
+      "name": "minecraft:wall_north_low_south_low_up",
+      "handle": 169
+    },
+    {
+      "name": "minecraft:wall_north_low_south_low_up_west_low",
+      "handle": 170
+    },
+    {
+      "name": "minecraft:wall_north_low_south_low_up_west_tall",
+      "handle": 171
+    },
+    {
+      "name": "minecraft:wall_north_low_south_low_west_low",
+      "handle": 172
+    },
+    {
+      "name": "minecraft:wall_north_low_south_low_west_tall",
+      "handle": 173
+    },
+    {
+      "name": "minecraft:wall_north_low_south_tall",
+      "handle": 174
+    },
+    {
+      "name": "minecraft:wall_north_low_south_tall_up",
+      "handle": 175
+    },
+    {
+      "name": "minecraft:wall_north_low_south_tall_up_west_low",
+      "handle": 176
+    },
+    {
+      "name": "minecraft:wall_north_low_south_tall_up_west_tall",
+      "handle": 177
+    },
+    {
+      "name": "minecraft:wall_north_low_south_tall_west_low",
+      "handle": 178
+    },
+    {
+      "name": "minecraft:wall_north_low_south_tall_west_tall",
+      "handle": 179
+    },
+    {
+      "name": "minecraft:wall_north_low_up",
+      "handle": 180
+    },
+    {
+      "name": "minecraft:wall_north_low_up_west_low",
+      "handle": 181
+    },
+    {
+      "name": "minecraft:wall_north_low_up_west_tall",
+      "handle": 182
+    },
+    {
+      "name": "minecraft:wall_north_low_west_low",
+      "handle": 183
+    },
+    {
+      "name": "minecraft:wall_north_low_west_tall",
+      "handle": 184
+    },
+    {
+      "name": "minecraft:wall_north_tall",
+      "handle": 185
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_low",
+      "handle": 186
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_low_up_west_tall",
+      "handle": 189
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_low_up",
+      "handle": 187
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_low_up_west_low",
+      "handle": 188
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_low_west_low",
+      "handle": 190
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_low_west_tall",
+      "handle": 191
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_tall",
+      "handle": 192
+    },
+    {
+      "name": "minecraft:wall_north_tall_up_west_tall",
+      "handle": 200
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_tall_up",
+      "handle": 193
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_tall_up_west_low",
+      "handle": 194
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_tall_up_west_tall",
+      "handle": 195
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_tall_west_low",
+      "handle": 196
+    },
+    {
+      "name": "minecraft:wall_north_tall_south_tall_west_tall",
+      "handle": 197
+    },
+    {
+      "name": "minecraft:wall_north_tall_up",
+      "handle": 198
+    },
+    {
+      "name": "minecraft:wall_north_tall_up_west_low",
+      "handle": 199
+    },
+    {
+      "name": "minecraft:wall_north_tall_west_low",
+      "handle": 201
+    },
+    {
+      "name": "minecraft:wall_north_tall_west_tall",
+      "handle": 202
+    },
+    {
+      "name": "minecraft:wall_south_low",
+      "handle": 203
+    },
+    {
+      "name": "minecraft:wall_south_low_up",
+      "handle": 204
+    },
+    {
+      "name": "minecraft:wall_south_low_up_west_low",
+      "handle": 205
+    },
+    {
+      "name": "minecraft:wall_south_low_west_tall",
+      "handle": 208
+    },
+    {
+      "name": "minecraft:wall_south_tall",
+      "handle": 209
+    },
+    {
+      "name": "minecraft:wall_south_tall_up_west_low",
+      "handle": 211
+    },
+    {
+      "name": "minecraft:wall_south_tall_west_low",
+      "handle": 213
+    },
+    {
+      "name": "minecraft:wall_south_tall_west_tall",
+      "handle": 214
+    },
+    {
+      "name": "minecraft:wall_up",
+      "handle": 215
+    },
+    {
+      "name": "minecraft:wall_up_west_low",
+      "handle": 216
+    },
+    {
+      "name": "minecraft:wall_up_west_tall",
+      "handle": 217
+    },
+    {
+      "name": "minecraft:wall_west_low",
+      "handle": 218
+    },
+    {
+      "name": "minecraft:wall_west_tall",
+      "handle": 219
+    }
+  ],
+  "custom_shape_count": 0
+}

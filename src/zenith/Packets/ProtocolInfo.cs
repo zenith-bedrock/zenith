@@ -70,8 +70,17 @@ enum ProtocolInfo : int
     SET_LOCAL_PLAYER_AS_INITIALIZED_PACKET = 0x71,
     NETWORK_CHUNK_PUBLISHER_UPDATE_PACKET = 0x79,
     BIOME_DEFINITION_LIST_PACKET = 0x7a,
-    /// <summary>Vanilla jigsaw rule data sent before StartGame (protocol 2193 packet 313).</summary>
+    /// <summary>Vanilla jigsaw rule data sent before StartGame (packet 313).</summary>
     JIGSAW_STRUCTURE_DATA_PACKET = 0x139,
+    /// <summary>Join-time vanilla data, built from typed models checked against a BDS capture (ADR §185).</summary>
+    AVAILABLE_ENTITY_IDENTIFIERS_PACKET = 0x77,
+    PLAYER_FOG_PACKET = 0xa0,
+    SYNC_ENTITY_PROPERTY_PACKET = 0xa5,
+    CAMERA_PRESETS_PACKET = 0xc6,
+    TRIM_DATA_PACKET = 0x12e,
+    CAMERA_AIM_ASSIST_PRESETS_PACKET = 0x140,
+    VOXEL_SHAPES_PACKET = 0x151,
+    CAMERA_SPLINE_PACKET = 0x152,
     LEVEL_SOUND_EVENT_PACKET = 0x7b,
     CLIENT_CACHE_STATUS_PACKET = 0x81,
     NETWORK_SETTINGS_PACKET = 0x8f,

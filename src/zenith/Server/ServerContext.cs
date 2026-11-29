@@ -33,6 +33,8 @@ class ServerContext
     public BucketItems Buckets { get; }
     public ItemDurability Durability { get; }
     public CreativeCatalog Creative { get; }
+    /// <summary>The join packets that carry vanilla data, the same for every player (ADR §185).</summary>
+    public Zenith.Packets.JoinData JoinData { get; }
     public PermissionAuthority Permissions { get; }
     public AuthorityGate Gate { get; }
     public BlockEditPolicies BlockPolicies { get; }
@@ -67,6 +69,7 @@ class ServerContext
         Brewing = resources.Brewing;
         Durability = resources.Durability;
         Creative = resources.Creative;
+        JoinData = resources.JoinData;
         Buckets = buckets;
         Diagnostics = diagnostics;
         Permissions = authority.Permissions;

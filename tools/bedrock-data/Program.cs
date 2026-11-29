@@ -16,13 +16,16 @@ app.Configure(config =>
         .WithDescription("Build item_stack_sizes.json by item name from minecraft-data Bedrock items.json.");
 
     config.AddCommand<JoinStaticCommand>("join-static")
-        .WithDescription("Import the static join-time packets a stock BDS sends (entity identifiers, voxel shapes, trim data, camera presets) from a raw capture.");
+        .WithDescription("Import the captured join packets the server decodes into a model at load (world clocks, game rules, unlocked recipes).");
 
     config.AddCommand<CatalogsCommand>("catalogs")
         .WithDescription("Build item_palette.json and creative_items.json from captured ItemRegistry and CreativeContent packets (ADR 185).");
 
     config.AddCommand<UpdateBlockStatesCommand>("update-block-states")
         .WithDescription("Replace named block families in block_palette.nbt with a reference state list, computing their network hashes (ADR 185).");
+
+    config.AddCommand<JoinDataCommand>("join-data")
+        .WithDescription("Build data/join/* and the jigsaw NBT from a BDS join capture, decoded with the server's typed packets (ADR 185).");
 
     config.AddCommand<ManifestCommand>("manifest")
         .WithDescription("Recompute the hashes in src/zenith/data/manifest.json; fail on a data file without provenance (ADR 185).");

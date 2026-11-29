@@ -16,7 +16,8 @@ sealed record ServerResources(
     RecipeRegistry Recipes,
     BrewingRecipeRegistry Brewing,
     ItemDurability Durability,
-    CreativeCatalog Creative)
+    CreativeCatalog Creative,
+    Zenith.Packets.JoinData JoinData)
 {
     public static ServerResources Load(ILogger logger)
     {
@@ -64,6 +65,8 @@ sealed record ServerResources(
         var recipes = LoadStage("recipes", () => RecipeRegistry.CreateDefault(items));
         var brewing = LoadStage("brewing recipes", () => BrewingRecipeRegistry.CreateDefault(items));
         var durability = LoadStage("item durability", () => ItemDurability.CreateDefault(items));
+        // The vanilla join packets that are the same for every player, typed and checked against BDS (ADR §185).
+        var joinData = LoadStage("join data", () => Zenith.Packets.JoinData.LoadEmbedded());
         var creative = LoadStage("creative catalog", () =>
         {
             var catalog = CreativeCatalog.CreateDefault(items);
@@ -76,7 +79,7 @@ sealed record ServerResources(
             MobDefinitions.ValidateLoot(items);
             return true;
         });
-        return new ServerResources(blocks, items, recipes, brewing, durability, creative);
+        return new ServerResources(blocks, items, recipes, brewing, durability, creative, joinData);
 
         T LoadStage<T>(string name, Func<T> load)
         {
