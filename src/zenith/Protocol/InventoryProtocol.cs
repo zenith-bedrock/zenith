@@ -19,18 +19,7 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
 
     public InventoryProtocol(NetworkSession session) => _session = session;
 
-    public void SendItemRegistry()
-    {
-        var palette = _session.Context.ItemPalette.Entries;
-        var wire = new ItemRegistryWireEntry[palette.Count];
-        for (var i = 0; i < palette.Count; i++)
-        {
-            var e = palette[i];
-            wire[i] = new ItemRegistryWireEntry(e.Name, e.NetworkId, e.Version, e.ComponentBased, e.Components);
-        }
-
-        _session.SendDataPacket(new ItemRegistryPacket { Entries = wire });
-    }
+    public void SendItemRegistry() => _session.SendDataPacket(ItemRegistryBuilder.Build(_session.Context.ItemPalette));
 
     public void SendCreativeContent()
     {

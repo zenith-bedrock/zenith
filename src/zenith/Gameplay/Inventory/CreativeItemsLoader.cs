@@ -5,7 +5,8 @@ using Zenith.World;
 namespace Zenith.Gameplay.Inventory;
 
 /// <summary>One entry from `creative_items.json`'s `items` array (ADR §142).</summary>
-readonly record struct CreativeItemData(StackId Id, int GroupIndex);
+/// <summary>One creative entry: its identity, its group and the creative id BDS assigned it (ADR §185).</summary>
+readonly record struct CreativeItemData(StackId Id, int GroupIndex, uint NetId);
 
 /// <summary>One entry from `creative_items.json`'s `groups` array (ADR §142).</summary>
 readonly record struct CreativeGroupData(int Category, string Name, StackId Icon);
@@ -74,7 +75,8 @@ static class CreativeItemsLoader
             var groupIndex = it.GetProperty("group_index").GetInt32();
             if (groupIndex < 0 || groupIndex >= groups.Count)
                 throw new InvalidOperationException($"creative_items entry has out-of-range group_index {groupIndex}.");
-            items.Add(new CreativeItemData(id, groupIndex));
+            var netId = it.GetProperty("net_id").GetUInt32();
+            items.Add(new CreativeItemData(id, groupIndex, netId));
         }
 
         if (items.Count == 0)

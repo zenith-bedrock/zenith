@@ -111,7 +111,8 @@ internal sealed class ImportCommand : Command<ImportCommand.Settings>
 
         Directory.CreateDirectory(s.Output);
         foreach (var (name, payload) in assets) File.WriteAllBytes(Path.Combine(s.Output, name), payload);
-        File.WriteAllBytes(Path.Combine(s.Output, "manifest.json"), Text(manifest));
+        // The data manifest lists every file with its provenance (ADR 185): update the sources of the files written here, then run
+        // `bedrock-data manifest`. This summary is printed, not written over it.
         AnsiConsole.WriteLine(manifest["counts"]!.ToJsonString(Indented));
         return 0;
     }

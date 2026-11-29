@@ -6,13 +6,16 @@ namespace Zenith.Tests;
 public class ItemPaletteTests
 {
     [Fact]
-    public void Stable_2193_registry_preserves_updated_ids_and_component_definitions()
+    public void Protocol_2225_registry_matches_the_bds_capture()
     {
+        // Values from the ItemRegistry BDS 1.26.63.1 sent (ADR §185); the encoded registry is compared byte for byte elsewhere.
         var palette = ItemPaletteLoader.FromEmbeddedResource();
-        Assert.Equal(2076, palette.Count);
+        Assert.Equal(2080, palette.Count);
         Assert.Equal(-1220, palette.Require("minecraft:red_concrete_slab"));
         Assert.Equal(668, palette.Require("minecraft:bamboo_raft"));
-        Assert.Equal(862, palette.Require("minecraft:blue_bundle"));
+        Assert.Equal(863, palette.Require("minecraft:blue_bundle"));
+        Assert.Equal(883, palette.Require("minecraft:apple"));
+        Assert.Equal(-1247, palette.Require("minecraft:icicle"));
         Assert.Equal(78, palette.Entries.Count(entry => entry.Components is not null));
         var spear = Assert.Single(palette.Entries, entry => entry.Name == "minecraft:stone_spear");
         Assert.NotNull(spear.Components);

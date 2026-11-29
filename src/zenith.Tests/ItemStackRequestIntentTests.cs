@@ -238,8 +238,10 @@ public class ItemStackRequestIntentTests
         var packet = InventoryProtocol.BuildCreativeContent(CreativeCatalog.CreateDefault(), palette);
         var source = CreativeItemsLoader.FromEmbeddedResource(palette);
         Assert.Equal(source.Items.Count, packet.Items.Length);
-        Assert.Equal(CreativeCatalog.Stone, packet.Items[0].CreativeItemNetworkId);
-        Assert.Equal(source.Items.Select(i => i.GroupIndex).Distinct().Count(), packet.Groups.Length);
+        // BDS order and ids (ADR §185): the first entry is oak planks with id 1, and every group BDS sent is kept.
+        Assert.Equal(1u, packet.Items[0].CreativeItemNetworkId);
+        Assert.Equal(CreativeCatalog.OakPlanks, packet.Items[0].CreativeItemNetworkId);
+        Assert.Equal(source.Groups.Count, packet.Groups.Length);
         Assert.True(packet.Encode().Length > 16);
     }
 

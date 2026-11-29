@@ -11,6 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\libs\binary\binary.csproj" />
+    <ProjectReference Include="..\..\libs\nbt\nbt.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="bedrock-data.Tests" />
   </ItemGroup>
 

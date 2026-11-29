@@ -11,42 +11,38 @@ namespace Zenith.Gameplay.Inventory;
 /// entry is retained with its real identity and category (ADR §156). Catalog visibility is
 /// independent of the server's support for each item's special interactions.
 ///
-/// The 25 <c>const uint</c> below are stable wire net ids pinned to specific vanilla items, not a
-/// sequential encoding of the real catalog's order — dozens of existing tests reference them as
-/// known-good creative net ids (e.g. <c>CreativeCatalog.Stone</c> for exercising CraftCreative wire
-/// flows). Preserving them keeps those tests meaningful without churn; any newly-eligible item that
-/// isn't one of these 25 gets an auto-assigned net id above the pinned range.
+/// Creative ids are the ones BDS assigns, in BDS order (ADR §185), so the encoded CreativeContent equals the capture byte for byte. The
+/// 25 <c>const uint</c> below name the BDS id of the first entry of a few common items, for tests that exercise CraftCreative.
 /// </summary>
 sealed class CreativeCatalog
 {
-    public const uint Stone = 1;
-    public const uint GrassBlock = 2;
-    public const uint Dirt = 3;
-    public const uint OakPlanks = 4;
-    public const uint OakLog = 5;
-    public const uint Sand = 6;
-    public const uint Chest = 7;
-    public const uint Gravel = 20;
-    public const uint Torch = 21;
-    public const uint OakFence = 22;
-    public const uint StoneBricks = 23;
-    public const uint CobblestoneWall = 24;
-    public const uint CraftingTable = 25;
+    public const uint Stone = 604;
+    public const uint GrassBlock = 575;
+    public const uint Dirt = 579;
+    public const uint OakPlanks = 1;
+    public const uint OakLog = 629;
+    public const uint Sand = 626;
+    public const uint Chest = 1476;
+    public const uint Gravel = 625;
+    public const uint Torch = 1408;
+    public const uint OakFence = 47;
+    public const uint StoneBricks = 362;
+    public const uint CobblestoneWall = 15;
+    public const uint CraftingTable = 1439;
 
-    public const uint WoodenPickaxe = 8;
-    public const uint WoodenAxe = 9;
-    public const uint WoodenShovel = 10;
-    public const uint StonePickaxe = 11;
-    public const uint StoneAxe = 12;
-    public const uint StoneShovel = 13;
-    public const uint IronPickaxe = 14;
-    public const uint IronAxe = 15;
-    public const uint IronShovel = 16;
-    public const uint DiamondPickaxe = 17;
-    public const uint DiamondAxe = 18;
-    public const uint DiamondShovel = 19;
+    public const uint WoodenPickaxe = 1056;
+    public const uint WoodenAxe = 1049;
+    public const uint WoodenShovel = 1063;
+    public const uint StonePickaxe = 1057;
+    public const uint StoneAxe = 1050;
+    public const uint StoneShovel = 1064;
+    public const uint IronPickaxe = 1059;
+    public const uint IronAxe = 1052;
+    public const uint IronShovel = 1066;
+    public const uint DiamondPickaxe = 1061;
+    public const uint DiamondAxe = 1054;
+    public const uint DiamondShovel = 1068;
 
-    private const uint FirstAutoNetId = 26;
 
     private readonly Dictionary<uint, Entry> _byNetId = new();
     private readonly List<GroupSnapshot> _groups = new();
@@ -73,63 +69,15 @@ sealed class CreativeCatalog
         Tools.Load(itemPalette);
         DigProfiles.EnsureLoaded();
 
+        // The catalog is the one BDS sent: its groups in order and every item with the creative id BDS assigned (ADR §185).
         var data = CreativeItemsLoader.FromEmbeddedResource(itemPalette);
         var catalog = new CreativeCatalog();
-        var stableNetIds = BuildStableNetIdMap();
-        var nextAutoNetId = FirstAutoNetId;
-        var groupRemap = new Dictionary<int, int>();
-
+        foreach (var g in data.Groups)
+            catalog._groups.Add(new GroupSnapshot(g.Category, g.Name, g.Icon));
         foreach (var item in data.Items)
-        {
-            var netId = stableNetIds.TryGetValue(item.Id, out var pinned) && !catalog._byNetId.ContainsKey(pinned)
-                ? pinned : nextAutoNetId++;
-            var groupIndex = catalog.RemapGroup(item.GroupIndex, data.Groups, groupRemap);
-            catalog.Register(netId, item.Id, groupIndex);
-        }
+            catalog.Register(item.NetId, item.Id, item.GroupIndex);
 
         return catalog;
-    }
-
-    private static Dictionary<StackId, uint> BuildStableNetIdMap() => new()
-    {
-        [StackId.FromBlock(Blocks.Stone)] = Stone,
-        [StackId.FromBlock(Blocks.GrassBlock)] = GrassBlock,
-        [StackId.FromBlock(Blocks.Dirt)] = Dirt,
-        [StackId.FromBlock(Blocks.OakPlanks)] = OakPlanks,
-        [StackId.FromBlock(Blocks.OakLog)] = OakLog,
-        [StackId.FromBlock(Blocks.Sand)] = Sand,
-        [StackId.FromBlock(Blocks.Chest)] = Chest,
-        [StackId.FromBlock(Blocks.Gravel)] = Gravel,
-        [StackId.FromBlock(Blocks.Torch)] = Torch,
-        [StackId.FromBlock(Blocks.OakFence)] = OakFence,
-        [StackId.FromBlock(Blocks.StoneBricks)] = StoneBricks,
-        [StackId.FromBlock(Blocks.CobblestoneWall)] = CobblestoneWall,
-        [StackId.FromBlock(Blocks.CraftingTable)] = CraftingTable,
-        [StackId.FromItem(Tools.Require("minecraft:wooden_pickaxe"))] = WoodenPickaxe,
-        [StackId.FromItem(Tools.Require("minecraft:wooden_axe"))] = WoodenAxe,
-        [StackId.FromItem(Tools.Require("minecraft:wooden_shovel"))] = WoodenShovel,
-        [StackId.FromItem(Tools.Require("minecraft:stone_pickaxe"))] = StonePickaxe,
-        [StackId.FromItem(Tools.Require("minecraft:stone_axe"))] = StoneAxe,
-        [StackId.FromItem(Tools.Require("minecraft:stone_shovel"))] = StoneShovel,
-        [StackId.FromItem(Tools.Require("minecraft:iron_pickaxe"))] = IronPickaxe,
-        [StackId.FromItem(Tools.Require("minecraft:iron_axe"))] = IronAxe,
-        [StackId.FromItem(Tools.Require("minecraft:iron_shovel"))] = IronShovel,
-        [StackId.FromItem(Tools.Require("minecraft:diamond_pickaxe"))] = DiamondPickaxe,
-        [StackId.FromItem(Tools.Require("minecraft:diamond_axe"))] = DiamondAxe,
-        [StackId.FromItem(Tools.Require("minecraft:diamond_shovel"))] = DiamondShovel,
-    };
-
-    /// <summary>Re-indexes referenced source groups to a dense 0-based range.</summary>
-    private int RemapGroup(int sourceIndex, IReadOnlyList<CreativeGroupData> sourceGroups, Dictionary<int, int> remap)
-    {
-        if (remap.TryGetValue(sourceIndex, out var mapped))
-            return mapped;
-
-        var g = sourceGroups[sourceIndex];
-        mapped = _groups.Count;
-        _groups.Add(new GroupSnapshot(g.Category, g.Name, g.Icon));
-        remap[sourceIndex] = mapped;
-        return mapped;
     }
 
     private void Register(uint netId, StackId id, int groupIndex)

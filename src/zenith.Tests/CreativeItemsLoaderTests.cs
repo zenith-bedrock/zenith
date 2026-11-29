@@ -73,7 +73,7 @@ public class CreativeItemsLoaderTests
         var palette = ItemPaletteLoader.FromEmbeddedResource();
         const string json = """
             {"groups":[{"creative_category":1,"name":"itemGroup.name.test","icon":{"id":"minecraft:empty"}}],
-             "items":[{"id":"minecraft:stick","group_index":0}]}
+             "items":[{"id":"minecraft:stick","group_index":0,"net_id":1}]}
             """;
         using var stream = new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
         var data = CreativeItemsLoader.FromJsonStream(stream, palette);

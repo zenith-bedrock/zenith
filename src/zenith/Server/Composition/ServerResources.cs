@@ -20,6 +20,14 @@ sealed record ServerResources(
 {
     public static ServerResources Load(ILogger logger)
     {
+        // Before any catalog is parsed: every data file is the one the manifest records, built for the protocol the server speaks (ADR §185).
+        LoadStage("data manifest", () =>
+        {
+            var assembly = typeof(ServerResources).Assembly;
+            var problems = DataManifest.Load(assembly).Verify(assembly, ServerIdentity.ProtocolVersion);
+            if (problems.Count > 0) throw new InvalidOperationException(string.Join("; ", problems));
+            return true;
+        });
         var blocks = LoadStage("block palette", () =>
         {
             var palette = BlockPaletteLoader.FromEmbeddedResource();
