@@ -64,6 +64,7 @@ static class EntityModule
         s.Register(fish);
         var mobHazards = new MobHazardSystem(world, entities, damage, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id));
         s.Register(mobHazards);
+        projectile.MobHazards = mobHazards; // a burning arrow sets the mob it hits alight (ADR §189)
         var mobEffects = new MobEffectSystem(entities, damage);
         s.Register(mobEffects);
         var transients = new TransientActorSystem(players, entities, mobEffects);

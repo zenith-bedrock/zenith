@@ -15,4 +15,7 @@ struct ProjectileState
     public long OwnerRuntimeId;
     public ulong AgeTicks;
     public ProjectileConfig Config;
+
+    /// <summary>Burning (ADR §189): launched alight (a flame bow) or caught fire flying through fire or lava; water puts it out.</summary>
+    public bool OnFire;
 }

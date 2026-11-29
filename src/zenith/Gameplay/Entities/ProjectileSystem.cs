@@ -75,6 +75,13 @@ sealed class ProjectileSystem : IGameSystem
     private readonly ChunkSpatialIndex<EntityId> _actorSpatial = new();
     private readonly ActorReplication _replication;
     private readonly List<EntityId> _tickScratch = []; // Reused per tick — see ZombieSystem's identical field for why.
+    private readonly List<IProjectileBlockHit> _blockHits = [];
+
+    /// <summary>Set once at composition: how a burning projectile sets a mob it hits alight. Without it only players catch fire.</summary>
+    public MobHazardSystem? MobHazards { get; set; }
+
+    /// <summary>Adds a handler told about every block a projectile hits (ADR §189); composition only.</summary>
+    public void AddBlockHitHandler(IProjectileBlockHit handler) => _blockHits.Add(handler ?? throw new ArgumentNullException(nameof(handler)));
 
     public ProjectileSystem(World.World world, PlayerManager players, EntityRuntime stores, DamageDispatch damage, PlayerSpatialIndex playerSpatial, Random? random = null)
     {
@@ -89,8 +96,10 @@ sealed class ProjectileSystem : IGameSystem
         _replication = new ActorReplication(stores, (entity, id, identity, pos) =>
         {
             if (!stores.Velocities.TryGet(id, out var vel)) throw new InvalidOperationException("A projectile without a Velocity cannot be announced.");
-            var kind = _projectiles.TryGet(id, out var s) ? s.Config.Kind : ProjectileKind.Snowball;
+            var known = _projectiles.TryGet(id, out var s);
+            var kind = known ? s.Config.Kind : ProjectileKind.Snowball;
             entity.SendAddProjectile(identity.ActorUniqueId, identity.ActorRuntimeId, pos.X, pos.Y, pos.Z, vel.X, vel.Y, vel.Z, kind);
+            if (known && s.OnFire) entity.SendActorBurning(identity.ActorRuntimeId, true);
         });
     }
 
@@ -119,7 +128,7 @@ sealed class ProjectileSystem : IGameSystem
         var id = _stores.CreateActor(actorUniqueId, (ulong)actorUniqueId, x, y, z)
                  ?? throw new InvalidOperationException("Duplicate actor runtime id allocated for a new Projectile.");
         _stores.Velocities.Set(id, new Velocity { X = velocityX, Y = velocityY, Z = velocityZ });
-        _projectiles.Set(id, new ProjectileState { OwnerRuntimeId = ownerRuntimeId, AgeTicks = 0, Config = config });
+        _projectiles.Set(id, new ProjectileState { OwnerRuntimeId = ownerRuntimeId, AgeTicks = 0, Config = config, OnFire = config.LaunchOnFire });
         _replication.ReconcileAll(id, online);
         return true;
     }
@@ -196,13 +205,15 @@ sealed class ProjectileSystem : IGameSystem
         var nextX = pos.X + vel.X;
         var nextY = pos.Y + vel.Y;
         var nextZ = pos.Z + vel.Z;
+        var onFire = UpdateFire(id, ref state, nextX, nextY, nextZ, online);
 
         var hitActor = FindHitDamageableActor(nextX, nextY, nextZ, state.OwnerRuntimeId);
         if (hitActor is { } actorId)
         {
             if (config.ImpactDamage is { } range)
                 TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), online, currentTick);
-            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online));
+            if (onFire) MobHazards?.Ignite(actorId, ProjectileConfig.HitIgniteTicks, online);
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online, onFire));
             Remove(id, online);
             return;
         }
@@ -217,7 +228,8 @@ sealed class ProjectileSystem : IGameSystem
                 // it was actually travelling at impact).
                 PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
             }
-            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online));
+            if (onFire && !player.IsDead) Zenith.Gameplay.Survival.BurnSystem.Ignite(player, ProjectileConfig.HitIgniteTicks, online);
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire));
             Remove(id, online);
             return;
         }
@@ -225,7 +237,10 @@ sealed class ProjectileSystem : IGameSystem
         if (HitsWorld(nextX, nextY, nextZ))
         {
             var hitBlock = ((int)MathF.Floor(nextX), (int)MathF.Floor(nextY), (int)MathF.Floor(nextZ));
-            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, null, hitBlock, currentTick, online));
+            var hit = new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, null, hitBlock, currentTick, online, onFire);
+            var block = _world.GetBlock(hitBlock.Item1, hitBlock.Item2, hitBlock.Item3);
+            foreach (var handler in _blockHits) handler.OnBlockHit(hit, block);
+            ConcludeImpact(config, hit);
             Remove(id, online);
             return;
         }
@@ -251,6 +266,29 @@ sealed class ProjectileSystem : IGameSystem
         }
         v.Y -= config.Gravity;
         _replication.Reconcile(id, online);
+    }
+
+    /// <summary>
+    /// A projectile flying through fire or lava catches fire and one in water goes out (ADR §189); peers see the change. Returns whether it
+    /// burns now.
+    /// </summary>
+    private bool UpdateFire(EntityId id, ref ProjectileState state, float x, float y, float z, IReadOnlyList<Player.Player> online)
+    {
+        var (bx, by, bz) = ((int)MathF.Floor(x), (int)MathF.Floor(y), (int)MathF.Floor(z));
+        if (!_world.TryGetBlock(bx, by, bz, out var block)) return state.OnFire;
+        var fluid = _world.FluidAt(bx, by, bz);
+        var burning = fluid == FluidType.Water ? false
+            : fluid == FluidType.Lava || Blocks.IsFire(block) ? true
+            : state.OnFire;
+        if (burning == state.OnFire) return burning;
+
+        ref var tracked = ref _projectiles.GetRef(id);
+        tracked.OnFire = burning;
+        state.OnFire = burning;
+        if (_stores.Identities.TryGet(id, out var identity))
+            foreach (var peer in online)
+                if (peer.IsInGame) peer.Client.Entity.SendActorBurning(identity.ActorRuntimeId, burning);
+        return burning;
     }
 
     private static void ConcludeImpact(in ProjectileConfig config, in ProjectileHit hit)

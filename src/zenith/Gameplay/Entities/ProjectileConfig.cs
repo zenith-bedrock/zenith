@@ -30,7 +30,17 @@ readonly record struct ProjectileHit(
     Player.Player? HitPlayer,
     (int X, int Y, int Z)? HitBlock,
     ulong CurrentTick,
-    IReadOnlyList<Player.Player> Online);
+    IReadOnlyList<Player.Player> Online,
+    bool OnFire = false);
+
+/// <summary>
+/// Told about every block a projectile hits, with the projectile's state (ADR §189): where a burning arrow lights a campfire, a target
+/// block answers, a chorus flower breaks. Registered once at composition; each handler decides from the block whether it cares.
+/// </summary>
+interface IProjectileBlockHit
+{
+    void OnBlockHit(in ProjectileHit hit, int blockRuntimeId);
+}
 
 /// <summary>
 /// Copyable projectile behaviour definition (plan 005 phase G, after Dragonfly's <c>ProjectileBehaviourConfig</c> and BDS's
@@ -46,6 +56,12 @@ readonly record struct ProjectileConfig
     public ImpactDamageRange? ImpactDamage { get; init; }
     public SoundCue? HitSound { get; init; }
     public Action<ProjectileHit>? OnHit { get; init; }
+
+    /// <summary>Launched alight (a bow with Flame, ADR §189).</summary>
+    public bool LaunchOnFire { get; init; }
+
+    /// <summary>Ticks a body this projectile hits while burning is set alight for (vanilla: five seconds).</summary>
+    public const int HitIgniteTicks = 100;
 
     public static ProjectileConfig Arrow => new()
     {
