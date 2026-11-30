@@ -9,9 +9,15 @@ static class ChunkRadiusNegotiation
     public static void HandleRequest(NetworkSession session, ref BinaryStream stream, bool startPreSpawn = false)
     {
         var request = DataPacket.From<RequestChunkRadiusPacket>(ref stream);
+        Apply(session, request.Radius, startPreSpawn);
+    }
+
+    /// <summary>Answers a radius request: the accepted radius back to the client, then the pre-spawn load or the new view radius.</summary>
+    public static void Apply(NetworkSession session, int requestedRadius, bool startPreSpawn)
+    {
         var player = session.Player;
         if (player is null) return;
-        var radius = Math.Clamp(request.Radius, 0, session.Context.Config.World.SpawnChunkRadius);
+        var radius = Math.Clamp(requestedRadius, 0, session.Context.Config.World.SpawnChunkRadius);
         session.Protocol.World.SendChunkRadiusUpdated(radius);
 
         if (startPreSpawn && Interlocked.CompareExchange(ref session.PreSpawnLoadStarted, 1, 0) == 0)
@@ -22,6 +28,6 @@ static class ChunkRadiusNegotiation
         {
             player.Chunks.SubmitRadius(radius);
         }
-        session.Context.Logger.Debug($"Chunk radius negotiated for {player.Username}: requested={request.Radius}, accepted={radius}");
+        session.Context.Logger.Debug($"Chunk radius negotiated for {player.Username}: requested={requestedRadius}, accepted={radius}");
     }
 }

@@ -188,7 +188,10 @@ sealed class JoinSystem : Zenith.Gameplay.Runtime.IGameSystem
             {
                 JoinSequence.WorldEntry(player);
                 player.Session.SetHandler(new PreSpawnSessionHandler());
-                player.Session.Context.Logger.Info($"{player.Username} entered pre-spawn stage, waiting for chunk radius request.");
+                if (player.Session.TryTakeEarlyChunkRadius(out var radius))
+                    ChunkRadiusNegotiation.Apply(player.Session, radius, startPreSpawn: true); // asked for before StartGame
+                else
+                    player.Session.Context.Logger.Info($"{player.Username} entered pre-spawn stage, waiting for chunk radius request.");
             }
 
             if (player.Intents.TryConsumeSpawnReady() && player.IsSpawning && !player.IsInGame && !player.Session.IsClosed)

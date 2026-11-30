@@ -77,6 +77,37 @@ The active publication is `Builds/publish/zenith/chunk-fix-hydration/`; the earl
 `chunk-fix/` publication was also refreshed to the same corrected binaries. Both
 use the existing persistent world path, while disposable probes used separate data.
 
+## Phases 5–8 check (2026-11-30)
+
+The probe ran through the installed Cinnabar 0.2.1 core against a disposable build of `92283d3`. Each scenario had a fresh world in
+its own data folder, on port 19542, over RakNet. This build follows the diagnosis plan's phases 5–8: the container contract, the join
+sequence, the liquid layer and v3 column codec, the damage pipeline, the packet capabilities and the immutable config.
+
+- **Terrain route (Creative): passed.** All nine stages delivered every expected column: join 81/81, six moves 81/81, shrink
+  25/25, expand 81/81.
+- **`--containers` (Survival): failed at join, then passed after the fix below.** The run crafted a table in the 2×2 grid, placed
+  it, crafted a chest in its 3×3 grid, and checked that reopening restored no ingredient. It placed the chest (27 slots), deposited
+  and withdrew 3 dirt with conservation (64 back), and reopened it with nothing restored.
+- **`--drop` (Survival): passed.** The thrown stone launched at Y −58.57, flew 3.4 blocks forward in 19 moves, landed and was picked
+  up again, restoring 64.
+
+**Bug found: early chunk radius.** Cinnabar sends `RequestChunkRadius` as soon as it completes the resource-pack stage, before
+StartGame. Since ADR §190 the world entry runs on the loop's next tick. The pack-stage handler dropped the request ("Unhandled
+Data Packet: 69"), and pre-spawn then waited for a request already sent. The terrain run had passed only by timing.
+
+Now the pack handler holds the radius, and the world entry applies it right after switching to pre-spawn. `ChunkRadiusUpdated`
+therefore still follows StartGame, in BDS's order. If the switch happens while the packet is in flight, the pack handler applies it
+itself. `ClientJourneyTests` covers Cinnabar's order; restoring the old drop makes that test fail.
+
+**The probe was stale.** It still expected the fixed window ids from before ADR §188 (crafting table 3, chest 2). It now accepts
+any block window id in 1..99 and identifies the window by its type, as the contract defines.
+
+**Side observation, not fixed:** starting a second server on a port still held by one that is shutting down crashes with an
+unhandled `SocketException` from `RakNetServer` instead of a clear startup error.
+
+This is core-to-server evidence (`core-gameplay-roundtrip`), not rendered-client acceptance: it does not show textures, meshes,
+UI or the 98 data-driven block definitions ADR §195 found missing from Zenith's StartGame.
+
 ## NetherNet transport evidence
 
 Attach message handlers when the native data channel is announced. Deferring attachment to

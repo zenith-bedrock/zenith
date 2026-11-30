@@ -19,6 +19,9 @@ sealed class ContainerState
     public int OpenCount { get; private set; }
     public int CloseCount { get; private set; }
     public int ChestSlotCount { get; private set; }
+
+    /// <summary>Block windows get a fresh id per open, 1..99 (Zenith ADR 188, as BDS); the window type says what is open.</summary>
+    public bool BlockWindowOpen => Window is >= 1 and <= 99;
     public int ChestUpdates { get; private set; }
     public int UiUpdates { get; private set; }
     public ProbeItem Get(byte container, byte slot) => _slots.GetValueOrDefault(Key(container, slot), ProbeItem.Empty);
@@ -47,7 +50,7 @@ sealed class ContainerState
                 break;
             case 0x31:
                 var window = (int)Wire.ReadU(packet, ref p); var count = (int)Wire.ReadU(packet, ref p);
-                if (window == 2) { ChestSlotCount = count; ChestUpdates++; }
+                if (window == Window && Type == 0 && BlockWindowOpen) { ChestSlotCount = count; ChestUpdates++; }
                 if (window == 124) UiUpdates++;
                 for (var i = 0; i < count; i++)
                 {

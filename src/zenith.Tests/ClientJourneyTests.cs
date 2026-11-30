@@ -55,7 +55,7 @@ public sealed class ClientJourneyTests
 
     /// <summary>Everything a client does from first contact until it stands in the world, in the order a real one does it.</summary>
     private static async Task<(IntentTestFixture Fx, ProbeConnection Client, List<ReceivedPacket> Received)> JoinAsync(
-        string name, string gameMode = "Survival", Action<IntentTestFixture>? configure = null)
+        string name, string gameMode = "Survival", Action<IntentTestFixture>? configure = null, bool radiusBeforeWorldEntry = false)
     {
         var fx = new IntentTestFixture(new ServerConfig { Server = new() { Gamemode = gameMode } });
         configure?.Invoke(fx);
@@ -70,10 +70,12 @@ public sealed class ClientJourneyTests
         received.AddRange(client.Drain());
         client.Send(ClientPacket.ResourcePackResponse(ResourcePackClientResponsePacket.STATUS_COMPLETED));
         received.AddRange(client.Drain());
+        // Cinnabar asks for its view distance as soon as it completes the pack stage, before StartGame.
+        if (radiusBeforeWorldEntry) client.Send(new RequestChunkRadiusPacket { Radius = 4, MaxRadius = 4 });
         // The loop sends the world entry (ADR §190).
         new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online);
         received.AddRange(client.Drain());
-        client.Send(new RequestChunkRadiusPacket { Radius = 4, MaxRadius = 4 });
+        if (!radiusBeforeWorldEntry) client.Send(new RequestChunkRadiusPacket { Radius = 4, MaxRadius = 4 });
 
         var streaming = new Zenith.Session.ChunkStreamSystem(fx.World);
         var deadline = DateTime.UtcNow.AddSeconds(30);
@@ -92,6 +94,22 @@ public sealed class ClientJourneyTests
     private static bool IsPlayerSpawn(ReceivedPacket packet) =>
         packet.Id == (int)ProtocolInfo.PLAY_STATUS_PACKET &&
         System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(packet.Body) == PlayStatusPacket.PlayerSpawn;
+
+    /// <summary>
+    /// Found with the real Cinnabar core: it sends RequestChunkRadius before StartGame. The pack-stage handler dropped it and the join
+    /// waited forever for a request already sent. It is held for the world entry, and answered after StartGame, in BDS's order.
+    /// </summary>
+    [Fact]
+    public async Task A_radius_requested_before_the_world_entry_is_answered_after_StartGame_and_the_client_spawns()
+    {
+        var (_, _, received) = await JoinAsync("Early", radiusBeforeWorldEntry: true);
+
+        var ids = received.Select(p => p.Id).ToList();
+        Assert.Contains(received, IsPlayerSpawn);
+        var startGame = ids.IndexOf((int)ProtocolInfo.START_GAME_PACKET);
+        var radiusUpdated = ids.IndexOf((int)ProtocolInfo.CHUNK_RADIUS_UPDATED_PACKET);
+        Assert.True(startGame >= 0 && radiusUpdated > startGame, "ChunkRadiusUpdated must follow StartGame");
+    }
 
     [Fact]
     public async Task A_client_receives_the_world_and_the_spawn_signal_after_requesting_a_view_distance()

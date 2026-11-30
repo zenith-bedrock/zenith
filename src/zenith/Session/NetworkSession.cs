@@ -206,6 +206,23 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
     /// </summary>
     public void SetHandler(ISessionHandler handler) => _handler = handler;
 
+    /// <summary>Whether <paramref name="handler"/> is the one inbound packets go to now.</summary>
+    internal bool IsHandledBy(ISessionHandler handler) => ReferenceEquals(_handler, handler);
+
+    // A chunk radius the client asked for before the world entry (-1: none). Some clients (Cinnabar) send RequestChunkRadius as soon
+    // as they complete the pack stage, before StartGame; the loop's world entry applies it right after switching to pre-spawn.
+    private int _earlyChunkRadius = -1;
+
+    /// <summary>Keeps the latest radius requested before the world entry (network thread).</summary>
+    internal void HoldEarlyChunkRadius(int radius) => Volatile.Write(ref _earlyChunkRadius, Math.Max(0, radius));
+
+    /// <summary>Takes the held radius, if any; exactly one caller gets it.</summary>
+    internal bool TryTakeEarlyChunkRadius(out int radius)
+    {
+        radius = Interlocked.Exchange(ref _earlyChunkRadius, -1);
+        return radius >= 0;
+    }
+
     /// <summary>
     /// Default channel: the join sequence (StartGame + PreSpawn's <c>PublishChunks</c> batch) plus
     /// every latency-sensitive gameplay packet (moves, Death/Respawn, chat, UI, …). Must stay ordered

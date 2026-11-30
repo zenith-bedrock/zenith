@@ -20,6 +20,17 @@ class ResourcePacksSessionHandler : ISessionHandler
     {
         if (header.Id == (int)ProtocolInfo.CLIENT_CACHE_STATUS_PACKET) return true;
 
+        if (header.Id == (int)ProtocolInfo.REQUEST_CHUNK_RADIUS_PACKET)
+        {
+            // Sent before StartGame by clients that do not wait for it (Cinnabar). Answering now would put ChunkRadiusUpdated before
+            // StartGame; dropping it left the join waiting forever. It is held for the world entry, which applies it on the loop.
+            session.HoldEarlyChunkRadius(DataPacket.From<RequestChunkRadiusPacket>(ref stream).Radius);
+            // The world entry may have switched handlers while this packet was in flight: then it has already looked, so apply here.
+            if (!session.IsHandledBy(this) && session.TryTakeEarlyChunkRadius(out var late))
+                ChunkRadiusNegotiation.Apply(session, late, startPreSpawn: true);
+            return true;
+        }
+
         if (header.Id != (int)ProtocolInfo.RESOURCE_PACK_CLIENT_RESPONSE_PACKET) return false;
 
         ResourcePackClientResponsePacket response;

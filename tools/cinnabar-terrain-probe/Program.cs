@@ -150,7 +150,7 @@ try
         stages.Add(new { stage = "table-placed", x = targetX, y = ground, z = targetZ, remaining = containers.Get(28, 6).Count });
         opened = containers.OpenCount;
         await Click(targetX, ground, targetZ, 8);
-        await WaitFor("open crafting table", () => containers.OpenCount > opened && containers.Window == 3 && containers.Type == 1);
+        await WaitFor("open crafting table", () => containers.OpenCount > opened && containers.BlockWindowOpen && containers.Type == 1);
         foreach (var cell in new byte[] { 0, 1, 2, 3, 5, 6, 7, 8 }) await Transfer(28, 2, 13, (byte)(32 + cell), 1);
         await Craft("minecraft:Chest_recipeId");
         await Transfer(60, 50, 28, 6, 1);
@@ -165,7 +165,7 @@ try
         stages.Add(new { stage = "chest-placed", x = targetX, y = ground, z = targetZ + 1, remaining = containers.Get(28, 6).Count });
         opened = containers.OpenCount;
         await Click(targetX, ground, targetZ + 1, 8);
-        await WaitFor("open chest", () => containers.OpenCount > opened && containers.Window == 2 && containers.Type == 0 && containers.ChestSlotCount == 27);
+        await WaitFor("open chest", () => containers.OpenCount > opened && containers.BlockWindowOpen && containers.Type == 0 && containers.ChestSlotCount == 27);
         var beforeDirt = containers.Get(28, 1).Count;
         await Transfer(28, 1, 7, 0, 3);
         if (containers.Get(7, 0).Count != 3 || containers.Get(28, 1).Count != beforeDirt - 3) throw new IOException("Deposit did not conserve dirt.");
@@ -173,7 +173,7 @@ try
         if (containers.Get(7, 0).Count != 0 || containers.Get(28, 1).Count != beforeDirt) throw new IOException("Withdrawal did not conserve dirt.");
         await Close(); opened = containers.OpenCount; var chestUpdates = containers.ChestUpdates;
         await Click(targetX, ground, targetZ + 1, 8);
-        await WaitFor("reopen chest", () => containers.OpenCount > opened && containers.Window == 2 && containers.ChestUpdates > chestUpdates);
+        await WaitFor("reopen chest", () => containers.OpenCount > opened && containers.BlockWindowOpen && containers.Type == 0 && containers.ChestUpdates > chestUpdates);
         if (containers.Get(7, 0).Count != 0) throw new IOException("Reopen resurrected chest contents.");
         await Close();
         stages.Add(new { stage = "chest-open-deposit-withdraw-close-reopen", slots = containers.ChestSlotCount, returnedDirt = beforeDirt });
@@ -203,7 +203,7 @@ try
         async Task Craft(string recipe)
         {
             var updates = containers.UiUpdates;
-            var atTable = containers.Window == 3;
+            var atTable = containers.BlockWindowOpen && containers.Type == 1;
             // Table transactions project counts/stack IDs via ISR, not a full UI snapshot.
             // This scenario's known chest output has the same identity as starter slot 5.
             if (atTable) containers.PredictCraftedChest();
