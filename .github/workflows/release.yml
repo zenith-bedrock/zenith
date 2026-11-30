@@ -21,7 +21,7 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Test
-        run: dotnet test zenith.sln -c Release --nologo -m:1 -p:NodeReuse=false -p:BuildInParallel=false
+        run: dotnet test zenith.sln -c Release --nologo --blame-hang-timeout 5m
 
       - name: Publish linux-x64
         run: |

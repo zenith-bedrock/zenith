@@ -69,6 +69,7 @@ public sealed class TickPacingTests
     /// machine with other work.
     /// </summary>
     [Fact]
+    [Trait("Category", "Timing")] // waits 100 real 5 ms steps
     public void The_precise_waiter_never_wakes_early()
     {
         using var waiter = new PreciseWaiter();

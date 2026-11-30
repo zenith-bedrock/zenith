@@ -4,6 +4,7 @@ using System.Net.Sockets;
 
 namespace Zenith.Raknet.Tests;
 
+[Trait("Category", "Integration")] // binds real sockets or runs a server; left out of the fast loop (docs/dx.md)
 public sealed class RakNetServerLifetimeTests
 {
     [Fact]

@@ -9,6 +9,7 @@ using Zenith.NetherNet.Axolotl.Utils;
 
 namespace Zenith.NetherNet.Tests.Axolotl;
 
+[Trait("Category", "Integration")] // binds real sockets or runs a server; left out of the fast loop (docs/dx.md)
 public class AxolotlLanTests
 {
     [Fact]

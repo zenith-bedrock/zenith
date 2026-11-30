@@ -11,15 +11,28 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Development happens on Windows and the RakNet socket code has a Windows-only path, so both run every change (ADR §199).
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.0.x"
+          global-json-file: global.json
 
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # The whole suite, Integration and Timing tests included. A test that hangs fails the job after 5 minutes with a dump.
       - name: Test
-        run: dotnet test zenith.sln -c Release --nologo -m:1 -p:NodeReuse=false -p:BuildInParallel=false
+        run: dotnet test zenith.sln -c Release --nologo --blame-hang-timeout 5m

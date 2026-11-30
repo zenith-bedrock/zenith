@@ -21,6 +21,7 @@ using System.Globalization;
 
 namespace Zenith.NetherNet.Tests.Axolotl;
 
+[Trait("Category", "Integration")] // binds real sockets or runs a server; left out of the fast loop (docs/dx.md)
 public sealed class AxolotlServerIntegrationTests
 {
     private sealed class Listener : IServerEventListener

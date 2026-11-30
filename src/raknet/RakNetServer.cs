@@ -62,8 +62,11 @@ public class RakNetServer
     public string Motd { get; init; } = "Zenith Bedrock";
     public string SubMotd { get; init; } = "Test";
     public string ListGameMode { get; init; } = "Survival";
-    public int ProtocolVersion { get; init; } = 2193;
-    public string VersionName { get; init; } = "1.26.52";
+    /// <summary>The game protocol the MOTD advertises; the host sets it. The transport carries no game version of its own.</summary>
+    public int ProtocolVersion { get; init; }
+
+    /// <summary>The game version name the MOTD advertises; the host sets it.</summary>
+    public string VersionName { get; init; } = "";
 
     /// <summary>
     /// MOTD “online” count. When set (Zenith wires <c>PlayerManager.Count</c>), list UI

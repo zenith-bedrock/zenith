@@ -58,6 +58,12 @@ Platform-health debt (Online-once, dig/UI on tick, send GC, …) lives in [`robu
 
 ## Workflow suggestions
 
+**Fast inner loop.** Tests that bind real sockets or run a server carry `[Trait("Category", "Integration")]`, and tests that wait on real wall-clock time carry `[Trait("Category", "Timing")]` (ADR §199). Leave both out while iterating, and run the whole suite before a commit (CI always runs all of it, on Linux and Windows):
+
+```bash
+dotnet test zenith.sln -c Release --filter "Category!=Integration&Category!=Timing"
+```
+
 ```text
 1. Read docs/architecture.md + ARCHITECTURE.md + CONTRIBUTING.md. If you use a coding agent, also provide AGENTS.md.
 2. Touch the smallest leaf (`libs/nbt`, `libs/leveldb`, `src/raknet`) when possible
@@ -73,7 +79,7 @@ Platform-health debt (Online-once, dig/UI on tick, send GC, …) lives in [`robu
 12. Double-chest (ADR §56): pairing is World adjacency+facing (`ChestPairing`); open UI is `OpenChestView` 27|54; persist stays two `ct:` blobs of 27 — no BlockActor.
 13. Block gravity (ADR §57/§95): sand/gravel only; `GravitySystem` after `BlockEditSystem`; sparse pending cells (`GravityPendingStore`) spawn a real `falling_block` via the generic `AddActorPacket` while airborne (`FallingBlockStore`), resolving to `UpdateBlock` only on landing — no Tile, no instant column-teleport.
 14. **Delivery hygiene:** closing an audit/ADR gap in the working tree without commit+push the same day is a process failure (dirty &gt; remote). See [`robustness-dx-debt.md`](robustness-dx-debt.md) “Critical delivery risks”.
-15. Leaf CI (`dotnet test`) runs on push/PR; Bedrock E2E is still human / beta-hard — do not treat green unit CI as join/place/chest proof.
+15. CI (`dotnet test`, Linux and Windows, with a 5-minute hang timeout) runs on push/PR; Bedrock E2E is still human / beta-hard — do not treat green unit CI as join/place/chest proof.
 16. Protocol smoke bot (ADR §58): separate repo [`zenith-smoke-bot`](https://github.com/zenith-bedrock/zenith-smoke-bot) (Bun + `bedrock-protocol`) — not mixed into the C# tree; offline join first; does not replace Gate A human client. Keep reference-server compatibility work in a separate harness; never weaken this regression client merely to log into another server.
 17. Reconnect playerdata (ADR §60): world LevelDB `pd:{uuid}` pose + GameMode; reserve Mojang `player_*` keys; no `players/` volume.
 18. Dual storage (ADR §61): ZLDB default; Mojang worlds via `IChunkStorage` backend + offline converter — never mix schemas or silently reinterpret paths.

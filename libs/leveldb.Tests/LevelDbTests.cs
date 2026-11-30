@@ -721,6 +721,7 @@ public class LevelDbTests
     }
 
     [Fact]
+    [Trait("Category", "Timing")] // readers run for 500 ms of wall time
     public async Task Concurrent_overwrites_of_the_same_key_never_produce_a_torn_read()
     {
         // Fase 8 (ADR §118) made TryGet return the array MemTable already owns instead of cloning

@@ -213,5 +213,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 196 | [The client ports speak the domain, not the wire](0196-client-ports-speak-the-domain.md) |
 | 197 | [One immutable config, normalized and validated once](0197-one-immutable-validated-config.md) |
 | 198 | [Events are loop facts; one Franchise key service](0198-loop-only-events-and-one-franchise-key-service.md) |
+| 199 | [CI on Linux and Windows, test categories, no game version in RakNet](0199-ci-matrix-test-categories-and-no-game-version-in-raknet.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

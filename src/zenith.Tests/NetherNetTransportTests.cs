@@ -8,6 +8,7 @@ using Zenith.Server;
 
 namespace Zenith.Tests;
 
+[Trait("Category", "Integration")] // binds real sockets or runs a server; left out of the fast loop (docs/dx.md)
 public sealed class NetherNetTransportTests
 {
     private sealed class RecordingHost : IGameTransportHost
