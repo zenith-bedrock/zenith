@@ -159,8 +159,21 @@ static class ColumnCodec
         return bits;
     }
 
+    /// <summary>The placeholder vanilla uses for a block it cannot resolve; a stateless block, so its canonical key is its name.</summary>
+    internal const string UnknownBlockKey = "minecraft:unknown";
+
     /// <summary>Decodes a stored column; throws <see cref="InvalidDataException"/> when the bytes are not one.</summary>
-    public static WorldColumn Decode(ReadOnlyMemory<byte> data, ChunkCoord coord, int dimensionId, BlockPalette palette)
+    public static WorldColumn Decode(ReadOnlyMemory<byte> data, ChunkCoord coord, int dimensionId, BlockPalette palette) =>
+        Decode(data, coord, dimensionId, palette, lost: null);
+
+    /// <summary>
+    /// Decodes a stored column, keeping what this build cannot read out of the way instead of failing (ADR §203): a block key the
+    /// palette lacks becomes <c>minecraft:unknown</c>, and a block entity type or falling block it lacks is left out. Each is named in
+    /// <paramref name="lost"/>, so the caller can quarantine the original bytes before the column is ever written back. With
+    /// <paramref name="lost"/> null, any of them throws.
+    /// </summary>
+    public static WorldColumn Decode(
+        ReadOnlyMemory<byte> data, ChunkCoord coord, int dimensionId, BlockPalette palette, ICollection<string>? lost)
     {
         try
         {
@@ -171,7 +184,7 @@ static class ColumnCodec
             if (version is < 1 or > Version) throw new InvalidDataException($"Column blob version {version} is not supported.");
 
             var column = new WorldColumn(coord, dimensionId, r.Read7BitEncodedInt());
-            ReadSections(r, column, BlockLayer.Main, palette);
+            ReadSections(r, column, BlockLayer.Main, palette, lost);
 
             var entityCount = r.Read7BitEncodedInt();
             for (var e = 0; e < entityCount; e++)
@@ -183,7 +196,12 @@ static class ColumnCodec
                 var length = r.Read7BitEncodedInt();
                 var bytes = r.ReadBytes(length);
                 if (bytes.Length != length) throw new InvalidDataException("Block entity data is truncated.");
-                if (!BlockEntityTypes.TryGet(typeId, out var type)) continue; // a type this build lacks: dropped, not fatal
+                if (!BlockEntityTypes.TryGet(typeId, out var type))
+                {
+                    if (lost is null) throw new InvalidDataException($"Unknown block entity type '{typeId}'.");
+                    lost.Add($"block entity '{typeId}'");
+                    continue;
+                }
                 var entity = type.Decode(bytes) ?? throw new InvalidDataException($"Block entity '{typeId}' data is not valid.");
                 column.SetEntity(coord.X * 16 + lx, y, coord.Z * 16 + lz, entity);
             }
@@ -200,12 +218,16 @@ static class ColumnCodec
                     if (lx >= 16 || lz >= 16 || !WorldColumn.InRange(originY))
                         throw new InvalidDataException("Fall record is outside its column.");
                     if (!palette.TryGetByCanonicalKey(key, out var blockRuntimeId))
-                        throw new InvalidDataException($"Unknown falling block '{key.Replace('\0', ' ')}'.");
+                    {
+                        if (lost is null) throw new InvalidDataException($"Unknown falling block '{key.Replace('\0', ' ')}'.");
+                        lost.Add($"falling block '{key.Replace('\0', ' ')}'");
+                        continue;
+                    }
                     column.RestorePendingFall(new PendingFall(lx, lz, originY, blockRuntimeId));
                 }
             }
 
-            if (version >= FirstVersionWithLiquid) ReadSections(r, column, BlockLayer.Liquid, palette);
+            if (version >= FirstVersionWithLiquid) ReadSections(r, column, BlockLayer.Liquid, palette, lost);
 
             column.ClearDirty();
             return column;
@@ -215,7 +237,7 @@ static class ColumnCodec
             throw new InvalidDataException("Column blob is truncated.", exception);
         }
     }
-    private static void ReadSections(BinaryReader r, WorldColumn column, BlockLayer layer, BlockPalette palette)
+    private static void ReadSections(BinaryReader r, WorldColumn column, BlockLayer layer, BlockPalette palette, ICollection<string>? lost)
     {
         var sections = r.Read7BitEncodedInt();
         var ids = new int[Section.Volume];
@@ -231,7 +253,11 @@ static class ColumnCodec
             {
                 var key = r.ReadString();
                 if (!palette.TryGetByCanonicalKey(key, out runtime[p]))
-                    throw new InvalidDataException($"Unknown block '{key.Replace('\0', ' ')}'.");
+                {
+                    if (lost is null || !palette.TryGetByCanonicalKey(UnknownBlockKey, out runtime[p]))
+                        throw new InvalidDataException($"Unknown block '{key.Replace('\0', ' ')}'.");
+                    lost.Add($"block '{key.Replace('\0', ' ')}'");
+                }
             }
 
             if (bits == 0)

@@ -217,5 +217,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 200 | [One architecture document in English; the duplications Zenith keeps on purpose](0200-one-architecture-document-and-the-duplications-kept.md) |
 | 201 | [StartGame sends BDS's data-driven block definitions](0201-startgame-sends-bds-data-driven-block-definitions.md) |
 | 202 | [ZLDB never deletes, replays or rewrites what it cannot identify](0202-zldb-never-deletes-what-it-cannot-identify.md) |
+| 203 | [A record the server cannot read in full is quarantined, never overwritten](0203-unreadable-records-are-quarantined-never-overwritten.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

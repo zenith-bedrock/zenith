@@ -29,14 +29,35 @@ sealed class PlayerPersistence
     public bool TryLoadInventory(Guid uuid, Player.PlayerInventory inventory)
     {
         var blob = _storage.GetInventoryAsync(uuid).AsTask().GetAwaiter().GetResult();
-        return blob is not null && PlayerInventorySave.TryLoad(blob, inventory);
+        if (blob is null) return false;
+        var loaded = PlayerInventorySave.TryLoad(blob, inventory);
+        KeepIfLossy(RecordKey.Player(RecordKind.Inventory, uuid), blob, loaded, () => inventory.PackMainBlob());
+        return loaded;
     }
 
     public bool TryLoadInventory(Player.Player player)
     {
         var blob = _storage.GetInventoryAsync(player.Uuid).AsTask().GetAwaiter().GetResult();
-        return blob is not null && PlayerInventorySave.TryLoad(blob, player.Inventory, player.Windows);
+        if (blob is null) return false;
+        var loaded = PlayerInventorySave.TryLoad(blob, player.Inventory, player.Windows);
+        KeepIfLossy(RecordKey.Player(RecordKind.Inventory, player.Uuid), blob, loaded, () => PlayerInventorySave.Pack(player));
+        return loaded;
     }
+
+    /// <summary>
+    /// A stored player record that did not load, or whose loaded state does not encode back to the same bytes, lost something on the
+    /// way in (an unknown item, an older format, a value out of range). Its bytes are quarantined before the next save can replace
+    /// them (ADR §203). An older format that migrates cleanly is quarantined once too, which keeps the original next to the upgrade.
+    /// </summary>
+    private void KeepIfLossy(RecordKey key, byte[] stored, bool loaded, Func<byte[]> reencode)
+    {
+        if (loaded && reencode().AsSpan().SequenceEqual(stored)) return;
+        if (RecordQuarantine.Keep(_storage, key, stored))
+            Logger?.Warning($"Stored {key.Kind} record did not load exactly (loaded={loaded}); its original bytes are quarantined.");
+    }
+
+    /// <summary>Told when a stored record is quarantined (ADR §203).</summary>
+    public Zenith.Logging.ILogger? Logger { get; init; }
 
     public void PersistArmor(Player.Player player)
     {
@@ -47,7 +68,10 @@ sealed class PlayerPersistence
     public bool TryLoadArmor(Guid uuid, Player.PlayerInventory inventory)
     {
         var blob = _storage.GetArmorAsync(uuid).AsTask().GetAwaiter().GetResult();
-        return blob is not null && inventory.TryLoadArmorFromBlob(blob);
+        if (blob is null) return false;
+        var loaded = inventory.TryLoadArmorFromBlob(blob);
+        KeepIfLossy(RecordKey.Player(RecordKind.Armor, uuid), blob, loaded, inventory.PackArmorBlob);
+        return loaded;
     }
 
     public void PersistOffhand(Player.Player player)
@@ -59,7 +83,10 @@ sealed class PlayerPersistence
     public bool TryLoadOffhand(Guid uuid, Player.PlayerInventory inventory)
     {
         var blob = _storage.GetOffhandAsync(uuid).AsTask().GetAwaiter().GetResult();
-        return blob is not null && inventory.TryLoadOffhandFromBlob(blob);
+        if (blob is null) return false;
+        var loaded = inventory.TryLoadOffhandFromBlob(blob);
+        KeepIfLossy(RecordKey.Player(RecordKind.Offhand, uuid), blob, loaded, inventory.PackOffhandBlob);
+        return loaded;
     }
 
     /// <summary>Quit / gamemode Persist — skips unstable identity (ADR §60).</summary>
@@ -105,8 +132,12 @@ sealed class PlayerPersistence
         saturation = 5f;
         exhaustion = 0f;
         var blob = _storage.GetPlayerDataAsync(uuid).AsTask().GetAwaiter().GetResult();
-        return blob is not null && PlayerDataBlob.TryUnpack(
+        if (blob is null) return false;
+        var loaded = PlayerDataBlob.TryUnpack(
             blob, out x, out y, out z, out yaw, out pitch, out mode, out experienceLevel, out experiencePoints,
             out health, out hunger, out saturation, out exhaustion);
+        // A record that fails its checks is kept aside before the player's next save replaces it; a loaded one is not re-encoded here.
+        if (!loaded) KeepIfLossy(RecordKey.Player(RecordKind.PlayerData, uuid), blob, loaded: false, () => []);
+        return loaded;
     }
 }

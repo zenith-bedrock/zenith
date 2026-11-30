@@ -62,6 +62,9 @@ static class SlotBlob
         return stream.ToArray();
     }
 
+    /// <summary>Marks a slot whose item this build does not know while a v6 blob is read; never a real network id.</summary>
+    private const int UnknownItem = int.MinValue;
+
     public static bool TryUnpack(ReadOnlySpan<byte> data, Span<InventorySlot> destination)
     {
         if (data.Length < 1) return false;
@@ -97,8 +100,9 @@ static class SlotBlob
                     if (length is 0 or > MaxIdentifierBytes || data.Length - offset < length) return false;
                     var name = Encoding.UTF8.GetString(data.Slice(offset, length));
                     offset += length;
-                    if (!palette.TryGet(name, out var networkId)) return false;
-                    value = networkId;
+                    // An item this build does not know empties only its own slot; the stored blob is quarantined by the caller,
+                    // which sees that it no longer encodes back the same (ADR §203).
+                    value = palette.TryGet(name, out var networkId) ? networkId : UnknownItem;
                 }
                 else if (kind is (byte)StackKind.Block or 0)
                 {
@@ -124,6 +128,11 @@ static class SlotBlob
                     return false;
                 var tag = tagLength == 0 ? null : Convert.ToBase64String(data.Slice(offset, tagLength));
                 offset += tagLength;
+                if (value == UnknownItem)
+                {
+                    slots[i] = InventorySlot.Empty;
+                    continue;
+                }
                 var id = StackId.Of((StackKind)kind, value, aux, new ItemUserData(damage, tag));
                 slots[i] = count <= 0 || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
             }
@@ -169,7 +178,7 @@ static class SlotBlob
                 var tag = tagLength == 0 ? null : Convert.ToBase64String(data.Slice(offset, tagLength));
                 offset += tagLength;
                 var empty = count <= 0 || (kind == (byte)StackKind.Block && value == Blocks.Air);
-                if (!empty && kind == (byte)StackKind.Item && !TryMigrateItem(value, out value)) return false;
+                if (!empty && kind == (byte)StackKind.Item && !TryMigrateItem(value, out value)) empty = true; // unknown in this build: the slot stays empty (ADR §203)
                 var id = StackId.Of((StackKind)kind, value, aux, new ItemUserData(damage, tag));
                 slots[i] = empty || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
             }
@@ -204,7 +213,7 @@ static class SlotBlob
             if (aux is < 0 or > StackId.MaxAux || damage is < 0 or > ItemUserData.MaxDamage || (isBlock && (aux != 0 || damage != 0)))
                 return false;
             var empty = count <= 0 || (isBlock && value == Blocks.Air);
-            if (!empty && !isBlock && !TryMigrateItem(value, out value)) return false;
+            if (!empty && !isBlock && !TryMigrateItem(value, out value)) empty = true; // unknown in this build: the slot stays empty (ADR §203)
             var id = StackId.Of((StackKind)kindByte, value, aux, new ItemUserData(damage));
             slots[i] = empty || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
         }
@@ -229,7 +238,7 @@ static class SlotBlob
             var count = BinaryPrimitives.ReadInt32LittleEndian(data.Slice(o + 5, 4));
             var isBlock = (StackKind)kindByte == StackKind.Block;
             var empty = count <= 0 || (isBlock && value == Blocks.Air);
-            if (!empty && !isBlock && !TryMigrateItem(value, out value)) return false;
+            if (!empty && !isBlock && !TryMigrateItem(value, out value)) empty = true; // unknown in this build: the slot stays empty (ADR §203)
             var id = StackId.Of((StackKind)kindByte, value);
             slots[i] = empty || id.IsEmpty ? InventorySlot.Empty : new InventorySlot(id, count);
         }

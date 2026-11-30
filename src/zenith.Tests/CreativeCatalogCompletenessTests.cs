@@ -96,7 +96,9 @@ public class CreativeCatalogCompletenessTests
         var destination = new[] { InventorySlot.OfBlock(Blocks.Stone, 3), InventorySlot.OfBlock(Blocks.Stone, 3) };
         Assert.False(SlotBlob.TryUnpack(blob.AsSpan(0, blob.Length - 1), destination));
         Assert.All(destination, slot => Assert.Equal(3, slot.Count));
-        BinaryPrimitives.WriteInt32LittleEndian(blob.AsSpan(18, 4), int.MaxValue);
+        // The first slot's tag length: version, kind, name length (u16), name, aux, damage, count, then the tag length.
+        var tagLengthField = 1 + 1 + 2 + BinaryPrimitives.ReadUInt16LittleEndian(blob.AsSpan(2, 2)) + 4 + 4 + 4;
+        BinaryPrimitives.WriteInt32LittleEndian(blob.AsSpan(tagLengthField, 4), int.MaxValue);
         Assert.False(SlotBlob.TryUnpack(blob, destination));
         Assert.All(destination, slot => Assert.Equal(3, slot.Count));
     }

@@ -101,7 +101,7 @@ sealed class World
         _logger = logger;
         _writes = new WriteBehind(logger);
         Environment = new WorldEnvironment(this);
-        Persistence = new PlayerPersistence(storage, _writes);
+        Persistence = new PlayerPersistence(storage, _writes) { Logger = logger };
         _generationDiagnostics = generationDiagnostics;
         _generationWorkers = generationWorkers;
         _generationBroker = new WorldGenerationBroker(generationWorkers, GenerateColumnCoreAsync, generationDiagnostics);
@@ -216,15 +216,28 @@ sealed class World
     {
         if (stored is not null)
         {
+            // What this build cannot read is never overwritten: the stored bytes are quarantined first (ADR §203). A column with
+            // blocks it does not know keeps everything else, those blocks shown as minecraft:unknown; an unreadable one regenerates.
+            var lost = new List<string>();
             try
             {
-                var column = ColumnCodec.Decode(stored, coord, _overworld.WireId, Blocks.Palette);
+                var column = ColumnCodec.Decode(stored, coord, _overworld.WireId, Blocks.Palette, lost);
+                if (lost.Count > 0)
+                {
+                    RecordQuarantine.Keep(_storage, RecordKey.Column(coord), stored);
+                    _logger?.Warning(
+                        $"Stored column {coord.X},{coord.Z} has what this build cannot read ({string.Join(", ", lost.Distinct().Take(5))}" +
+                        $"{(lost.Count > 5 ? ", ..." : "")}); its original bytes are quarantined and the rest is loaded.");
+                }
                 _generationDiagnostics?.RecordLoaded();
                 return column;
             }
-            catch (InvalidDataException exception)
+            catch (Exception exception) when (exception is InvalidDataException or FormatException or EndOfStreamException
+                                                  or ArgumentException or OverflowException or IOException)
             {
-                _logger?.Warning($"Stored column {coord.X},{coord.Z} is unreadable ({exception.Message}); regenerating it.");
+                RecordQuarantine.Keep(_storage, RecordKey.Column(coord), stored);
+                _logger?.Warning(
+                    $"Stored column {coord.X},{coord.Z} is unreadable ({exception.Message}); its bytes are quarantined and it is regenerated.");
             }
         }
 

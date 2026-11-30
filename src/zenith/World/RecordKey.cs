@@ -23,6 +23,9 @@ enum RecordKind : byte
     /// <see cref="RecordKey.Module"/>. The world stores the bytes and never reads them.
     /// </summary>
     ModuleState = 0x12,
+
+    /// <summary>A record kept aside because it could not be read in full (ADR §203).</summary>
+    Quarantine = 0x20,
 }
 
 /// <summary>
@@ -60,11 +63,20 @@ readonly record struct RecordKey(RecordKind Kind, long A = 0, long B = 0)
         return new RecordKey(RecordKind.ModuleState, unchecked((long)hash));
     }
 
+    /// <summary>Where <paramref name="original"/> is kept when it cannot be read in full: the FNV-1a 64 hash of its encoded key.</summary>
+    public static RecordKey Quarantine(RecordKey original)
+    {
+        var hash = 14695981039346656037UL;
+        foreach (var b in original.ToBytes())
+            hash = (hash ^ b) * 1099511628211UL;
+        return new RecordKey(RecordKind.Quarantine, unchecked((long)hash));
+    }
+
     public int EncodedLength => Kind switch
     {
         RecordKind.Column => ColumnLength,
         RecordKind.Inventory or RecordKind.Armor or RecordKind.Offhand or RecordKind.PlayerData => PlayerLength,
-        RecordKind.ModuleState => ModuleLength,
+        RecordKind.ModuleState or RecordKind.Quarantine => ModuleLength,
         _ => 1,
     };
 
@@ -82,7 +94,7 @@ readonly record struct RecordKey(RecordKind Kind, long A = 0, long B = 0)
                 BinaryPrimitives.WriteInt64BigEndian(destination[1..], A);
                 BinaryPrimitives.WriteInt64BigEndian(destination[9..], B);
                 break;
-            case RecordKind.ModuleState:
+            case RecordKind.ModuleState or RecordKind.Quarantine:
                 BinaryPrimitives.WriteInt64BigEndian(destination[1..], A);
                 break;
         }

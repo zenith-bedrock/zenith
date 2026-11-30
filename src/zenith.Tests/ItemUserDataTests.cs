@@ -79,7 +79,10 @@ public class ItemUserDataTests
     {
         var slots = new InventorySlot[1];
         slots[0] = new InventorySlot(StackId.FromItem(299, damage: 5), 1);
-        const int damageField = 1 + 1 + 4 + 4; // version, kind, value, aux
+        // v6 writes an item by name: version, kind, name length (u16), name, aux, then damage. The offset follows the name, so the
+        // corruption lands on damage and not inside the name (an unknown name only empties its slot, ADR §203).
+        var packed = SlotBlob.Pack(slots);
+        var damageField = 1 + 1 + 2 + BinaryPrimitives.ReadUInt16LittleEndian(packed.AsSpan(2, 2)) + 4;
 
         var negative = SlotBlob.Pack(slots);
         BinaryPrimitives.WriteInt32LittleEndian(negative.AsSpan(damageField, 4), -1);
@@ -90,7 +93,8 @@ public class ItemUserDataTests
         Assert.False(SlotBlob.TryUnpack(tooBig, new InventorySlot[1]));
 
         var onBlock = SlotBlob.Pack([InventorySlot.OfBlock(Blocks.Dirt, 1)]);
-        BinaryPrimitives.WriteInt32LittleEndian(onBlock.AsSpan(damageField, 4), 3);
+        const int blockDamageField = 1 + 1 + 4 + 4; // a block slot: version, kind, runtime id, aux
+        BinaryPrimitives.WriteInt32LittleEndian(onBlock.AsSpan(blockDamageField, 4), 3);
         Assert.False(SlotBlob.TryUnpack(onBlock, new InventorySlot[1]));
     }
 }

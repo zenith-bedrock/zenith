@@ -26,11 +26,18 @@ class WriteBehindStorage : IChunkStorage, IDisposable
     private readonly Thread _worker;
     private volatile bool _stopping;
     private bool _disposed;
+    private readonly Action<string>? _report;
+    private long _writeFailures;
+
+    /// <summary>Drains that failed since boot (ADR §203); the records they held stayed pending and were retried.</summary>
+    public long WriteFailures => Interlocked.Read(ref _writeFailures);
 
     /// <param name="drainInterval">How often the worker writes what accumulated; <see cref="DrainIntervalMs"/> unless a test needs it longer.</param>
-    public WriteBehindStorage(IRecordStore store, TimeSpan? drainInterval = null)
+    /// <param name="report">Told when a background drain fails; the worker keeps the records pending and retries with backoff.</param>
+    public WriteBehindStorage(IRecordStore store, TimeSpan? drainInterval = null, Action<string>? report = null)
     {
         _store = store;
+        _report = report;
         _drainInterval = drainInterval ?? TimeSpan.FromMilliseconds(DrainIntervalMs);
         if (_drainInterval <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(drainInterval), drainInterval, "The drain interval must be positive.");
         _worker = new Thread(Run) { IsBackground = true, Name = "WriteBehind" };
@@ -66,11 +73,26 @@ class WriteBehindStorage : IChunkStorage, IDisposable
 
     private void Run()
     {
+        // A failed write (disk full, an I/O error) leaves every record pending: the store throws before anything is removed. The worker
+        // reports it and retries, backing off up to 30 s, instead of dying and taking the pending writes with it (ADR §203).
+        var wait = _drainInterval;
         while (!_stopping)
         {
-            _signal.WaitOne(_drainInterval);
+            _signal.WaitOne(wait);
             if (_stopping) break; // Dispose drains durably itself
-            Drain(durable: false);
+            try
+            {
+                Drain(durable: false);
+                wait = _drainInterval;
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                Interlocked.Increment(ref _writeFailures);
+                wait = TimeSpan.FromMilliseconds(Math.Min(30_000, Math.Max(wait.TotalMilliseconds * 2, 250)));
+                _report?.Invoke(
+                    $"World storage write failed ({exception.GetType().Name}: {exception.Message}); {_pending.Count} records stay pending, " +
+                    $"retrying in {wait.TotalSeconds:0.#} s.");
+            }
         }
     }
 
