@@ -71,11 +71,18 @@ public class DebugLoggingTests
         var count = 12345;
         logger.Debug($"warm {name} {count}");
 
+        const int calls = 100_000;
+        for (var i = 0; i < calls; i++) // the measured call shape, warmed so the loop runs optimised code
+            logger.Debug($"Dropped place from {name}: queue {count} {i}");
+
         var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++)
+        for (var i = 0; i < calls; i++)
             logger.Debug($"Dropped place from {name}: queue {count} {i}");
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
-        Assert.Equal(0, allocated);
+        // Per call, nothing: one allocation per call (a string, a boxed int) would be at least 24 bytes each, 2.4 MB in all. What the
+        // counter can still pick up under a loaded test run is a one-off allocation the runtime makes on this thread while the loop runs
+        // (tiered compilation's background work being restarted from the thread that crossed a call threshold), which is not per call.
+        Assert.True(allocated < calls, $"{allocated} bytes allocated over {calls} disabled debug calls");
     }
 }

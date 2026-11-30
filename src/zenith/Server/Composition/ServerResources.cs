@@ -34,9 +34,11 @@ sealed record ServerResources(
         });
         var blocks = LoadStage("block palette", () =>
         {
-            var palette = BlockPaletteLoader.FromEmbeddedResource();
-            global::Zenith.World.Blocks.Load(palette);
-            return palette;
+            // The block tables are process-wide and immutable once loaded (ADR §185, §186). A second load in the same process (a test,
+            // an in-process restart) reuses them: replacing them would hand every holder of a block family (the random-tick behaviours,
+            // the light filters) a family the catalog no longer knows, in the middle of whatever is running.
+            global::Zenith.World.Blocks.EnsureLoadedEmbedded();
+            return global::Zenith.World.Blocks.Palette;
         });
         var items = LoadStage("item palette and block tables", () =>
         {

@@ -137,14 +137,6 @@ static class Blocks
     public const int FlatSpawnY = -60;
     public const float PlayerEyeHeight = 1.62f;
 
-    public static void Load(BlockPalette palette)
-    {
-        ArgumentNullException.ThrowIfNull(palette);
-        var loaded = Build(palette);
-        lock (LoadGate)
-            _loaded = loaded;
-    }
-
     private static Loaded Build(BlockPalette palette)
     {
         var b = new Loaded();

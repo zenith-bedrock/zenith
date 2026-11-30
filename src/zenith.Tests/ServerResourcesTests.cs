@@ -18,6 +18,27 @@ public sealed class ServerResourcesTests
         Assert.True(resources.Recipes.Count > 0);
     }
 
+    /// <summary>
+    /// The block tables are loaded once per process (ADR §185, §186). Loading the resources again (a test, an in-process restart) must not
+    /// swap the catalog under running code: a random-tick behaviour registered before the second load still finds grass after it. Swapping
+    /// it made grass stop spreading in whatever test happened to run alongside one that booted a server.
+    /// </summary>
+    [Fact]
+    public void Loading_the_resources_again_keeps_the_block_catalog_running_code_holds()
+    {
+        _ = ServerResources.Load(new NullLogger());
+        var palette = Blocks.Palette;
+        var grassFamily = Blocks.Catalog.States.FamilyOf(Blocks.GrassBlock);
+        var behaviors = Zenith.Gameplay.WorldInteraction.RandomTicks.RandomTickBehaviors.Default();
+
+        var again = ServerResources.Load(new NullLogger());
+
+        Assert.Same(palette, again.Blocks);
+        Assert.Same(palette, Blocks.Palette);
+        Assert.Same(grassFamily, Blocks.Catalog.States.FamilyOf(Blocks.GrassBlock));
+        Assert.True(behaviors.TryGet(Blocks.GrassBlock, out _));
+    }
+
     private sealed class NullLogger : ILogger
     {
         public void Debug(string message) { }
