@@ -36,10 +36,12 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
         short biomeType = StartGamePacket.SpawnBiomeTypeDefault,
         string biomeName = "",
         IReadOnlyList<GameRule>? gameRules = null,
-        int difficulty = StartGamePacket.DefaultDifficulty)
+        int difficulty = StartGamePacket.DefaultDifficulty,
+        IReadOnlyList<StartGamePacket.BlockDefinition>? blocks = null)
     {
         _session.SendDataPacket(new StartGamePacket
         {
+            Blocks = blocks ?? [],
             LevelName = levelName,
             EntityId = entityRuntimeId,
             PositionX = x,

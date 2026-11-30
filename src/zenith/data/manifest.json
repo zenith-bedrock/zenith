@@ -115,6 +115,13 @@
    "bedrock_version": "1.26.63.1",
    "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 036_camera_presets.bin (sha256 5cea450cbd4b48de442512d6efa3889d85c538f24e101371528fa3ebc566d0df), decoded with the server's typed packets; re-encoded equal to the capture (JoinDataGoldenTests)."
   },
+  "join/start_game_blocks.nbt": {
+   "sha256": "77678121e479122e4e224584fe8e82988b7674e510b5c7450fc7e1bc3caf8381",
+   "bytes": 74539,
+   "protocol": 2225,
+   "bedrock_version": "1.26.63.1",
+   "source": "`bedrock-data join-data` from bds-reference/out/join (BDS 1.26.63.1 join capture) 009_start_game.bin (sha256 5adda54a2f7804fef9f65df36a3d39b909fa4255bffcd3b524656c38a236bb94): StartGame's 98 data-driven block definitions (name and component properties, the network NBT as sent) stored as one compound {blocks: [{name, properties}]}; each equals the capture's (StartGameBdsGoldenTests, ADR 201)."
+  },
   "join/entity_identifiers.nbt": {
    "sha256": "5f01f36caa4ea927e62a544b9e887415bdc43c3d4a7a3e994299871d589036bb",
    "bytes": 8971,

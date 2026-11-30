@@ -215,5 +215,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 198 | [Events are loop facts; one Franchise key service](0198-loop-only-events-and-one-franchise-key-service.md) |
 | 199 | [CI on Linux and Windows, test categories, no game version in RakNet](0199-ci-matrix-test-categories-and-no-game-version-in-raknet.md) |
 | 200 | [One architecture document in English; the duplications Zenith keeps on purpose](0200-one-architecture-document-and-the-duplications-kept.md) |
+| 201 | [StartGame sends BDS's data-driven block definitions](0201-startgame-sends-bds-data-driven-block-definitions.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

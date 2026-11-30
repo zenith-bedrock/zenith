@@ -105,7 +105,8 @@ static class JoinSequence
             biomeType: StartGamePacket.SpawnBiomeTypeDefault,
             biomeName: "",
             gameRules: context.Level.Rules.Snapshot,
-            difficulty: (int)context.Level.Difficulty.Value);
+            difficulty: (int)context.Level.Difficulty.Value,
+            blocks: context.JoinData.StartGameBlocks);
         world.SendJoinData(join.EntityProperties);
         world.SendJoinData(join.ItemRegistry);
         world.SendWorldSpawnPosition(spawnX, spawnY, spawnZ);

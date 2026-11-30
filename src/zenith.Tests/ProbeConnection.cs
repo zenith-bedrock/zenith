@@ -36,7 +36,17 @@ sealed class ProbeConnection : IGameTransportConnection
     private void Keep(ReadOnlyMemory<byte> batch)
     {
         lock (_sent) _sent.Add(batch.ToArray());
+        if (Answer is not { } answer) return;
+        var packets = new List<ReceivedPacket>();
+        Unbatch(batch.ToArray(), packets);
+        foreach (var packet in packets) answer(packet);
     }
+
+    /// <summary>
+    /// Called with each packet the moment the server sends it, so a test can answer with zero latency, as a fast client does. Set it
+    /// after compression is negotiated: the packets are also kept for <see cref="Drain"/>.
+    /// </summary>
+    public Action<ReceivedPacket>? Answer { get; set; }
     public void FlushOutgoing() { }
     public void Disconnect() => IsClosed = true;
 

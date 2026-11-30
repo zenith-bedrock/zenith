@@ -62,12 +62,17 @@ internal sealed class JoinDataCommand : Command<JoinDataCommand.Settings>
         JoinData.DecodeBody<JigsawStructureDataPacket>(jigsaw);
         File.WriteAllBytes(Path.Combine(s.Data, JoinData.JigsawStructuresFile), jigsaw);
 
+        // StartGame's data-driven block definitions (ADR §201): the only part of StartGame that is the same for every player.
+        var startGame = JoinData.DecodeBody<StartGamePacket>(Body("start_game"));
+        File.WriteAllBytes(Path.Combine(s.Data, JoinData.StartGameBlocksFile), NbtCodec.Encode(
+            new NbtNamedTag("", NbtTag.Compound(JoinData.WriteStartGameBlocks(startGame.Blocks))), NbtEncoding.Network));
+
         JoinData.DecodeBody<PlayerFogPacket>(Body("player_fog")).FogStack.ToList().ForEach(f =>
             throw new InvalidDataException($"BDS sent fog '{f}'; Zenith models the empty vanilla stack."));
         JoinData.DecodeBody<CameraSplinePacket>(Body("camera_spline"));
 
         AnsiConsole.MarkupLineInterpolated(System.Globalization.CultureInfo.InvariantCulture,
-            $"voxel shapes {voxel.Shapes.Length}, entity properties {properties.Length}, trim {trim.Patterns.Length}/{trim.Materials.Length}, biomes {biomes.Biomes.Length}. Run `bedrock-data manifest` next.");
+            $"voxel shapes {voxel.Shapes.Length}, entity properties {properties.Length}, trim {trim.Patterns.Length}/{trim.Materials.Length}, biomes {biomes.Biomes.Length}, StartGame blocks {startGame.Blocks.Count}. Run `bedrock-data manifest` next.");
         return 0;
     }
 }

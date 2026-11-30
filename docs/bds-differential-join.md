@@ -119,3 +119,7 @@ Still declared differences:
 
 Chunk contents and terrain, entity metadata, movement, every packet after the first 8 s, and anything a real client does with these
 packets. The differences above say what Zenith leaves out; they do not say which omissions a client visibly tolerates.
+
+## Since ADR §201
+
+StartGame carries BDS's 98 data-driven block definitions, taken from the capture (`data/join/start_game_blocks.nbt`) and equal to it byte for byte. `ServerBlockStateChecksum` (0) and server-authoritative sound (off) still differ.

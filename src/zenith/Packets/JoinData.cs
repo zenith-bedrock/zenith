@@ -20,6 +20,8 @@ sealed class JoinData
     public required CameraAimAssistPresetsPacket CameraAimAssistPresets { get; init; }
     public required BiomeDefinitionListPacket BiomeDefinitions { get; init; }
     public required JigsawStructureDataPacket JigsawStructures { get; init; }
+    /// <summary>The data-driven block definitions BDS sends in StartGame (ADR §201): each block's name and component properties.</summary>
+    public required IReadOnlyList<StartGamePacket.BlockDefinition> StartGameBlocks { get; init; }
     /// <summary>Vanilla sends an empty fog stack and no camera splines; both are built here, not loaded.</summary>
     public PlayerFogPacket PlayerFog { get; } = new();
     public CameraSplinePacket CameraSpline { get; } = new();
@@ -41,6 +43,7 @@ sealed class JoinData
     public const string CameraAimAssistPresetsFile = "join/camera_aim_assist_presets.json";
     public const string BiomeDefinitionsFile = "join/biome_definitions.json";
     public const string JigsawStructuresFile = "jigsaw_structures_data.nbt";
+    public const string StartGameBlocksFile = "join/start_game_blocks.nbt";
 
     public static JoinData LoadEmbedded(Assembly? assembly = null)
     {
@@ -71,7 +74,44 @@ sealed class JoinData
             CameraAimAssistPresets = new CameraAimAssistPresetsPacket { Categories = aim.Categories, Presets = aim.Presets, Operation = aim.Operation },
             BiomeDefinitions = new BiomeDefinitionListPacket { Biomes = biomes.Biomes, Strings = biomes.Strings },
             JigsawStructures = new JigsawStructureDataPacket { Body = SingleCompound(Bytes(JigsawStructuresFile), JigsawStructuresFile) },
+            StartGameBlocks = ReadStartGameBlocks(SingleCompound(Bytes(StartGameBlocksFile), StartGameBlocksFile)),
         };
+    }
+
+    /// <summary>
+    /// The StartGame block definitions as stored: one network-NBT compound <c>{blocks: [{name, properties}]}</c>, in BDS's order. The
+    /// properties are kept as the NBT BDS sent, so StartGame re-encodes them byte for byte.
+    /// </summary>
+    internal static NbtCompound WriteStartGameBlocks(IReadOnlyList<StartGamePacket.BlockDefinition> blocks)
+    {
+        var list = new NbtList(NbtType.Compound);
+        foreach (var block in blocks)
+        {
+            var entry = new NbtCompound();
+            entry.Set("name", NbtTag.String(block.Name));
+            entry.Set("properties", NbtTag.Compound(block.Properties));
+            list.Add(NbtTag.Compound(entry));
+        }
+
+        var root = new NbtCompound();
+        root.Set("blocks", NbtTag.List(list));
+        return root;
+    }
+
+    private static IReadOnlyList<StartGamePacket.BlockDefinition> ReadStartGameBlocks(NbtCompound root)
+    {
+        if (!root.TryGetList("blocks", out var list))
+            throw new InvalidOperationException($"{StartGameBlocksFile} has no blocks list.");
+        var blocks = new List<StartGamePacket.BlockDefinition>(list.Count);
+        foreach (var tag in list.Items)
+        {
+            var entry = tag.AsCompound();
+            if (!entry.TryGetString("name", out var name) || !entry.TryGetCompound("properties", out var properties))
+                throw new InvalidOperationException($"{StartGameBlocksFile}: a block needs a name and properties.");
+            blocks.Add(new StartGamePacket.BlockDefinition(name, properties));
+        }
+
+        return blocks;
     }
 
     private static NbtCompound SingleCompound(byte[] bytes, string name)

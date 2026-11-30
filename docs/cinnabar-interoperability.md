@@ -102,6 +102,10 @@ itself. `ClientJourneyTests` covers Cinnabar's order; restoring the old drop mak
 **The probe was stale.** It still expected the fixed window ids from before ADR §188 (crafting table 3, chest 2). It now accepts
 any block window id in 1..99 and identifies the window by its type, as the contract defines.
 
+**Second run, same day (ADR §201 build):** StartGame now carries BDS's 98 data-driven block definitions. That run exposed a second race of the same kind. The spawn signal went out before the session switched to the spawn-response handler, so Cinnabar's immediate `SetLocalPlayerAsInitialized` reached the pre-spawn handler and was dropped. The player never entered the world, and the later terrain moves failed.
+
+Now the switch comes first and the signal second. `ClientJourneyTests.A_client_that_answers_the_spawn_signal_instantly_enters_the_world` answers inside the send itself, and it fails with the old order. With both fixes the terrain route, `--containers` and `--drop` all pass on fresh worlds.
+
 **Side observation, not fixed:** starting a second server on a port still held by one that is shutting down crashes with an
 unhandled `SocketException` from `RakNetServer` instead of a clear startup error.
 

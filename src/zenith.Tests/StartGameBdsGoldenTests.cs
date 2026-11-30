@@ -69,4 +69,18 @@ public class StartGameBdsGoldenTests
         // blue are equal here, so their order is still unproven (ADR §92).
         Assert.Equal(0xFFEDEDEDu, entry.Color);
     }
+
+    [Fact]
+    public void Zenith_sends_the_data_driven_block_definitions_BDS_sends()
+    {
+        var bds = DecodeBody<StartGamePacket>(Fixture("009_start_game.bin")).Blocks;
+        var zenith = JoinData.LoadEmbedded().StartGameBlocks; // ADR §201
+
+        Assert.Equal(bds.Select(b => b.Name), zenith.Select(b => b.Name));
+        for (var i = 0; i < bds.Count; i++)
+            Assert.Equal(Encode(bds[i].Properties), Encode(zenith[i].Properties));
+
+        static byte[] Encode(Zenith.Nbt.NbtCompound properties) =>
+            Zenith.Nbt.NbtCodec.Encode(new Zenith.Nbt.NbtNamedTag("", Zenith.Nbt.NbtTag.Compound(properties)), Zenith.Nbt.NbtEncoding.Network);
+    }
 }

@@ -111,6 +111,49 @@ public sealed class ClientJourneyTests
         Assert.True(startGame >= 0 && radiusUpdated > startGame, "ChunkRadiusUpdated must follow StartGame");
     }
 
+    /// <summary>
+    /// Found with the real Cinnabar core: it answers the spawn signal with SetLocalPlayerAsInitialized at once. The server switched to
+    /// the spawn-response handler only after sending the signal, so the answer reached the pre-spawn handler, was dropped, and the
+    /// player never entered the world. This client answers inside the send itself, the fastest a client can be.
+    /// </summary>
+    [Fact]
+    public async Task A_client_that_answers_the_spawn_signal_instantly_enters_the_world()
+    {
+        var fx = new IntentTestFixture();
+        var client = new ProbeConnection(new GameSessionHost(fx.Context), "Instant");
+        client.Send(new RequestNetworkSettingsPacket { ProtocolVersion = ServerIdentity.ProtocolVersion });
+        client.Drain();
+        client.Send(SelfSignedLogin("Instant"));
+        client.Drain();
+        client.Send(ClientPacket.ResourcePackResponse(ResourcePackClientResponsePacket.STATUS_HAVE_ALL_PACKS));
+        client.Send(ClientPacket.ResourcePackResponse(ResourcePackClientResponsePacket.STATUS_COMPLETED));
+        client.Drain();
+        new Zenith.Session.JoinSystem().Tick(fx.Clock, fx.Players.Online);
+        client.Drain();
+
+        var player = Assert.Single(fx.Players.Online);
+        client.Answer = packet =>
+        {
+            if (IsPlayerSpawn(packet))
+                client.Send(new SetLocalPlayerAsInitializedPacket { ActorRuntimeId = (ulong)player.RuntimeId });
+        };
+        client.Send(new RequestChunkRadiusPacket { Radius = 4, MaxRadius = 4 });
+
+        var streaming = new Zenith.Session.ChunkStreamSystem(fx.World);
+        var join = new Zenith.Session.JoinSystem();
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (!player.IsInGame && DateTime.UtcNow < deadline)
+        {
+            fx.Clock.AdvanceBy(1);
+            streaming.Tick(fx.Clock, fx.Players.Online);
+            join.Tick(fx.Clock, fx.Players.Online);
+            client.Drain();
+            await Task.Delay(5);
+        }
+
+        Assert.True(player.IsInGame, "the instant SetLocalPlayerAsInitialized must not be dropped");
+    }
+
     [Fact]
     public async Task A_client_receives_the_world_and_the_spawn_signal_after_requesting_a_view_distance()
     {

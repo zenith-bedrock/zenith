@@ -290,6 +290,11 @@ sealed class ChunkStreamSystem : IGameSystem
                     || session.WorldStreamCompletedThrough < publication.ReadyBarrierSequence)
                     return;
 
+                // The client answers the spawn signal at once, so it is let into the spawn-response stage before the signal is sent: a
+                // fast client's SetLocalPlayerAsInitialized must not reach the pre-spawn handler, which drops it (found with Cinnabar).
+                player.IsSpawning = true;
+                session.SetHandler(new SpawnResponseSessionHandler());
+
                 // The join's spawn release (ADR §190): health, position, the spawn signal, recipes, weather.
                 JoinSequence.SpawnRelease(player);
                 publication.SpawnReleased = true;
@@ -298,8 +303,6 @@ sealed class ChunkStreamSystem : IGameSystem
                     $"{publication.ReadyColumnsQueued}/{publication.ReadyColumnsRequired} central columns, " +
                     $"{publication.ColumnIndex} columns queued; continuing view stream in background " +
                     $"(load {load.LoadElapsedMilliseconds} ms)");
-                player.IsSpawning = true;
-                session.SetHandler(new SpawnResponseSessionHandler());
             }
 
             if (load.Reader.Completion.IsCompleted
