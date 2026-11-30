@@ -294,17 +294,22 @@ public class ChunkStreamIntentTests
         var system = new ChunkStreamSystem(fx.World);
         var fullViewCount = (viewRadius * 2 + 1) * (viewRadius * 2 + 1);
         var known = new List<(int X, int Z)>();
+        // Each tick waits for the stream worker to send what that tick queued, as the 50 ms between real ticks lets it. Ticking back to
+        // back instead raced the worker: on a loaded machine the loop queued the whole view (8 columns a tick) before the worker had
+        // confirmed the central ones, so the release, though it never waits for the outer ring, saw every column already queued.
         var readyObserved = SpinWait.SpinUntil(() =>
         {
             FlushRaknet(fx.Players);
             system.Tick(fx.Clock, fx.Players.Online);
-            player.Chunks.CopyKnown(known);
+            Assert.True(SpinWait.SpinUntil(() => player.Session.WorldStreamIdle, TimeSpan.FromSeconds(30)), "the stream worker never caught up");
             return player.IsSpawning;
         }, TimeSpan.FromSeconds(60));
 
         Assert.True(readyObserved, "spawn must be released after the central ready radius is transmitted");
         player.Chunks.CopyKnown(known);
-        Assert.InRange(known.Count, 1, fullViewCount - 1);
+        // The central (2·2+1)² = 25 columns, queued 8 a tick, are all queued by the fourth tick and confirmed before the fifth, which releases
+        // the spawn with the outer ring still unsent.
+        Assert.InRange(known.Count, 25, fullViewCount - 1);
         Assert.False(player.IsInGame);
     }
 
