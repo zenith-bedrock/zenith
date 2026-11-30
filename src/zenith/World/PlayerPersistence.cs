@@ -19,7 +19,7 @@ sealed class PlayerPersistence
     public void PersistInventory(Player.Player player)
     {
         if (!player.IdentityStable) return;
-        _writes.Observe(_storage.PutInventoryAsync(player.Uuid, PlayerInventorySave.Pack(player)), "PutInventory");
+        _writes.Observe(_storage.PutInventoryAsync(player.StorageId, PlayerInventorySave.Pack(player)), "PutInventory");
     }
 
     /// <summary>Raw Put for tests / loaders — prefer <see cref="PersistInventory(Player.Player)"/> on live sessions.</summary>
@@ -37,10 +37,10 @@ sealed class PlayerPersistence
 
     public bool TryLoadInventory(Player.Player player)
     {
-        var blob = _storage.GetInventoryAsync(player.Uuid).AsTask().GetAwaiter().GetResult();
+        var blob = _storage.GetInventoryAsync(player.StorageId).AsTask().GetAwaiter().GetResult();
         if (blob is null) return false;
         var loaded = PlayerInventorySave.TryLoad(blob, player.Inventory, player.Windows);
-        KeepIfLossy(RecordKey.Player(RecordKind.Inventory, player.Uuid), blob, loaded, () => PlayerInventorySave.Pack(player));
+        KeepIfLossy(RecordKey.Player(RecordKind.Inventory, player.StorageId), blob, loaded, () => PlayerInventorySave.Pack(player));
         return loaded;
     }
 
@@ -62,7 +62,7 @@ sealed class PlayerPersistence
     public void PersistArmor(Player.Player player)
     {
         if (!player.IdentityStable) return;
-        _writes.Observe(_storage.PutArmorAsync(player.Uuid, player.Inventory.PackArmorBlob()), "PutArmor");
+        _writes.Observe(_storage.PutArmorAsync(player.StorageId, player.Inventory.PackArmorBlob()), "PutArmor");
     }
 
     public bool TryLoadArmor(Guid uuid, Player.PlayerInventory inventory)
@@ -77,7 +77,7 @@ sealed class PlayerPersistence
     public void PersistOffhand(Player.Player player)
     {
         if (!player.IdentityStable) return;
-        _writes.Observe(_storage.PutOffhandAsync(player.Uuid, player.Inventory.PackOffhandBlob()), "PutOffhand");
+        _writes.Observe(_storage.PutOffhandAsync(player.StorageId, player.Inventory.PackOffhandBlob()), "PutOffhand");
     }
 
     public bool TryLoadOffhand(Guid uuid, Player.PlayerInventory inventory)
@@ -112,7 +112,7 @@ sealed class PlayerPersistence
             player.Hunger,
             player.Saturation,
             player.Exhaustion);
-        _writes.Observe(_storage.PutPlayerDataAsync(player.Uuid, blob), "PutPlayerData");
+        _writes.Observe(_storage.PutPlayerDataAsync(player.StorageId, blob), "PutPlayerData");
     }
 
     /// <summary>

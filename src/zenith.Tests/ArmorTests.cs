@@ -198,7 +198,7 @@ public class ArmorTests
         // A fresh session for the same identity — mirrors LoginSessionHandler's post-TryAdd load,
         // without standing up the full login handshake.
         var reconnected = fx.AddPlayer("persisted-reconnect");
-        Assert.True(fx.World.Persistence.TryLoadArmor(player.Uuid, reconnected.Inventory));
+        Assert.True(fx.World.Persistence.TryLoadArmor(player.StorageId, reconnected.Inventory));
 
         Assert.Equal(IronHelmet(fx), (short)reconnected.Inventory.GetArmor(PlayerInventory.ArmorHelmetSlot).Id.Value);
     }

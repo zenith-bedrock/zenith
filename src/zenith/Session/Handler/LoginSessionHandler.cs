@@ -93,7 +93,15 @@ class LoginSessionHandler : ISessionHandler
             packet.AuthInfo.Certificate,
             packet.ClientDataJwt);
 
-        var player = CreatePlayer(session, identity, TrustOf(authType, identity));
+        var trust = TrustOf(authType, identity);
+        if (trust != Zenith.Gameplay.Permissions.IdentityTrust.Authenticated && !Zenith.Player.PlayerNames.IsValidSelfAsserted(identity.DisplayName))
+        {
+            session.Context.Logger.Warning($"Rejected login: self-asserted name {System.Text.Json.JsonSerializer.Serialize(identity.DisplayName)} is not allowed.");
+            session.DisconnectWithMessage("Invalid player name.");
+            return;
+        }
+
+        var player = CreatePlayer(session, identity, trust);
         session.Context.Logger.Info(
             $"Identity for '{player.Username}': uuid={player.Uuid:D} trust={player.Trust} " +
             "(list the uuid under permissions.operators to make an authenticated player an administrator).");
@@ -245,11 +253,11 @@ class LoginSessionHandler : ISessionHandler
             loaded
                 ? $"Inventory load hit for '{player.Username}' uuid={player.Uuid:D}"
                 : $"Inventory load miss for '{player.Username}' uuid={player.Uuid:D} (starter/empty bag)");
-        world.Persistence.TryLoadArmor(player.Uuid, player.Inventory);
-        world.Persistence.TryLoadOffhand(player.Uuid, player.Inventory);
+        world.Persistence.TryLoadArmor(player.StorageId, player.Inventory);
+        world.Persistence.TryLoadOffhand(player.StorageId, player.Inventory);
 
         if (!world.Persistence.TryLoadPlayerData(
-                player.Uuid, out var px, out var py, out var pz, out var yaw, out var pitch, out var savedMode,
+                player.StorageId, out var px, out var py, out var pz, out var yaw, out var pitch, out var savedMode,
                 out var savedLevel, out var savedPoints,
                 out var savedHealth, out var savedHunger, out var savedSaturation, out var savedExhaustion))
         {
@@ -285,22 +293,30 @@ class LoginSessionHandler : ISessionHandler
         }
     }
 
-    /// <summary>Makes the finished player visible to the GameLoop, displacing a stale session of the same name once.</summary>
+    /// <summary>
+    /// Makes the finished player visible to the GameLoop (ADR §204). A name (in any case) or a UUID already online blocks the login,
+    /// except for the same verified account, which displaces its older session as BDS does ("logged in from other location"). An
+    /// asserted identity never displaces anyone, so a self-signed client cannot kick a player by claiming their name or UUID.
+    /// </summary>
     private static bool TryAdmit(NetworkSession session, Zenith.Player.Player player)
     {
         var players = session.Context.PlayerManager;
         if (players.TryAdd(player)) return true;
 
-        var existing = players.Get(player.Username);
-        if (existing is not null)
+        var existing = players.Get(player.Username) ?? players.GetByUuid(player.Uuid);
+        var sameVerifiedAccount = existing is not null &&
+                                  player.Trust == Zenith.Gameplay.Permissions.IdentityTrust.Authenticated &&
+                                  existing.Trust == Zenith.Gameplay.Permissions.IdentityTrust.Authenticated &&
+                                  existing.Uuid == player.Uuid;
+        if (sameVerifiedAccount)
         {
-            session.Context.Logger.Warning($"Displacing already-online player '{player.Username}' for reconnect.");
-            existing.Session.Disconnect();
+            session.Context.Logger.Warning($"'{player.Username}' logged in from another location; closing the older session.");
+            existing!.Session.DisconnectWithMessage("Logged in from other location");
+            if (players.TryAdd(player)) return true;
         }
 
-        if (players.TryAdd(player)) return true;
-
-        session.Context.Logger.Warning($"Rejected login: '{player.Username}' already online.");
+        session.Context.Logger.Warning(
+            $"Rejected login: '{player.Username}' ({player.Trust}) collides with an online player's name or identity.");
         return false;
     }
 

@@ -75,7 +75,7 @@ public class OffhandTests
         await Task.Yield();
 
         var fresh = new PlayerInventory();
-        Assert.True(fx.World.Persistence.TryLoadOffhand(player.Uuid, fresh));
+        Assert.True(fx.World.Persistence.TryLoadOffhand(player.StorageId, fresh));
         Assert.Equal(7, fresh.Offhand.Count);
     }
 

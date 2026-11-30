@@ -21,7 +21,7 @@ public sealed class ClientJourneyTests
         return $"{B64Url("{}")}.{B64Url(payloadJson)}.sig";
     }
 
-    private static LoginPacket SelfSignedLogin(string name) => new()
+    internal static LoginPacket SelfSignedLogin(string name) => new()
     {
         Protocol = ServerIdentity.ProtocolVersion,
         AuthInfo = new LoginPacket.AuthenticationInfo

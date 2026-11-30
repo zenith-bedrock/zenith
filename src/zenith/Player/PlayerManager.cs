@@ -8,7 +8,9 @@ namespace Zenith.Player;
 /// </summary>
 class PlayerManager
 {
-    private readonly ConcurrentDictionary<string, Player> _players = new();
+    // Names compare as Bedrock compares gamertags, case-insensitively; a UUID is online at most once (ADR §204).
+    private readonly ConcurrentDictionary<string, Player> _players = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<Guid, Player> _byUuid = new();
     // Mirrors _players, keyed by RuntimeId. Multiple gameplay consumers already resolve a player
     // from an explicit wire-supplied RuntimeId (player melee targets, Enderman aggro target,
     // Minecart rider, retained Golem/Creeper target) via an O(N) online.FirstOrDefault scan —
@@ -60,19 +62,30 @@ class PlayerManager
     /// <summary>Próximo runtime entity id estável (sem EntityManager).</summary>
     public long AllocateRuntimeId() => Interlocked.Increment(ref _nextRuntimeId);
 
-    /// <summary>Retorna false se já existir um player online com o mesmo username.</summary>
+    /// <summary>False when a player with the same name (in any case) or the same UUID is already online.</summary>
     public bool TryAdd(Player player)
     {
         if (!_players.TryAdd(player.Username, player)) return false;
+        if (!_byUuid.TryAdd(player.Uuid, player))
+        {
+            ((ICollection<KeyValuePair<string, Player>>)_players).Remove(new(player.Username, player));
+            return false;
+        }
+
         _byRuntimeId[player.RuntimeId] = player;
         return true;
     }
 
+    /// <summary>Removes exactly this player: a newer login that took the same name or UUID is left in place.</summary>
     public void Remove(Player player)
     {
-        _players.TryRemove(player.Username, out _);
-        _byRuntimeId.TryRemove(player.RuntimeId, out _);
+        ((ICollection<KeyValuePair<string, Player>>)_players).Remove(new(player.Username, player));
+        ((ICollection<KeyValuePair<Guid, Player>>)_byUuid).Remove(new(player.Uuid, player));
+        ((ICollection<KeyValuePair<long, Player>>)_byRuntimeId).Remove(new(player.RuntimeId, player));
     }
+
+    /// <summary>The online player with this UUID, if any.</summary>
+    public Player? GetByUuid(Guid uuid) => _byUuid.GetValueOrDefault(uuid);
 
     /// <summary>
     /// Resolves an online player from a wire-supplied RuntimeId (e.g. ItemUseOnActor's target).

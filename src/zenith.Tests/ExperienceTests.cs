@@ -147,7 +147,7 @@ public class ExperienceTests
         fx.World.Persistence.PersistPlayerData(player);
 
         Assert.True(fx.World.Persistence.TryLoadPlayerData(
-            player.Uuid, out _, out _, out _, out _, out _, out _, out var level, out var points, out _, out _, out _, out _));
+            player.StorageId, out _, out _, out _, out _, out _, out _, out var level, out var points, out _, out _, out _, out _));
         Assert.Equal(player.ExperienceLevel, level);
         Assert.Equal(player.ExperiencePoints, points);
     }
@@ -162,7 +162,7 @@ public class ExperienceTests
 
         var reconnected = fx.AddPlayer("reconnector-again");
         Assert.True(fx.World.Persistence.TryLoadPlayerData(
-            player.Uuid, out _, out _, out _, out _, out _, out _, out var level, out var points, out _, out _, out _, out _));
+            player.StorageId, out _, out _, out _, out _, out _, out _, out var level, out var points, out _, out _, out _, out _));
         reconnected.SetExperience(level, points);
 
         Assert.Equal(player.ExperienceLevel, reconnected.ExperienceLevel);

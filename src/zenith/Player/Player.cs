@@ -82,6 +82,13 @@ class Player
     /// <summary>How far the server vouches for this login's identity; decides whether durable privilege can apply (default: not at all).</summary>
     public IdentityTrust Trust { get; }
 
+    /// <summary>
+    /// The key the player's saved data lives under (ADR §204): the UUID for an identity the server verified, and a separate id derived
+    /// from it for one the client asserted. A self-signed login that claims a verified player's UUID therefore never reaches that
+    /// player's inventory or position, and the two namespaces cannot meet.
+    /// </summary>
+    public Guid StorageId { get; }
+
     /// <summary>Who authorization sees acting: identity, its trust and this login's session id. An immutable value, safe to hand off.</summary>
     public Principal Principal => new(Uuid, Trust, RuntimeId);
 
@@ -271,6 +278,7 @@ class Player
         RuntimeId = runtimeId;
         Uuid = uuid;
         IdentityStable = identityStable;
+        StorageId = PlayerStorageId.For(uuid, trust);
         GameMode = gameMode;
         Inventory = new PlayerInventory(seedStarterHotbar: gameMode == GameMode.Survival);
         Windows = new PlayerWindows(() => IsDead);
