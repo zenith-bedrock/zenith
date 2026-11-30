@@ -2,7 +2,7 @@ using Zenith.Binary;
 
 namespace Zenith.Packets;
 
-class ResourcePackStackPacket : DataPacket
+class ResourcePackStackPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.RESOURCE_PACK_STACK_PACKET;
 
@@ -14,7 +14,7 @@ class ResourcePackStackPacket : DataPacket
     public bool ExperimentsPreviouslyToggled { get; set; }
     public bool HasEditorPacks { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -27,6 +27,4 @@ class ResourcePackStackPacket : DataPacket
 
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

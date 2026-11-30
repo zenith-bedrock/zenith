@@ -7,7 +7,7 @@ namespace Zenith.Packets;
 /// Protocol 2193 places the listener-range bypass before the optional sound handle and adds an
 /// optional playback position after it. Loop count is a required preceding field.
 /// </summary>
-sealed class PlaySoundPacket : DataPacket
+sealed class PlaySoundPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.PLAY_SOUND_PACKET;
 
@@ -26,7 +26,7 @@ sealed class PlaySoundPacket : DataPacket
     public ulong? ServerSoundHandle { get; set; }
     public float? PlaybackPositionSeconds { get; set; }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         SoundName = stream.ReadVarString();
         PositionX = stream.ReadVarInt() / 8f;
@@ -47,7 +47,7 @@ sealed class PlaySoundPacket : DataPacket
             PlaybackPositionSeconds = null;
     }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);

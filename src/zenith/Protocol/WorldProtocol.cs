@@ -92,10 +92,10 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
     /// data that is the same for every player, sent at the point of the join sequence where BDS sends it.
     /// </summary>
     /// <summary>Sends one of the prepared join packets of <see cref="JoinData"/> (vanilla data, the same for every player).</summary>
-    public void SendJoinData(DataPacket packet) => _session.SendDataPacket(packet);
+    public void SendJoinData(IEncodable packet) => _session.SendDataPacket(packet);
 
     /// <summary>Sends every entity property definition, in the order BDS sends them.</summary>
-    public void SendJoinData(IEnumerable<DataPacket> packets)
+    public void SendJoinData(IEnumerable<IEncodable> packets)
     {
         foreach (var packet in packets) _session.SendDataPacket(packet);
     }
@@ -110,7 +110,7 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
     {
         if (columns.Count == 0) return;
 
-        var packets = new DataPacket[columns.Count];
+        var packets = new IEncodable[columns.Count];
         for (var i = 0; i < columns.Count; i++)
         {
             var column = columns[i];
@@ -210,7 +210,7 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
             return;
         }
 
-        var packets = new DataPacket[updates.Count];
+        var packets = new IEncodable[updates.Count];
         for (var i = 0; i < updates.Count; i++)
         {
             var u = updates[i];

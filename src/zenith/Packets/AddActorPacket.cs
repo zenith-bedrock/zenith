@@ -7,7 +7,7 @@ namespace Zenith.Packets;
 /// Field order cross-checked against gophertunnel's current (protocol 2168) <c>Marshal</c> and
 /// endstone-bedrock-protocol's since=2168 shape — both agree byte-for-byte (ADR §95).
 /// </summary>
-sealed class AddActorPacket : DataPacket
+sealed class AddActorPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.ADD_ACTOR_PACKET;
 
@@ -34,7 +34,7 @@ sealed class AddActorPacket : DataPacket
     /// <summary>Phase XXIII-B — real per-species Bedrock hitbox (width, height), replacing the Scale-only placeholder metadata most mobs used.</summary>
     public (float Width, float Height)? Dimensions { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -70,6 +70,4 @@ sealed class AddActorPacket : DataPacket
         writer.WriteBool(false); // Passenger Block Data (optional, 2225) — absent
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

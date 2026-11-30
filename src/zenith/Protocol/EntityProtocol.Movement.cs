@@ -36,7 +36,7 @@ sealed partial class EntityProtocol
             return;
         }
 
-        var packets = new DataPacket[poses.Count];
+        var packets = new IEncodable[poses.Count];
         for (var i = 0; i < poses.Count; i++)
         {
             var p = poses[i];

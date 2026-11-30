@@ -89,7 +89,7 @@ sealed class JoinData
     internal sealed record BiomeData(BiomeDefinition[] Biomes, string[] Strings);
 
     /// <summary>Decodes one captured packet body (header stripped) into <typeparamref name="T"/> and checks every byte was read.</summary>
-    internal static T DecodeBody<T>(byte[] body) where T : DataPacket, new()
+    internal static T DecodeBody<T>(byte[] body) where T : DataPacket, IDecodable, new()
     {
         var packet = new T();
         var stream = new BinaryStream(body);

@@ -7,7 +7,7 @@ namespace Zenith.Packets;
 /// Without this packet the client ignores terrain even if LevelChunks arrive.
 /// PreSpawn sends it before LevelChunks.
 /// </summary>
-class NetworkChunkPublisherUpdatePacket : DataPacket
+class NetworkChunkPublisherUpdatePacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.NETWORK_CHUNK_PUBLISHER_UPDATE_PACKET;
 
@@ -18,7 +18,7 @@ class NetworkChunkPublisherUpdatePacket : DataPacket
     /// <summary>Radius in blocks, not chunks (intentional on the protocol's side, not a typo).</summary>
     public int Radius { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -29,6 +29,4 @@ class NetworkChunkPublisherUpdatePacket : DataPacket
         writer.WriteUInt(0, BinaryStream.Endianess.Little); // saved/cached chunk count - none
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

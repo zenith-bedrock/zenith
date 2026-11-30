@@ -36,7 +36,7 @@ readonly struct AuthItemInteraction
 /// removes redundant Cereal accessor-presence bytes from conditional fields. Their remaining
 /// option bools still gate transaction, stack request, block actions, and vehicle data.
 /// </summary>
-class PlayerAuthInputPacket : DataPacket
+class PlayerAuthInputPacket : DataPacket, IDecodable
 {
     // Input-data flag ordinals (unchanged across the Cereal boundary — only the container
     // encoding changed, from packed bitset to list-of-set-ordinals).
@@ -78,9 +78,7 @@ class PlayerAuthInputPacket : DataPacket
     /// <summary>Block action list present — client is performing block interactions this tick.</summary>
     public bool InputPerformBlockActions { get; set; }
 
-    public override Span<byte> Encode() => Array.Empty<byte>();
-
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         Pitch = stream.ReadFloat(BinaryStream.Endianess.Little);
         Yaw = stream.ReadFloat(BinaryStream.Endianess.Little);

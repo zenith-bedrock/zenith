@@ -12,7 +12,7 @@ namespace Zenith.Packets;
 /// <c>localized_new_skin_name</c>/<c>localized_old_skin_name</c>. There is no separate trailing
 /// packet-level bool — that was a phantom field.
 /// </summary>
-sealed class PlayerSkinPacket : DataPacket
+sealed class PlayerSkinPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.PLAYER_SKIN_PACKET;
 
@@ -22,7 +22,7 @@ sealed class PlayerSkinPacket : DataPacket
     public string OldSkinName { get; set; } = "";
     public bool IsVerified { get; set; }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         Uuid = stream.ReadUuid().ToString("D");
         Skin = SerializedSkin.Read(ref stream);
@@ -34,7 +34,7 @@ sealed class PlayerSkinPacket : DataPacket
             throw new InvalidDataException("PlayerSkin has trailing payload bytes.");
     }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);

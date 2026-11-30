@@ -3,7 +3,7 @@ using Zenith.Binary;
 
 namespace Zenith.Packets;
 
-class StartGamePacket : DataPacket
+class StartGamePacket : DataPacket, IEncodable
 {
     public const int GeneratorInfinite = 1;
     public const short SpawnBiomeTypeDefault = 0;
@@ -48,7 +48,7 @@ class StartGamePacket : DataPacket
     /// <summary>Must be true when chunk palettes use FNV network_id hashes (not legacy runtime ids).</summary>
     public bool UseBlockNetworkIdHashes { get; set; } = true;
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -185,6 +185,4 @@ class StartGamePacket : DataPacket
         
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

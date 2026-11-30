@@ -3,7 +3,7 @@ using Zenith.Binary;
 namespace Zenith.Packets;
 
 /// <summary>AddPlayer (0x0c) — spawn visual de outro jogador no mundo do receptor.</summary>
-sealed class AddPlayerPacket : DataPacket
+sealed class AddPlayerPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.ADD_PLAYER_PACKET;
 
@@ -28,7 +28,7 @@ sealed class AddPlayerPacket : DataPacket
     public bool Sprinting { get; set; }
     public bool UsingItem { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -57,6 +57,4 @@ sealed class AddPlayerPacket : DataPacket
         writer.WriteInt(BuildPlatform, BinaryStream.Endianess.Little);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

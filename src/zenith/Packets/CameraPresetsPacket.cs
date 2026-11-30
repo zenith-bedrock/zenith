@@ -35,13 +35,13 @@ sealed record CameraPreset(
     Float2? StartingRotation);
 
 /// <summary>CameraPresets (0xc6): the camera presets the client may switch to (ADR §185).</summary>
-sealed class CameraPresetsPacket : DataPacket
+sealed class CameraPresetsPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.CAMERA_PRESETS_PACKET;
 
     public CameraPreset[] Presets { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var w = new BinaryStream();
         w.WriteUnsignedVarInt(Id);
@@ -80,7 +80,7 @@ sealed class CameraPresetsPacket : DataPacket
         return w.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream r)
+    public void Decode(ref BinaryStream r)
     {
         var presets = new CameraPreset[r.ReadUnsignedVarInt()];
         for (var i = 0; i < presets.Length; i++)
@@ -142,7 +142,7 @@ sealed record CameraAimAssistPreset(
 /// CameraAimAssistPresets (0x140): aim-assist categories, then presets, then the operation byte. Maps and lists are written with
 /// their count only (no presence flag); only the scalar fields marked optional carry one (checked against the 2225 capture).
 /// </summary>
-sealed class CameraAimAssistPresetsPacket : DataPacket
+sealed class CameraAimAssistPresetsPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.CAMERA_AIM_ASSIST_PRESETS_PACKET;
 
@@ -151,7 +151,7 @@ sealed class CameraAimAssistPresetsPacket : DataPacket
     /// <summary>0 = Set, 1 = AddToExisting.</summary>
     public byte Operation { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var w = new BinaryStream();
         w.WriteUnsignedVarInt(Id);
@@ -179,7 +179,7 @@ sealed class CameraAimAssistPresetsPacket : DataPacket
         return w.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream r)
+    public void Decode(ref BinaryStream r)
     {
         var categories = new CameraAimAssistCategory[r.ReadUnsignedVarInt()];
         for (var i = 0; i < categories.Length; i++)

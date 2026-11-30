@@ -6,7 +6,7 @@ namespace Zenith.Packets;
 /// MovePlayer (0x13) — local player pose correction / teleport (ADR §41).
 /// Outbound Teleport mode snaps client camera; peers still use MoveActorAbsolute.
 /// </summary>
-sealed class MovePlayerPacket : DataPacket
+sealed class MovePlayerPacket : DataPacket, IEncodable
 {
     public const byte ModeNormal = 0;
     public const byte ModeReset = 1;
@@ -63,7 +63,7 @@ sealed class MovePlayerPacket : DataPacket
             Tick = tick
         };
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -90,6 +90,4 @@ sealed class MovePlayerPacket : DataPacket
         writer.WriteUnsignedVarLong((long)Tick);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

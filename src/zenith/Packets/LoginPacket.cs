@@ -5,7 +5,7 @@ using Zenith.Binary;
 
 namespace Zenith.Packets;
 
-class LoginPacket : DataPacket
+class LoginPacket : DataPacket, IEncodable, IDecodable
 {
     public class AuthenticationInfo
     {
@@ -29,7 +29,7 @@ class LoginPacket : DataPacket
     public AuthenticationInfo AuthInfo { get; set; } = new();
     public string ClientDataJwt { get; set; } = "";
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var authJson = JsonSerializer.Serialize(AuthInfo);
         var authBytes = Encoding.UTF8.GetBytes(authJson);
@@ -50,7 +50,7 @@ class LoginPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         Protocol = stream.ReadInt();
         var request = stream.ReadSubstream(stream.ReadUnsignedVarInt());

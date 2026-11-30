@@ -3,7 +3,7 @@ using Zenith.Binary;
 namespace Zenith.Packets;
 
 /// <summary>AddItemActor (0x0f) — dropped item entity (outbound). Not AddActor.</summary>
-sealed class AddItemActorPacket : DataPacket
+sealed class AddItemActorPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.ADD_ITEM_ACTOR_PACKET;
 
@@ -18,7 +18,7 @@ sealed class AddItemActorPacket : DataPacket
     public float VelocityZ { get; set; }
     public bool FromFishing { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -35,6 +35,4 @@ sealed class AddItemActorPacket : DataPacket
         writer.WriteBool(FromFishing);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

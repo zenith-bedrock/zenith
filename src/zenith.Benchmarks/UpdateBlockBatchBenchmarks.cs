@@ -38,9 +38,9 @@ public class UpdateBlockBatchBenchmarks
     [Benchmark]
     public int EncodeZlibPref() => _zlib.Encode().Length;
 
-    private static List<DataPacket> BuildUpdateBlocks(int count)
+    private static List<IEncodable> BuildUpdateBlocks(int count)
     {
-        var list = new List<DataPacket>(count);
+        var list = new List<IEncodable>(count);
         for (var i = 0; i < count; i++)
         {
             list.Add(new UpdateBlockPacket

@@ -16,7 +16,7 @@ namespace Zenith.Packets;
 /// found and fixed locally for <see cref="PlayerSkinPacket"/> — <see cref="SerializedSkin"/>'s
 /// shared Write stops short of them for the same reason documented there).
 /// </summary>
-class PlayerListPacket : DataPacket
+class PlayerListPacket : DataPacket, IEncodable
 {
     public const byte TypeAdd = 0;
     public const byte TypeRemove = 1;
@@ -26,7 +26,7 @@ class PlayerListPacket : DataPacket
     public byte Type { get; set; }
     public PlayerListEntry[] Entries { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -82,8 +82,6 @@ class PlayerListPacket : DataPacket
         writer.WriteVarString(entry.Verified ? "True" : "False");
         writer.WriteVarString("");
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }
 
 readonly struct PlayerListEntry

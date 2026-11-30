@@ -221,17 +221,17 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
     /// </summary>
     internal const byte WorldStreamOrderChannel = DefaultOrderChannel;
     /// <summary>Envelope de envio usado apenas pelos módulos <c>*Protocol</c> nesta assembly.</summary>
-    internal void SendDataPacket(params DataPacket[] packets) =>
+    internal void SendDataPacket(params IEncodable[] packets) =>
         SendDataPacket(GameTransportPriority.Normal, CompressionAlgorithm, DefaultOrderChannel, packets);
 
-    internal void SendDataPacket(byte orderChannel, params DataPacket[] packets) =>
+    internal void SendDataPacket(byte orderChannel, params IEncodable[] packets) =>
         SendDataPacket(GameTransportPriority.Normal, CompressionAlgorithm, orderChannel, packets);
 
-    internal void SendDataPacket(GameTransportPriority priority, byte compression, params DataPacket[] packets) =>
+    internal void SendDataPacket(GameTransportPriority priority, byte compression, params IEncodable[] packets) =>
         SendDataPacket(priority, compression, DefaultOrderChannel, packets);
 
     internal void SendDataPacket(
-        GameTransportPriority priority, byte compression, byte orderChannel, params DataPacket[] packets)
+        GameTransportPriority priority, byte compression, byte orderChannel, params IEncodable[] packets)
     {
         // packetNames does a LINQ Select + string.Join per call — method arguments are evaluated
         // eagerly regardless of whether Debug logging is enabled, so without this guard every single
@@ -246,7 +246,7 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
         {
             Compression = compression,
             CompressionThreshold = Context.Config.Network.CompressionThreshold,
-            Packets = new List<DataPacket>(packets)
+            Packets = new List<IEncodable>(packets)
         };
 
         var batch = gamePacket.EncodeOwned(_transport.IncludesGamePacketIdentifier);
@@ -254,7 +254,7 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
         _transport.SendGameBatch(batch, priority, orderChannel);
     }
 
-    private static string DescribeOutboundPacket(DataPacket packet) => packet switch
+    private static string DescribeOutboundPacket(IEncodable packet) => packet switch
     {
         AddActorPacket actor =>
             $"AddActorPacket(0x{actor.Id:X}, type={actor.EntityType}, uid={actor.EntityUniqueId}, rid={actor.EntityRuntimeId}, attrs=none)",

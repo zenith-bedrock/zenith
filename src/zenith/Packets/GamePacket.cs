@@ -29,7 +29,7 @@ class GamePacket
     /// <summary>Batch size at which ZLIB/flate kicks in (from NetworkSettings).</summary>
     public int CompressionThreshold = 256;
 
-    public List<DataPacket> Packets = new();
+    public List<IEncodable> Packets = new();
 
     public Span<byte> Encode() => EncodeOwned();
 

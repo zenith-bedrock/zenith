@@ -8,7 +8,7 @@ namespace Zenith.Packets;
 /// position (3× LE float), pitch/yaw/headYaw como rotation bytes (ângulo / 360 * 256).
 /// Sem campo teleport-cause neste packet ID (0x12).
 /// </summary>
-class MoveActorAbsolutePacket : DataPacket
+class MoveActorAbsolutePacket : DataPacket, IEncodable
 {
     public const byte FLAG_ON_GROUND = 1;
 
@@ -23,7 +23,7 @@ class MoveActorAbsolutePacket : DataPacket
     public float Yaw { get; set; }
     public float HeadYaw { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -37,8 +37,6 @@ class MoveActorAbsolutePacket : DataPacket
         WriteRotationByte(ref writer, HeadYaw);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 
     private static void WriteRotationByte(ref BinaryStream writer, float degrees)
     {

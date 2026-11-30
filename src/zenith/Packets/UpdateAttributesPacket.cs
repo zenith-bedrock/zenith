@@ -16,7 +16,7 @@ readonly record struct AttributeEntry(
 /// UpdateAttributes (0x1d) — spawn HUD attributes (ADR §34 / §40).
 /// Player vitals and experience come from domain; movement remains a constant seed.
 /// </summary>
-sealed class UpdateAttributesPacket : DataPacket
+sealed class UpdateAttributesPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.UPDATE_ATTRIBUTES_PACKET;
 
@@ -64,7 +64,7 @@ sealed class UpdateAttributesPacket : DataPacket
     private static AttributeEntry Entry(string name, float min, float max, float value) =>
         new(name, min, max, value, min, max, value);
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -85,6 +85,4 @@ sealed class UpdateAttributesPacket : DataPacket
         writer.WriteUnsignedVarLong((long)Tick);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

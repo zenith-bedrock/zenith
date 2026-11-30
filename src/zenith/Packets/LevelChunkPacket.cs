@@ -6,7 +6,7 @@ namespace Zenith.Packets;
 /// Carries one 16x16 chunk column's terrain data to the client.
 /// Payload vem de <see cref="World.ChunkPayloads"/> (flat base + biomes); edits via UpdateBlock/overlay.
 /// </summary>
-class LevelChunkPacket : DataPacket
+class LevelChunkPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.LEVEL_CHUNK_PACKET;
 
@@ -23,7 +23,7 @@ class LevelChunkPacket : DataPacket
     /// </summary>
     public byte[] ExtraPayload { get; set; } = Array.Empty<byte>();
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -39,6 +39,4 @@ class LevelChunkPacket : DataPacket
         writer.WriteBool(false); // Is Client Biome Update (2225): server biomes do not override the client's
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

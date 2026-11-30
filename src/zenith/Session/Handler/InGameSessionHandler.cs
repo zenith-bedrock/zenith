@@ -20,7 +20,7 @@ partial class InGameSessionHandler : ISessionHandler
     /// exception-type/log-level choices (CommandRequest caught Exception+Warning, PlayerSkin
     /// caught only InvalidOperationException+Debug, Emote caught Exception+Debug).</summary>
     private static bool TryDecode<T>(NetworkSession session, ref BinaryStream stream, string label, out T packet, bool warnOnFailure = false)
-        where T : DataPacket, new()
+        where T : DataPacket, IDecodable, new()
     {
         var payloadStart = stream.Offset;
         try

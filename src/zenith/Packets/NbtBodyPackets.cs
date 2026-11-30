@@ -7,11 +7,11 @@ namespace Zenith.Packets;
 /// A packet whose whole body is one network-NBT compound (ADR §185): the vanilla data it carries is modelled as an NBT tree, decoded
 /// from what BDS sent and encoded back to the same bytes.
 /// </summary>
-abstract class NbtBodyPacket : DataPacket
+abstract class NbtBodyPacket : DataPacket, IEncodable, IDecodable
 {
     public NbtCompound Body { get; set; } = new();
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -19,7 +19,7 @@ abstract class NbtBodyPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         var rest = stream.Buffer.AsSpan(stream.Offset, stream.Length - stream.Offset);
         var decoded = NbtCodec.Decode(rest, NbtEncoding.Network);

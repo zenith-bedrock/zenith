@@ -479,11 +479,11 @@ public sealed class GamePacketGenerator : IIncrementalGenerator
             sb.AppendLine($"namespace {model.Namespace};");
             sb.AppendLine();
         }
-        sb.AppendLine($"partial class {model.ClassName}");
+        sb.AppendLine($"partial class {model.ClassName} : global::Zenith.Packets.IEncodable, global::Zenith.Packets.IDecodable");
         sb.AppendLine("{");
         sb.AppendLine($"    public override int Id => {model.ProtocolId};");
         sb.AppendLine();
-        sb.AppendLine("    public override Span<byte> Encode()");
+        sb.AppendLine("    public Span<byte> Encode()");
         sb.AppendLine("    {");
         sb.AppendLine("        var writer = new BinaryStream();");
         sb.AppendLine("        writer.WriteUnsignedVarInt(Id);");
@@ -492,7 +492,7 @@ public sealed class GamePacketGenerator : IIncrementalGenerator
         sb.AppendLine("        return writer.GetBufferDisposing();");
         sb.AppendLine("    }");
         sb.AppendLine();
-        sb.AppendLine("    public override void Decode(ref BinaryStream stream)");
+        sb.AppendLine("    public void Decode(ref BinaryStream stream)");
         sb.AppendLine("    {");
         foreach (var field in model.Fields)
             AppendIndented(sb, BuildDecodeStatement(field), 2);

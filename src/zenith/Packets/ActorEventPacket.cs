@@ -10,7 +10,7 @@ namespace Zenith.Packets;
 /// Event id constants are the subset Zenith actually sends; see gophertunnel's
 /// <c>packet.ActorEventHurt</c>/<c>ActorEventDeath</c> etc. for the full vanilla table.
 /// </summary>
-sealed class ActorEventPacket : DataPacket
+sealed class ActorEventPacket : DataPacket, IEncodable, IDecodable
 {
     public const byte EventHurt = 2;
     public const byte EventDeath = 3;
@@ -28,7 +28,7 @@ sealed class ActorEventPacket : DataPacket
     public byte EventId { get; set; }
     public int EventData { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -39,7 +39,7 @@ sealed class ActorEventPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         ActorRuntimeId = (ulong)stream.ReadUnsignedVarLong();
         EventId = stream.ReadByte();

@@ -314,6 +314,13 @@ Phase 5 did not cover: barrels, hoppers, shulkers and anvils (each is now one im
 - `JoinSequenceGoldenTests` compares Zenith's join with the capture's 58 packets, in order and with counts. The differences are declared next to the description.
 - "Refused" and "send packs" no longer leave a client waiting.
 
+**Phase 8 — in progress (S10–S13), started with the user's go-ahead.** Split into steps, each with its own ADR and commit:
+- **8a — done (ADR §194).** A packet declares what it models. `IEncodable` is what can be sent and `IDecodable` what can be read; `DataPacket` has neither. 27 pretend decoders (empty or throwing) and 5 pretend encoders are gone. Sending takes `IEncodable`, decoding requires `IDecodable`, and `PacketCapabilityTests` guard it. The wire is unchanged: the join golden tests pass untouched.
+- **8b.** Golden tests for the hard packets against the BDS join capture. StartGame and PlayerList get real decoders, so a capture can be decoded and re-encoded to the same bytes. Hand-written packets the generator can already express move onto it.
+- **8c.** `ClientPorts` keeps only domain verbs: no wire knobs such as `byte flags` in a port.
+- **8d (S11).** One immutable, validated config record. Events are published on the loop only, listener failures are counted, and the dead `ProtocolNegotiateEvent` is removed. One franchise key service is passed to both users.
+- **8e (S12, S13).** One current architecture document and no contradictions. A Windows and Linux CI matrix with cache and a hang timeout. Test traits for slow and socket tests. One token bucket. No game version in RakNet.
+
 **Foundations after phase 5 — done (ADR §189).** Asked for before phase 6. The base now expresses what phase 5 had to leave out:
 - two block layers per cell (waterlogging), stored, saved and sent;
 - typed enchantments, with names, levels and acceptance from BDS, wire ids checked against the creative capture, and silk touch read by loot;

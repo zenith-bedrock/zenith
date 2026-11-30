@@ -5,7 +5,7 @@ namespace Zenith.Packets;
 /// <summary>
 /// DeathInfo (0xbd) — death-screen cause string (outbound, ADR §40).
 /// </summary>
-sealed class DeathInfoPacket : DataPacket
+sealed class DeathInfoPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.DEATH_INFO_PACKET;
 
@@ -14,7 +14,7 @@ sealed class DeathInfoPacket : DataPacket
 
     public string[] Messages { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -24,6 +24,4 @@ sealed class DeathInfoPacket : DataPacket
             writer.WriteVarString(message);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

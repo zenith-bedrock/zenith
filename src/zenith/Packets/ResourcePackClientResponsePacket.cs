@@ -7,7 +7,7 @@ namespace Zenith.Packets;
 /// status-name string always present plus a conditional pack-id array the generator can't
 /// express (ADR §90).
 /// </summary>
-sealed class ResourcePackClientResponsePacket : DataPacket
+sealed class ResourcePackClientResponsePacket : DataPacket, IDecodable
 {
     // 0-indexed on the wire (Mojang ResourcePackResponse: Cancel/Downloading/DownloadingFinished/
     // ResourcePackStackFinished = 0..3; confirmed against gophertunnel and minecraft-data too —
@@ -24,9 +24,7 @@ sealed class ResourcePackClientResponsePacket : DataPacket
     public byte Status { get; set; }
     public string[] ResourcePackIds { get; set; } = [];
 
-    public override Span<byte> Encode() => Array.Empty<byte>();
-
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         var status = stream.ReadUnsignedVarInt();
         if (status is < STATUS_REFUSED or > STATUS_COMPLETED)

@@ -8,7 +8,7 @@ namespace Zenith.Packets;
 /// recipe id strings. BDS sends type <see cref="InitiallyUnlocked"/> once at join. Layout verified against the capture
 /// (golden test).
 /// </summary>
-sealed class UnlockedRecipesPacket : DataPacket
+sealed class UnlockedRecipesPacket : DataPacket, IEncodable, IDecodable
 {
     public const uint Empty = 0;
     public const uint InitiallyUnlocked = 1;
@@ -27,7 +27,7 @@ sealed class UnlockedRecipesPacket : DataPacket
     /// <summary>The recipe ids stock BDS 1.26.63.1 unlocked for a new player, in its order (furnace recipes included).</summary>
     public static IReadOnlyList<string> InitialRecipeIdsOfBds => CapturedInitial.Value;
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -37,7 +37,7 @@ sealed class UnlockedRecipesPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         UnlockType = stream.ReadUInt(BinaryStream.Endianess.Little);
         var ids = new List<string>();

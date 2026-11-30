@@ -3,7 +3,7 @@ using Zenith.Binary;
 namespace Zenith.Packets;
 
 /// <summary>UpdateAbilities (0xBB) — local ability seed / refresh (ADR §37).</summary>
-sealed class UpdateAbilitiesPacket : DataPacket
+sealed class UpdateAbilitiesPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.UPDATE_ABILITIES_PACKET;
 
@@ -17,13 +17,11 @@ sealed class UpdateAbilitiesPacket : DataPacket
             Values = AbilityData.ValuesForGameMode(wireGameMode, flying)
         };
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
         AbilityData.Write(ref writer, UniqueId, Values);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

@@ -7,7 +7,7 @@ namespace Zenith.Packets;
 /// compass and the respawn screen. Cheap to send alongside the rest of the spawn sequence,
 /// even before there's a real bed/respawn-anchor system.
 /// </summary>
-class SetSpawnPositionPacket : DataPacket
+class SetSpawnPositionPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.SET_SPAWN_POSITION_PACKET;
 
@@ -20,7 +20,7 @@ class SetSpawnPositionPacket : DataPacket
     public int Z { get; set; }
     public int Dimension { get; set; } = DimensionId.Overworld;
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -36,6 +36,4 @@ class SetSpawnPositionPacket : DataPacket
         writer.WriteVarInt(Z);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

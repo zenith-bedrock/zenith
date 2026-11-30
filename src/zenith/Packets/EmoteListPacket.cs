@@ -3,7 +3,7 @@
 namespace Zenith.Packets;
 
 /// <summary>EmoteList (0x98) — client (join/equip) ± rare server. Cap protects decode DoS.</summary>
-sealed class EmoteListPacket : DataPacket
+sealed class EmoteListPacket : DataPacket, IEncodable, IDecodable
 {
     public const int MaxEmotes = 64;
 
@@ -12,7 +12,7 @@ sealed class EmoteListPacket : DataPacket
     public ulong ActorRuntimeId { get; set; }
     public Guid[] Emotes { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -23,7 +23,7 @@ sealed class EmoteListPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         ActorRuntimeId = (ulong)stream.ReadUnsignedVarLong();
         var count = stream.ReadUnsignedVarInt();

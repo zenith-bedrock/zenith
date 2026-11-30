@@ -24,6 +24,7 @@ public class FlatAndOptionalTests
         Assert.Empty(diagnostics);
         var text = Assert.Single(generated);
         Assert.Contains("public override int Id => 10;", text);
+        Assert.Contains("partial class SetTimePacket : global::Zenith.Packets.IEncodable, global::Zenith.Packets.IDecodable", text); // ADR §194
         Assert.Contains("writer.WriteVarInt(Time);", text);
         Assert.Contains("Time = stream.ReadVarInt();", text);
     }

@@ -6,7 +6,7 @@ namespace Zenith.Packets;
 /// CreativeContent (0x91) — groups + items for creative inventory UI.
 /// DTOs only; assembled from CreativeCatalog in Protocol (ADR §38).
 /// </summary>
-sealed class CreativeContentPacket : DataPacket
+sealed class CreativeContentPacket : DataPacket, IEncodable
 {
     /// <summary>Creative inventory category: Construction (wire enum value 1 for the retail 1.26.52 client).</summary>
     public const int CategoryConstruction = 1;
@@ -16,7 +16,7 @@ sealed class CreativeContentPacket : DataPacket
     public CreativeGroupEntry[] Groups { get; set; } = [];
     public CreativeItemEntry[] Items { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -43,8 +43,6 @@ sealed class CreativeContentPacket : DataPacket
 
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }
 
 readonly record struct CreativeGroupEntry(int Category, string Name, NetworkItemStack Icon);

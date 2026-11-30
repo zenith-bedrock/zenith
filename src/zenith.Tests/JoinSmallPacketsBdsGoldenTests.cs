@@ -11,7 +11,7 @@ namespace Zenith.Tests;
 /// </summary>
 public class JoinSmallPacketsBdsGoldenTests
 {
-    private static byte[] Body(DataPacket packet, int id)
+    private static byte[] Body(IEncodable packet, int id)
     {
         var encoded = packet.Encode().ToArray();
         var stream = new BinaryStream(encoded);

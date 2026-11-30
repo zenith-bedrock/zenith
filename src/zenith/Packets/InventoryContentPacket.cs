@@ -3,7 +3,7 @@ using Zenith.Binary;
 namespace Zenith.Packets;
 
 /// <summary>InventoryContent (0x31) — sync full window contents to client.</summary>
-sealed class InventoryContentPacket : DataPacket
+sealed class InventoryContentPacket : DataPacket, IEncodable
 {
     public const int WindowInventory = 0;
     public const int WindowUI = 124;
@@ -13,7 +13,7 @@ sealed class InventoryContentPacket : DataPacket
     public int WindowId { get; set; } = WindowInventory;
     public NetworkItemStack[] Slots { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -27,6 +27,4 @@ sealed class InventoryContentPacket : DataPacket
         NetworkItemStack.Empty.WriteNetworkItemStackDescriptor(ref writer); // storage
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

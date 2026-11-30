@@ -71,13 +71,13 @@ readonly struct ItemStackResponseEntry
 }
 
 /// <summary>ItemStackResponse (0x94).</summary>
-sealed class ItemStackResponsePacket : DataPacket
+sealed class ItemStackResponsePacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.ITEM_STACK_RESPONSE_PACKET;
 
     public ItemStackResponseEntry[] Responses { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -86,8 +86,6 @@ sealed class ItemStackResponsePacket : DataPacket
             r.Write(ref writer);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 
     public static ItemStackResponsePacket Error(int requestId) => new()
     {

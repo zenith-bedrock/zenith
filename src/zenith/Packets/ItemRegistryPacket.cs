@@ -12,13 +12,13 @@ readonly record struct ItemRegistryWireEntry(string Name, short NetworkId, int V
 /// Wire layout tracks the server protocol identity; bump review lives with Protocol / ServerIdentity,
 /// not domain World rules.
 /// </summary>
-sealed class ItemRegistryPacket : DataPacket
+sealed class ItemRegistryPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.ITEM_REGISTRY_PACKET;
 
     public IReadOnlyList<ItemRegistryWireEntry> Entries { get; set; } = Array.Empty<ItemRegistryWireEntry>();
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var emptyComponent = NbtCodec.Encode(
             new NbtNamedTag("", NbtTag.Compound(new NbtCompound())),
@@ -40,6 +40,4 @@ sealed class ItemRegistryPacket : DataPacket
 
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

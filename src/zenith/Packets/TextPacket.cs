@@ -3,7 +3,7 @@ using Zenith.Binary;
 namespace Zenith.Packets;
 
 /// <summary>Text (0x09) — chat / tip / system / etc.</summary>
-class TextPacket : DataPacket
+class TextPacket : DataPacket, IEncodable, IDecodable
 {
     public const int MaxParameters = 4;
     public const byte TypeRaw = 0;
@@ -31,7 +31,7 @@ class TextPacket : DataPacket
     public string PlatformChatId { get; set; } = "";
     public string? FilteredMessage { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -75,7 +75,7 @@ class TextPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         NeedsTranslation = stream.ReadBool();
         stream.ReadByte(); // category

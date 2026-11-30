@@ -379,7 +379,7 @@ public class UiSoundEmotePacketTests
     }
 
     private static T RoundTrip<T>(T original, ProtocolInfo expectedId, Func<T> factory)
-        where T : DataPacket
+        where T : DataPacket, IEncodable, IDecodable
     {
         var encoded = original.Encode().ToArray();
         var stream = new BinaryStream(encoded);

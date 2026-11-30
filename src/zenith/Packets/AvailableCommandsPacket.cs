@@ -3,13 +3,13 @@ using Zenith.Binary;
 namespace Zenith.Packets;
 
 /// <summary>Bedrock command metadata (AvailableCommands 0x4c). Built by the Session adapter.</summary>
-sealed class AvailableCommandsPacket : DataPacket
+sealed class AvailableCommandsPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.AVAILABLE_COMMANDS_PACKET;
     public List<string> EnumValues { get; } = [];
     public List<AvailableCommandEnum> Enums { get; } = [];
     public List<AvailableCommand> Commands { get; } = [];
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream(); writer.WriteUnsignedVarInt(Id);
         WriteStrings(ref writer, EnumValues); writer.WriteUnsignedVarInt(0); writer.WriteUnsignedVarInt(0);
@@ -17,7 +17,6 @@ sealed class AvailableCommandsPacket : DataPacket
         writer.WriteUnsignedVarInt(0); writer.WriteUnsignedVarInt(Commands.Count); foreach (var c in Commands) c.Write(ref writer);
         writer.WriteUnsignedVarInt(0); writer.WriteUnsignedVarInt(0); return writer.GetBufferDisposing();
     }
-    public override void Decode(ref BinaryStream stream) => throw new NotSupportedException("Server-only metadata packet.");
     private static void WriteStrings(ref BinaryStream writer, IReadOnlyList<string> values) { writer.WriteUnsignedVarInt(values.Count); foreach (var value in values) writer.WriteVarString(value); }
 }
 readonly record struct AvailableCommandEnum(string Name, IReadOnlyList<int> ValueIndices) { public void Write(ref BinaryStream w) { w.WriteVarString(Name); w.WriteUnsignedVarInt(ValueIndices.Count); foreach (var i in ValueIndices) w.WriteUInt((uint)i, BinaryStream.Endianess.Little); } }

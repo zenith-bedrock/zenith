@@ -136,7 +136,7 @@ readonly record struct ContainerMixWireEntry(int InputItemId, int ReagentItemId,
 /// shapeless, potion-mix and potion-container recipes; every other array is a genuine empty list. ClearRecipes=true
 /// replaces the client's built-in book with exactly this list.
 /// </summary>
-sealed class CraftingDataPacket : DataPacket
+sealed class CraftingDataPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.CRAFTING_DATA_PACKET;
 
@@ -146,7 +146,7 @@ sealed class CraftingDataPacket : DataPacket
     public ContainerMixWireEntry[] ContainerMixes { get; set; } = [];
     public bool ClearRecipes { get; set; } = true;
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -173,6 +173,4 @@ sealed class CraftingDataPacket : DataPacket
         writer.WriteBool(ClearRecipes);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

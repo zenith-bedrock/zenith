@@ -14,7 +14,7 @@ public sealed class JoinDataGoldenTests
 {
     private static readonly JoinData Data = JoinData.LoadEmbedded();
 
-    private static string BodyHash(DataPacket packet)
+    private static string BodyHash(IEncodable packet)
     {
         var encoded = packet.Encode().ToArray();
         var stream = new BinaryStream(encoded);

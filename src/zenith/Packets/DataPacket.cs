@@ -34,14 +34,9 @@ abstract class DataPacket
         Header.Id = Id;
     }
 
-    public virtual Span<byte> Encode()
-    {
-        return Array.Empty<byte>();
-    }
+    // No Encode or Decode here (ADR §194): a packet implements IEncodable, IDecodable or both, as far as it really models them.
 
-    public abstract void Decode(ref BinaryStream stream);
-
-    public static T From<T>(ref BinaryStream stream) where T : DataPacket, new()
+    public static T From<T>(ref BinaryStream stream) where T : DataPacket, IDecodable, new()
     {
         var packet = new T();
         packet.Decode(ref stream);

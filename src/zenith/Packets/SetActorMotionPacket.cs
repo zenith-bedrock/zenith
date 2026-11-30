@@ -11,7 +11,7 @@ namespace Zenith.Packets;
 /// so the server can only hand the client a velocity and let its own physics integrate it — this is
 /// the same mechanism vanilla uses (Phase XXIII-B, "no real knockback" finding).
 /// </summary>
-sealed class SetActorMotionPacket : DataPacket
+sealed class SetActorMotionPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.SET_ACTOR_MOTION_PACKET;
 
@@ -21,7 +21,7 @@ sealed class SetActorMotionPacket : DataPacket
     public float VelocityZ { get; set; }
     public ulong Tick { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -31,10 +31,5 @@ sealed class SetActorMotionPacket : DataPacket
         writer.WriteFloat(VelocityZ, BinaryStream.Endianess.Little);
         writer.WriteUnsignedVarLong((long)Tick);
         return writer.GetBufferDisposing();
-    }
-
-    public override void Decode(ref BinaryStream stream)
-    {
-        // Server-authoritative; no incoming dispatch registers this id.
     }
 }

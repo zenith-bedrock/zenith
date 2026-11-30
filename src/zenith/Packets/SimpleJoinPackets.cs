@@ -6,14 +6,14 @@ readonly record struct TrimPattern(string ItemName, string PatternId);
 readonly record struct TrimMaterial(string MaterialId, string Color, string ItemName);
 
 /// <summary>TrimData (0x12e): the armor trim patterns and materials, patterns first (ADR §185).</summary>
-sealed class TrimDataPacket : DataPacket
+sealed class TrimDataPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.TRIM_DATA_PACKET;
 
     public TrimPattern[] Patterns { get; set; } = [];
     public TrimMaterial[] Materials { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -33,7 +33,7 @@ sealed class TrimDataPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         var patterns = new TrimPattern[stream.ReadUnsignedVarInt()];
         for (var i = 0; i < patterns.Length; i++) patterns[i] = new TrimPattern(stream.ReadVarString(), stream.ReadVarString());
@@ -45,13 +45,13 @@ sealed class TrimDataPacket : DataPacket
 }
 
 /// <summary>PlayerFog (0xa0): the active fog stack, a list of fog identifiers (empty in vanilla).</summary>
-sealed class PlayerFogPacket : DataPacket
+sealed class PlayerFogPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.PLAYER_FOG_PACKET;
 
     public string[] FogStack { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -60,7 +60,7 @@ sealed class PlayerFogPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         var fog = new string[stream.ReadUnsignedVarInt()];
         for (var i = 0; i < fog.Length; i++) fog[i] = stream.ReadVarString();
@@ -72,11 +72,11 @@ sealed class PlayerFogPacket : DataPacket
 /// CameraSpline (0x152): custom camera splines. Vanilla defines none and Zenith has no camera command, so the model is the empty list;
 /// a capture that carries splines is refused rather than half-read.
 /// </summary>
-sealed class CameraSplinePacket : DataPacket
+sealed class CameraSplinePacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.CAMERA_SPLINE_PACKET;
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -84,7 +84,7 @@ sealed class CameraSplinePacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         if (stream.ReadUnsignedVarInt() != 0)
             throw new InvalidDataException("CameraSpline carries splines; Zenith models only the empty list vanilla sends.");

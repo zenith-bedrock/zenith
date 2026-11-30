@@ -81,7 +81,7 @@ readonly struct DecodedItemStackRequest
 /// and every action carries a <c>legacy_type_id</c> byte right after <c>type_id</c> that Zenith
 /// never read.
 /// </summary>
-sealed class ItemStackRequestPacket : DataPacket
+sealed class ItemStackRequestPacket : DataPacket, IDecodable
 {
     public const int MaxRequestsPerPacket = 64;
 
@@ -109,9 +109,7 @@ sealed class ItemStackRequestPacket : DataPacket
 
     public DecodedItemStackRequest[] Requests { get; set; } = [];
 
-    public override Span<byte> Encode() => Array.Empty<byte>();
-
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         var count = stream.ReadUnsignedVarInt();
         if (count > MaxRequestsPerPacket)

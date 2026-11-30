@@ -21,7 +21,7 @@ public sealed class JoinCatalogGoldenTests
     public JoinCatalogGoldenTests() => Blocks.EnsureLoaded();
 
     /// <summary>The packet body as a capture stores it: the encoded packet without its leading id.</summary>
-    private static string BodyHash(DataPacket packet)
+    private static string BodyHash(IEncodable packet)
     {
         var encoded = packet.Encode().ToArray();
         var stream = new BinaryStream(encoded);

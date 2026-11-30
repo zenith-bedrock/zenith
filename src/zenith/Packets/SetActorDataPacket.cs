@@ -5,7 +5,7 @@ namespace Zenith.Packets;
 /// <summary>
 /// SetActorData (0x27) — local spawn seed (§34) and peer pose FLAGS updates (§53).
 /// </summary>
-sealed class SetActorDataPacket : DataPacket
+sealed class SetActorDataPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.SET_ACTOR_DATA_PACKET;
 
@@ -36,7 +36,7 @@ sealed class SetActorDataPacket : DataPacket
     /// </summary>
     public long? RawFlags { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -58,6 +58,4 @@ sealed class SetActorDataPacket : DataPacket
         writer.WriteUnsignedVarLong((long)Tick);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

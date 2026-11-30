@@ -44,7 +44,7 @@ sealed class ProbeConnection : IGameTransportConnection
     public void Close(GameTransportCloseReason reason = GameTransportCloseReason.ClientDisconnect) => _host.Close(this, reason);
 
     /// <summary>Sends packets to the server in one batch, framed the way the session expects before and after NetworkSettings.</summary>
-    public void Send(params DataPacket[] packets)
+    public void Send(params IEncodable[] packets)
     {
         var payload = new BinaryStream();
         foreach (var packet in packets)
@@ -118,19 +118,17 @@ readonly record struct ReceivedPacket(int Id, byte[] Body);
 /// </summary>
 delegate void BodyWriter(ref Zenith.Binary.BinaryStream writer);
 
-sealed class ClientPacket(int id, BodyWriter body) : DataPacket
+sealed class ClientPacket(int id, BodyWriter body) : DataPacket, IEncodable
 {
     public override int Id => id;
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new Zenith.Binary.BinaryStream();
         writer.WriteUnsignedVarInt(id);
         body(ref writer);
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref Zenith.Binary.BinaryStream stream) => throw new NotSupportedException();
 
     public static ClientPacket ResourcePackResponse(byte status) => new(
         (int)ProtocolInfo.RESOURCE_PACK_CLIENT_RESPONSE_PACKET,

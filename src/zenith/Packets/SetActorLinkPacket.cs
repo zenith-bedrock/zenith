@@ -13,7 +13,7 @@ namespace Zenith.Packets;
 /// wire. Packet id corrected in Phase XXIII — was wired to 0x1b, which is actually ActorEvent's id;
 /// see ProtocolInfo.SET_ACTOR_LINK_PACKET.
 /// </summary>
-sealed class SetActorLinkPacket : DataPacket
+sealed class SetActorLinkPacket : DataPacket, IEncodable
 {
     public const byte TypeRemove = 0;
     public const byte TypeRider = 1;
@@ -27,7 +27,7 @@ sealed class SetActorLinkPacket : DataPacket
     public bool Immediate { get; set; }
     public bool CausedByRider { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -39,6 +39,4 @@ sealed class SetActorLinkPacket : DataPacket
         writer.WriteFloat(0f, BinaryStream.Endianess.Little); // VehicleAngularVelocity — unused, Zenith has no angular vehicle physics
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

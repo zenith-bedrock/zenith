@@ -65,8 +65,17 @@ internal static class GeneratorTestHelper
             public abstract class DataPacket
             {
                 public abstract int Id { get; }
-                public virtual System.Span<byte> Encode() => System.Array.Empty<byte>();
-                public abstract void Decode(ref Zenith.Binary.BinaryStream stream);
+            }
+
+            public interface IEncodable
+            {
+                int Id { get; }
+                System.Span<byte> Encode();
+            }
+
+            public interface IDecodable
+            {
+                void Decode(ref Zenith.Binary.BinaryStream stream);
             }
         }
 

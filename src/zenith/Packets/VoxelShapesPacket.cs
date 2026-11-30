@@ -11,7 +11,7 @@ readonly record struct VoxelShapeName(string Name, ushort Handle);
 /// VoxelShapes (0x151): the shapes the client uses for block collision and selection, and the names that index them. Must be sent
 /// before StartGame (ADR §185).
 /// </summary>
-sealed class VoxelShapesPacket : DataPacket
+sealed class VoxelShapesPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.VOXEL_SHAPES_PACKET;
 
@@ -19,7 +19,7 @@ sealed class VoxelShapesPacket : DataPacket
     public VoxelShapeName[] Names { get; set; } = [];
     public ushort CustomShapeCount { get; set; }
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var w = new BinaryStream();
         w.WriteUnsignedVarInt(Id);
@@ -37,7 +37,7 @@ sealed class VoxelShapesPacket : DataPacket
         return w.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream r)
+    public void Decode(ref BinaryStream r)
     {
         var shapes = new VoxelShape[r.ReadUnsignedVarInt()];
         for (var i = 0; i < shapes.Length; i++)

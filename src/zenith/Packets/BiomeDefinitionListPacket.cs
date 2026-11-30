@@ -11,14 +11,14 @@ sealed record BiomeDefinition(
     int MapWaterColorArgb, bool Rain, ushort[]? Tags);
 
 /// <summary>BiomeDefinitionList (0x7a): every vanilla biome and the string list their names and tags index (ADR §185).</summary>
-sealed class BiomeDefinitionListPacket : DataPacket
+sealed class BiomeDefinitionListPacket : DataPacket, IEncodable, IDecodable
 {
     public override int Id => (int)ProtocolInfo.BIOME_DEFINITION_LIST_PACKET;
 
     public BiomeDefinition[] Biomes { get; set; } = [];
     public string[] Strings { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var w = new BinaryStream();
         w.WriteUnsignedVarInt(Id);
@@ -43,7 +43,7 @@ sealed class BiomeDefinitionListPacket : DataPacket
         return w.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream r)
+    public void Decode(ref BinaryStream r)
     {
         var biomes = new BiomeDefinition[r.ReadUnsignedVarInt()];
         for (var i = 0; i < biomes.Length; i++)

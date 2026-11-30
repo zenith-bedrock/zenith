@@ -17,7 +17,7 @@ readonly record struct WorldClockState(long ClockId, int Time, bool Paused);
 /// <see cref="PayloadInitializeRegistry"/>); add/remove marker payloads are refused rather than half-read.
 /// Layout verified byte for byte against the BDS capture (see the golden test).
 /// </summary>
-sealed class SyncWorldClocksPacket : DataPacket
+sealed class SyncWorldClocksPacket : DataPacket, IEncodable, IDecodable
 {
     public const int PayloadSyncState = 0;
     public const int PayloadInitializeRegistry = 1;
@@ -30,7 +30,7 @@ sealed class SyncWorldClocksPacket : DataPacket
 
     public IReadOnlyList<WorldClock> Clocks { get; set; } = [];
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -74,7 +74,7 @@ sealed class SyncWorldClocksPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         PayloadType = stream.ReadUnsignedVarInt();
         switch (PayloadType)

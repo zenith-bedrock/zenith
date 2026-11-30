@@ -26,7 +26,7 @@ readonly struct DecodedInventoryTransactionAction
 /// <summary>
 /// InventoryTransaction (0x1e) — decode parcial focado em UseItem (place/destroy).
 /// </summary>
-class InventoryTransactionPacket : DataPacket
+class InventoryTransactionPacket : DataPacket, IDecodable
 {
     // Zenith only accepts a two-action legacy drop today. Keep the decoder bounded before the
     // handler can reject all other Normal transaction shapes.
@@ -92,9 +92,7 @@ class InventoryTransactionPacket : DataPacket
     /// </summary>
     public DecodedTransactionItem HeldItem { get; set; }
 
-    public override Span<byte> Encode() => Array.Empty<byte>();
-
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         LegacyRequestId = stream.ReadVarInt();
         // Legacy slots are an optional Cereal array, with one presence byte even for request 0.
@@ -238,5 +236,4 @@ class InventoryTransactionPacket : DataPacket
             BlockRuntimeId = blockRuntimeId
         };
     }
-
 }

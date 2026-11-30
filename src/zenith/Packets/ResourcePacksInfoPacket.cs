@@ -2,7 +2,7 @@ using Zenith.Binary;
 
 namespace Zenith.Packets;
 
-class ResourcePacksInfoPacket : DataPacket
+class ResourcePacksInfoPacket : DataPacket, IEncodable
 {
     public override int Id => (int)ProtocolInfo.RESOURCE_PACKS_INFO_PACKET;
 
@@ -16,7 +16,7 @@ class ResourcePacksInfoPacket : DataPacket
     // public string WorldTemplateUuid { get; set; }
     public string WorldTemplateVersion { get; set; } = "";
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -29,6 +29,4 @@ class ResourcePacksInfoPacket : DataPacket
         writer.WriteUnsignedVarInt(0); // texture_packs — varint-count array, not a fixed int16 (ADR §90)
         return writer.GetBufferDisposing();
     }
-
-    public override void Decode(ref BinaryStream stream) { }
 }

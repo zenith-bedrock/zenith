@@ -3,7 +3,7 @@ using Zenith.Binary;
 namespace Zenith.Packets;
 
 /// <summary>MobEquipment (0x1f) — selected held stack / hotbar replication.</summary>
-sealed class MobEquipmentPacket : DataPacket
+sealed class MobEquipmentPacket : DataPacket, IEncodable, IDecodable
 {
     public const byte WindowInventory = 0;
     public const byte WindowOffhand = 119;
@@ -16,7 +16,7 @@ sealed class MobEquipmentPacket : DataPacket
     public int HotbarSlot { get; set; }
     public int WindowId { get; set; } = WindowInventory;
 
-    public override Span<byte> Encode()
+    public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
@@ -28,7 +28,7 @@ sealed class MobEquipmentPacket : DataPacket
         return writer.GetBufferDisposing();
     }
 
-    public override void Decode(ref BinaryStream stream)
+    public void Decode(ref BinaryStream stream)
     {
         ActorRuntimeId = stream.ReadUnsignedVarLong();
         Item = ReadNetworkItem(ref stream);

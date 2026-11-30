@@ -55,9 +55,9 @@ public class GamePacketBenchmarks
     [Benchmark(Description = "Encode 32× UpdateBlock ZLIB over threshold")]
     public int EncodeZlibOverThreshold() => _zlibOver.Encode().Length;
 
-    private static List<DataPacket> BuildUpdateBlocks(int count)
+    private static List<IEncodable> BuildUpdateBlocks(int count)
     {
-        var list = new List<DataPacket>(count);
+        var list = new List<IEncodable>(count);
         for (var i = 0; i < count; i++)
         {
             list.Add(new UpdateBlockPacket
