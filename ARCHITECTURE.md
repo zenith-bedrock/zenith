@@ -1,331 +1,396 @@
-# Arquitetura Zenith
+# Zenith architecture
 
-Filosofia em uma linha: **quem decide ≠ quem transmite ≠ quem serializa**.
+One line: **who decides ≠ who transmits ≠ who serializes.**
 
-Documentação narrativa (comparações, DX, histórico de decisões): [`docs/`](docs/README.md). Este arquivo é a **fonte de restrições** do dia a dia.
+This is the one architecture document: the constraints you work under and the shape of the code. The reasons live in the
+decision records ([`docs/adr/`](docs/adr/README.md); `ADR §N` is `docs/adr/NNNN-*.md`). Narrative docs (comparisons, DX,
+history) live in [`docs/`](docs/README.md).
 
-## Papéis
+## Roles
 
-| Papel | Responsabilidade |
-|-------|------------------|
-| **Gameplay** | Decide (mundo, inventário, entidades, regras) e roda o runtime (`GameLoop` / sistemas). |
-| **Handler** | Orquestra o fluxo de conexão / inbound (state machine de sessão). |
-| **Protocol** | Traduz intenções já decididas em pacotes e transmite. |
-| **Packets** | Modelo + serialize/deserialize do wire format Bedrock. |
-| **Transports** | RakNet or NetherNet carry Bedrock batches; Session adapts the selected transport. |
+| Role | Responsibility |
+|------|----------------|
+| **Gameplay** | Decides: world, inventory, entities, rules. Owns the runtime (`GameLoop`, systems). |
+| **Handler** | Inbound session state machine. Decodes, validates (NaN/Infinity, bounds), records intent or calls a runtime API. |
+| **Protocol** | Turns already-decided outcomes into packets and sends them. Does not choose visibility or chunk sets. |
+| **Packets** | Bedrock wire models: encode/decode only. |
+| **Transports** | RakNet or NetherNet carry Bedrock batches. The session sees only `IGameTransportConnection` (ADR §143). |
 
-```
-Quem decide?     Gameplay
-Quem orquestra?  Handler (conexão) / GameLoop (tick)
-Quem transmite?  Protocol
-Quem serializa?  Packets
-Quem envia?      RakNet ou NetherNet
-```
-
-## Fluxos e dependências permitidas
-
-### Outbound
-
-```
-Gameplay → Protocol → Packets → Serializer → Session transport adapter → RakNet/NetherNet
-```
-
-### Inbound (movimento e input de jogo)
-
-```
-Transport receive callback
-    → Handler
-    → estado pendente (ex. MovementInputState) — só intenção
-    → GameLoop Tick
-    → System (ex. MovementSystem)
-    → Protocol
-    → selected transport
-```
-
-A thread de rede **nunca** muta estado de gameplay (posição final, inventário, mundo). Só escreve intenção pendente. Mutação acontece no tick, de forma determinística.
-
-### Single-writer ownership
-
-Estado autoritativo de gameplay normalmente tem **um único escritor**: seu contexto de execução
-de gameplay (hoje, o `GameLoop`). Rede e workers assíncronos são produtores de mensagens
-imutáveis; publicam inputs ou conclusões em handoffs limitados, e o tick revalida/aplica o
-resultado. Locks e atomics continuam adequados para filas, sessões, storage, caches e métricas,
-mas não devem transformar campos compostos de domínio em estado com múltiplos escritores.
-
-`single-writer ownership ≠ single-thread entire server`: I/O, compressão, rede e persistência
-continuam concorrentes. A restrição é sobre quem decide e aplica mutações autoritativas de
-`Player`, `World`, inventário, combate e estado equivalente. Nunca manter lock durante await,
-I/O, envio de protocolo ou callback externo.
-
-Antes de criar um handoff para o `GameLoop`, prove que o resultado precisa mutar/dependender de
-estado autoritativo ou participar do ordering determinístico do gameplay. Antes de permitir uma
-mutação fora do owner, prove que ela não é estado autoritativo — ou registre uma exceção concreta.
-Concorrência fora dessa autoridade é esperada quando melhora isolamento, throughput ou latência;
-não crie intents/queues para logging, métricas, storage, conexão, cache ou compressão por reflexo.
-
-### Correctness-critical transitions
-
-Não descreva subsistemas como “anti-dup” por impressão geral. Para estado autoritativo valioso,
-defina e teste a propriedade concreta: input do cliente não cria item por si só; uma request aceita
-tem um único commit; falha/rejeição preserva o estado; request/session/resultados stale não se
-aplicam; replay não cria novo estado; cancelamento/disconnect não deixa commit parcial. Para uma
-operação que move recursos, teste conservação através de todos os participantes. Proteções de
-generation, request id ou snapshot só devem ser adicionadas onde esse risco real existe.
-
-A seta de dependência de tipos é sempre unidirecional. Camadas inferiores não conhecem as superiores.
-
-## Regras
-
-1. **Protocol transmite, não decide.** Não calcula quais chunks enviar, nem o que é visível, nem inventário.
-2. **Protocol não mantém estado de gameplay.** Só referência à `NetworkSession` (e infra de envio).
-3. **Gameplay nunca referencia `DataPacket`** (nem `ProtocolInfo` de wire, nem `BinaryStream`).
-4. **Packets nunca conhecem domínio** (`Player`, `World`, `Inventory`, …).
-5. **Serializer nunca conhece domínio.**
-6. **Handlers** podem decodificar pacotes inbound, validar segurança do dado (NaN/Infinity) e registrar intenção pendente — **não** alterar posição/inventário/mundo diretamente.
-7. **Evitar novas abstrações** (`Factory`, `Mapper`, `Dispatcher`, `Builder`, `Scheduler`, `Actor`, …) sem necessidade comprovada / limitação concreta. ECS existe desde a Fase XXI (expandido na Fase XXII, e novamente na migração Creeper/Enderman/Golem/Fish) apenas para o slice Zombie/Minecart/Projectile/Cow/Skeleton/Spider/Fish/Creeper/Enderman/Golem (ADR §106/§107/§132) — expandir esse slice ou introduzir ECS em outro domínio ainda exige a mesma prova.
-8. Enquanto intenção ↔ pacote for 1:1, os módulos `*Protocol` podem instanciar pacotes diretamente.
-
-## Infra congelada
-
-Após o GameLoop estável, **não introduzir** Scheduler, Actor Model, Job System, Service Locator, Runtime Manager ou VisibilitySystem só “por limpeza”. Novas camadas só quando uma feature concreta demonstrar limitação da arquitetura atual. Gameplay guia a evolução.
-
-**ECS deixou de ser universalmente congelado a partir da Fase XXI, expandido na Fase XXII e novamente na migração Creeper/Enderman/Golem/Fish** (ADR §106/§107/§132) — existe um ECS real em `src/zenith/Ecs/`, autoritativo para Zombie/Minecart/Projectile/Cow/Skeleton/Spider/Fish/Creeper/Enderman/Golem (10 de 12 espécies). Ver [`docs/ecs.md`](docs/ecs.md) para o que existe e [`docs/phase-xxi-ecs-foundation-findings.md`](docs/history/phases/phase-xxi-ecs-foundation-findings.md)/[`docs/phase-xxii-ecs-roster-consolidation-findings.md`](docs/history/phases/phase-xxii-ecs-roster-consolidation-findings.md) para as decisões. Fora desse slice — Player, sessões, inventário, storage, packets, transporte, e as 2 espécies `IDamageableActor` restantes (Bat, Villager) — o congelamento permanece: não introduzir ECS/generalizar o runtime desses domínios sem uma feature concreta forçando, igual a qualquer outra camada nesta lista.
-
-Fan-out a “todos online” (ex. TimeSync / movimento **quando pose dirty**, ADR §44) é aceitável neste estágio; Absolute/UpdateBlock no tick batelam por peer. Um futuro VisibilitySystem pode restringir peers relevantes — não implementado agora.
-
-## Escolha de execution model (ADR §97)
-
-`IGameSystem`/tick não é o boundary obrigatório para "qualquer coisa que não seja rede". A unidade de execução certa depende do comportamento da feature, não da abstração disponível — ver [`docs/adr/0097-runtime-execution-model.md`](docs/adr/0097-runtime-execution-model.md) para o heurístico completo.
-
-**Estrito (não trocar sem ADR + feature concreta forçando):** transport não decide gameplay; serialization não conhece domínio; packets são só wire; handlers interpretam e chamam uma API do runtime — não são a decisão; mutação de estado autoritativo normalmente tem um único escritor no seu contexto de gameplay (hoje, o tick), com exceções explícitas e justificadas; thread ownership é explícito; nenhuma continuation assíncrona recupera autoridade após `await` — ela publica uma conclusão para o owner aplicar.
-
-**Flexível (escolher por comportamento, revisar quando a feature mudar):** `IGameSystem`, Command, Event, Intent/pending-state, Queue, Dirty flag, Scheduler, chamada direta de runtime, Dispatcher, Service.
-
-- **Não crie um `IGameSystem` só para tirar trabalho de um packet handler.** Se a feature não precisa de avaliação contínua nem de ordering determinístico contra outro trabalho de gameplay, uma chamada direta `Handler → Gameplay Runtime API → Domain operation` pode preservar o boundary sem esperar o próximo tick. Exemplo existente: `RequestAbility` responde só ao próprio cliente, sem ler nem escrever estado autoritativo. O que lê inventário ou mundo, ou faz fan-out para peers, é decidido no game loop (ADR §183); a seleção da hotbar foi para o loop porque depende de uma afirmação do cliente sobre o slot que só o loop pode conferir.
-- **Preservar o boundary gameplay/network não implica esperar o próximo tick para tudo.** "Handler não decide" e "handler não pode chamar uma API síncrona do runtime" são coisas diferentes.
-- **Antes de introduzir pending state, fila, lock, Command, Event ou System, identifique o requisito comportamental que justifica isso** (tick determinism, batching, coalescing, ordering entre jogadores, rate limiting, reconciliation, transaction semantics, dependência assíncrona real) — "porque os Systems rodam no tick" ou "porque precisamos atravessar uma camada" não são justificativas suficientes.
-- **Prefira o modelo de execução mais simples que preserve autoridade, ordering, thread ownership e testabilidade** — nessa ordem de prioridade quando houver conflito.
-
-## GameLoop e sistemas
-
-- **GameLoop** controla 20 TPS, avança `GameClock` e chama sistemas — **sem** regras de gameplay. Exceção de sistema é registrada e encerra o loop; `ZenithServer` propaga essa falha ao lifecycle de shutdown: continuar aceitando pacotes após uma mutação autoritativa parcialmente aplicada seria esconder corrupção potencial. Recuperação/retry deve ser desenhada no boundary específico que conhece a operação; não há circuit breaker genérico.
-- **Lifetime crítico:** `GameLoop` e RakNet compartilham o lifetime do servidor. A terminação inesperada de um inicia shutdown coordenado: cancelar a autoridade, bloquear novo tráfego, drenar os loops, então settle autoritativo e flush de persistência. `RunAsync` representa uma única lifetime por instância e chamadas repetidas retornam a mesma task; `ShutdownAsync` é idempotente, retorna a mesma operação de cleanup e só completa após essa sequência. Uma instância já parada não é reiniciada: crie uma nova instância em vez disso. A falha crítica permanece observável pela task de `RunAsync`, mesmo após o cleanup a colocar no estado terminal stopped.
-- **GameClock** guarda tick / world time / TPS medido.
-- **Sistemas** (`IGameSystem`): ordem de **registro** = ordem de **execução**; cada um só com a própria lógica.
-- GameLoop é **single-threaded** até existir necessidade real de paralelismo.
-- Tick de **jogo** ≠ tick de **RakNet** (transporte). NetherNet usa callbacks WebRTC; ambos publicam batches para a mesma sessão Bedrock.
-
-Proibido no GameLoop como *orquestração genérica*: DI de pacotes, chat fan-out, session wiring. Sistemas (`MovementSystem`, `BlockDigSystem`, `BlockEditSystem`) mutam estado de domínio no tick — isso é o contrato inbound da regra 6.
+Orchestration: handlers drive the connection; the `GameLoop` drives the tick. Type dependencies point one way, downward. Lower layers never know upper ones.
 
 ## Layout
 
 ```
 libs/
-  nbt/             # Zenith.Nbt — formato NBT puro (LE + Network); sem ref a zenith/raknet
-  leveldb/         # Zenith.LevelDB — KV managed; dataset ⊆ RAM
+  nbt/          Zenith.Nbt: NBT (LE, Network, BigEndian); no reference to zenith or the transports
+  leveldb/      Zenith.LevelDB (ZLDB): Zenith's own paged LSM key-value store (ADR §168)
+  binary/       BinaryStream
+  logging/ diagnostics/
 src/
+  raknet/       RakNet transport; knows no game version (ADR §199)
+  nethernet/    Zenith.NetherNet: WebRTC, signaling, framing; no reference to zenith (ADR §140, §143)
+  zenith.PacketGenerator/  source generator for [GamePacket] packets
   zenith/
     Gameplay/
-      Runtime/         # GameLoop, GameClock, IGameSystem
-      Commands/        # CommandCatalog, CommandRuntime
-      Entities/        # mob species (ZombieSystem, CowSystem, …) + shared combat/movement/lifecycle helpers (DamageDispatch, GroundMobMovement, ActorInterest, …)
-      Survival/        # player vitals/state (HealthState, HungerSystem, EffectSystem, PlayerDamage, PlayerExperience, ArmorMitigation, FoodItems, MovementSystem, …)
-      WorldInteraction/ # BlockDigSystem, BlockEditSystem, GravitySystem, BlockUpdateSystem, FloorDropSystem, ChunkStreamSystem
-      Inventory/       # InventorySystem, EquipmentSystem, RecipeRegistry, CreativeCatalog
-      Replication/     # cross-domain fanout (BlockCrackFanout, ChestLidFanout, ArmorFanout, …), ChatSystem, GameModeSystem, TimeSyncSystem
-    World/         # World façade, Dimension, IChunkStorage, Blocks, Noise/ (FastNoiseLite), chests, floor drops
-    Player/        # Player, intents, inventory, manager
-    Server/        # ZenithServer, ServerContext, config, identity
+      Runtime/          GameLoop, GameClock, IGameSystem, TickSchedule, PreciseWaiter
+      Ports/            ClientPorts (IClientChannel and its feature channels), ClientVocabulary (MobKind, WindowKind, ArmSwing, ...)
+      Commands/         CommandCatalog, CommandRuntime, selectors
+      Entities/         species systems (ZombieSystem, CowSystem, ...), MobCore, DamageDispatch, ActorReplication,
+                        ActorSpatialIndex, ProjectileSystem, TransientActorSystem, MobSpawner
+      Survival/         Body, Living, DamagePipeline, EffectSystem, HazardSystem, HungerSystem, MovementSystem, PlayerDamage, ...
+      WorldInteraction/ BlockDigSystem, BlockEditSystem, GravitySystem, BlockUpdateSystem, RandomTickSystem,
+                        ChunkResidencySystem, FloorDropSystem, Explosion, Fire/, Fluids/
+      Inventory/        InventorySystem, StackRequestApplier, ContainerSessions, Containers/, Furnace/, RecipeRegistry,
+                        CreativeCatalog, EquipmentSystem, ItemUseSystem
+      Replication/      cross-domain fan-out (BlockCrackFanout, ChestLidFanout, ArmorFanout, ...), PlayerVisibility,
+                        ChatSystem, GameModeSystem, TimeSyncSystem, WeatherSystem, PlayerPresenceAnnouncer
+      Permissions/ Policy/ Filters/ Loot/ Modules/
+    Ecs/          EntityRuntime, components, per-species state
+    World/        Level, World (one dimension), Dimension, WorldColumn/Section, Blocks, palettes, stores, storage, Noise/
+    Player/       Player and its components, intents, inventory, PlayerManager
+    Rulebook/     game rules and difficulty
+    Geometry/     Aabb and pure spatial math (no World/Player)
+    Modules/      internal server modules (Protect)
+    Reference/    captured BDS reference bytes (depends on nothing else in the server)
+    Server/       ZenithServer, ServerContext, ServerConfig, ServerIdentity; Composition/ (resources, runtime, modules)
     Event/ Log/
-    Packets/       # DataPacket + ProtocolInfo — serialize only (sem Server/World)
-    Protocol/      # *Protocol, ProtocolGate, ColumnSend — transmit
-    Session/       # NetworkSession, handlers, PlayerVisibility
-    Network/       # fronteira de transporte: IGameTransport*, GameSessionHost, adapters RakNet/NetherNet, GameTransportFactory (§143)
-    data/          # palettes, creative reference, recipes.json.gz, biome wire body, source manifest (EmbeddedResource)
-  raknet/
-  nethernet/       # Zenith.NetherNet — WebRTC, full-ICE signaling, identity + framing; sem ref a zenith (§140, §143)
-  nethernet.Tests/ # testes independentes do transporte
+    Packets/      DataPacket, IEncodable/IDecodable, ProtocolInfo; no Server/World/Player/Gameplay
+    Protocol/     *Protocol (implement the client ports), JoinPackets, ColumnSend, ProtocolGate
+    Session/      NetworkSession, Handler/, JoinSequence/JoinSystem, ChunkStreamSystem, PeerRelay, BedrockCommandAdapter,
+                  login and Franchise key validation
+    Network/      transport boundary only: IGameTransport*, GameSessionHost, RakNet/NetherNet adapters, GameTransportFactory
+    data/         embedded vanilla data (palettes, recipes, mobs.json, loot, spawns, join data, manifest)
 ```
 
-Pastas = papéis (decide / transmit / serialize). `Network/` é só a fronteira de transporte (§143), não um catch-all.
+Folders are roles. `Network/` is the transport boundary (ADR §143), not a catch-all: sessions, handlers and gameplay never
+name a concrete transport.
 
-`Gameplay/` é organizado por domínio, não por mecanismo de execução: `IGameSystem` já é tratado como execution model (não como boundary — regra acima), então um antigo `Systems/` flat (agrupava tudo que "roda no tick", independente de domínio) foi abandonado. Um contribuidor deve prever a pasta pelo domínio/responsabilidade do código, não vasculhar um diretório único. Não recriar `Common/Utils/Helpers/Misc/Core/Managers/Shared/Infrastructure/Services/` dentro de `Gameplay/`.
+`Gameplay/` is organized by domain, not by execution mechanism. `IGameSystem` is an execution model, not a boundary, so there
+is no flat `Systems/` folder. Put code where its domain says. Do not create `Common/`, `Utils/`, `Helpers/`, `Misc/`, `Core/`,
+`Managers/`, `Shared/`, `Infrastructure/` or `Services/` inside `Gameplay/`.
 
-## Blocos / itens — fundação (§55)
+## Flows
+
+### Outbound
 
 ```
-A Wire registry     BlockPalette / ItemPalette (dump completo)
-B Stack identity    StackId(Kind=Block|Item, Value) — inventário/chest/floor
-C Capability maps   Blocks.TryGetDigProfile / Tools, lidos dos fatos do BDS (ADR §186) — sem hierarquia Item/Block
+Gameplay → IClientChannel (ports) ⇢ *Protocol → Packets (IEncodable) → compression → session → transport
 ```
 
-- `GetBlock` = só `BlockRuntimeId`.
-- Dig Survival sem dig profile (`Blocks.TryGetDigProfile`) = sem auth (não inventar DestroySpeed).
-- Protocol mapeia `StackId` → `NetworkItemStack` (`ItemNetworkId` + `BlockRuntimeId` + `StackNetworkId` ISR).
-- Recipes = exact `StackId` (sem merge de facing).
-- Domínios pesados (double-chest §56, gravity §57, fluid, redstone) = ADR + system próprios — não colunas num DigProfile. Gravity = sparse pending cells (`GravityPendingStore`) que viram um `falling_block` real via `AddActorPacket` genérico (ADR §95) enquanto caem, resolvendo em `UpdateBlock` só ao pousar — não mais teleporte instantâneo de coluna.
-- Glossário e receita de contribuidor: [`docs/dx.md`](docs/dx.md), ADR §55.
+Gameplay never names a session, a protocol class or a packet. It talks to a client through the ports in
+`Gameplay/Ports/ClientPorts.cs`: `IClientChannel` and its `IEntityChannel`, `IInventoryChannel`, `IWorldChannel`,
+`IChatChannel` and `IUiChannel`, for example `player.Client.Entity.SendAddMob(MobKind.Zombie, ...)`. The ports belong to
+gameplay; the `*Protocol` classes implement them, and `NetworkSession` is the `IClientChannel` (ADR §184).
 
-## Notas deste estágio
+- **Ports speak the domain** (ADR §196): `bool onGround`, `WindowKind`, `ArmSwing`, `EffectType`. The protocol maps them to
+  flag bytes, window types, swing strings and effect ids. Window ids stay on the port: gameplay allocates one per open.
+- Port methods say what happened ("this mob appeared"), not how the wire says it.
+- `Player.Client` is the session by default; `Player.AttachClient` swaps in a test double or a scripted client.
+- Gameplay gets its dependencies from its owner, not the session: `player.World`, `player.Level`, `player.ItemPalette`,
+  constructor-injected services.
+- Transport orchestration lives in `Session/`, not `Gameplay/`: `ChunkStreamSystem` (streaming and the spawn-ready barrier),
+  `JoinSystem`, `PeerRelaySystem` (skin and emote relays).
 
-- PreSpawn **lê** colunas via `World`/`IChunkStorage` (thread-safe, `ValueTask`); Protocol só transmite. Por coluna: um `LevelChunk` serializado das seções vivas (ADR §167); edits posteriores reenviam a coluna (`ColumnSend.ResyncColumns`).
-- Mutação de bloco: a coluna residente (`WorldColumn`, 24 `Section`s) é a fonte da verdade; sem teto de células editadas. Persistência write-behind, um blob por coluna (`ColumnCodec`), só colunas sujas (ADR §167). `FloorDropStore` SoftCap refuse em células novas.
-- Terreno base via `ITerrainProvider` on a **Dimension** (default overworld — ADR §71); `noise` = FastNoiseLite height + continuous climate bias + worm caves + ore + surface features (§63–§67/§71/§72); edits = diff sobre a base (§62). Base chunks nunca são persistidos (miss = regenera do provider — §45); por isso seed/generator mode são commitados uma única vez como identidade do mundo e nunca sobrescritos silenciosamente por config (`WorldIdentity.Reconcile`, §108).
-- **NBT:** `Zenith.Nbt` no fundo do grafo de deps (LE / Network / BigEndian). Palette `src/zenith/data/block_palette.nbt` = gzip + **BigEndian** (dump BDS/Java-style); gunzip → decode → `network_id` por nome. `Blocks.*` no boot. PropertyData = NBT **Network**.
-- **LevelDB:** `Zenith.LevelDB` (managed, no mesmo fundo do grafo que Nbt) — KV próprio; **dataset ⊆ RAM** enquanto aberto (snapshot+WAL); **não** lê mundos vanilla Mojang nem DBs do NuGet antigo. `LevelDbChunkStorage`; `world.path` no YAML. Sem silent fallback. Chaves via `WorldStorageKeys` (`c:` / `ov:` / `ct:` / `inv:` / `pd:` — pose+xp+vitals v3, health/hunger/saturation/exhaustion, ADR §109 / `wm:` — identidade do mundo, seed+generator, ADR §108). Detalhes: [`libs/leveldb/README.md`](libs/leveldb/README.md). Abrir/converter mundos BDS = backend/`IChunkStorage` + conversor offline (ADR §61) — não reescrever ZLDB como LSM Mojang.
-- **World subdomains (§62/§71/§167):** Dimension (terrain + wire id) · colunas/seções mutáveis · block entities · persistence port · block registry · floor/gravity — `World` is the façade; files stay under `World/` until a later cut.
-- Chat: `ChatProtocol` + rate limit por player; comandos `/` fora de escopo.
-- **Config:** `zenith.yml` ao lado do executável (`AppContext.BaseDirectory`), ou `{ZENITH_DATA}/zenith.yml` quando `ZENITH_DATA` está definido (Docker/Dokploy — volume único em `/data`). Sem matriz `ZENITH_*` além desse root.
-- JWT: parse + skin opcional; `auth.accept` no YAML (xbox / self-signed / offline); aviso no boot se não for só `xbox`.
-- **Item palette:** `ItemPalette` no `ServerContext` (JSON embedded); `ItemRegistryPacket` após StartGame. Inventário de domínio = `StackId` (ADR §55); map wire no Protocol. `Blocks.*` static = dívida conhecida — novos registries via Context.
-- Visibilidade join/leave: `PlayerVisibility` + `EntityProtocol`; pose só no `MovementSystem`.
-- **EventBus:** Publish login/quit; primeiros consumidores de domínio (ADR §78) — `PlayerPresenceAnnouncer` (join/leave system chat), registrado no composition root (`ZenithServer`). `Publish` isola exceção por listener (como GameLoop). Ainda **não** é superfície de plugin — só composição interna.
-- **i18n (futuro):** quando implementado, usar `lang/*.toml` (TOML) — Norway problem do YAML em strings de tradução + catálogo chave→string com diff mais limpo. Config operacional permanece em `zenith.yml`.
+`ArchitectureBoundaryTests` enforces this on the compiled IL and the sources: packets reference no domain or protocol layer;
+gameplay references neither `Zenith.Packets`, `Zenith.Session` nor `Zenith.Protocol`.
 
-## Smoke manual
+### Inbound
 
-Baseline (multiplayer spine) — status humano Jul 2026 (Dokploy compose + 1–2 clients). Checklist canónico: [`docs/alpha-gate.md`](docs/alpha-gate.md).
-
-| # | Gate | Status |
-|---|------|--------|
-| 1 | Cliente A: login → InGame (chão flat sob os pés). | **OK** |
-| 2 | AuthInput: servidor atualiza `Player` position. | **OK** |
-| 3 | Cliente B: login → InGame; A e B se veem (`PlayerList` + `AddPlayer`). | **OK** |
-| 4 | Movimento de A visível em B (`MoveActorAbsolute`). | **OK** |
-| 5 | Chat A↔B (`TextPacket`). | **OK** |
-| 6 | A coloca bloco; B (já online ou entrando depois) vê o bloco (`UpdateBlock` após `LevelChunk`); hotbar sync. | **OK** (era PARCIAL AFK join-miss → join-overlay catch-up §14) |
-| 7 | Terreno flat (stone/grass) visível — `UseBlockNetworkIdHashes` + `ItemRegistry` após StartGame. | **OK** |
-| 8 | A quebra bloco → item volta ao inventário (servidor + sync); sem drop entity. | **OK** |
-| 9 | B desconecta: A remove o actor (`PlayerList` REMOVE + `RemoveActor`). | **OK** |
-| 10 | A anda para fora do raio de spawn → novas colunas flat (`ChunkStreamSystem`). | **OK** |
-| 11 | **§17 rearrange:** drag / SHIFT hotbar↔inv; place/break; sem rubberband. | **OK** (press-drag extremo = polish pós-alpha) |
-| 12 | **Held peer:** A troca hotbar → B vê item na mão (`MobEquipment` / `AddPlayer` held). | **OK** |
-
-Levas §35–§42 (confiança operacional — void MovePlayer + shutdown flush + crack peers):
-
-| Id | Gate | Status (Jul 2026) |
-|----|------|-------------------|
-| **S35** | Survival: 1 oak log → 4 planks; 8 planks → 1 chest (2×2 craft). | **OK** (cadeia planks→chest após emit CreatedOutput) |
-| **S37** | Creative: pode voar; Survival: sem MayFly. | **OK** |
-| **S38** | Creative: palette click → **cursor**; SHIFT → bag; place; Survival rejeita CraftCreative. | **OK** |
-| **S39** | `world.path` LevelDB: mutar bag + baú → **graceful shutdown (Ctrl+C)** → restart → mesmo UUID / baú intactos. | **OK** |
-| **S39b** | Quit do cliente (`HandleClose`) ainda persiste inventário. | **OK** |
-| **S40** | Cair no void: death screen (`DeathInfo` + Respawn); Respawn → spawn `(0, FlatSpawnY, 0)`; inventário intacto; Health 20. | **OK** (Jul 2026) |
-| **H1-2** | Survival void → death UI → Respawn limpa; bag/chest inalterados; peer vê pose. | **OK** (Jul 2026) |
-| **S41** | A diga bloco Survival: **B** vê crack LevelEvent; abort/break limpa crack em B. | **OK** |
-| **H1-1** | A bag cheia → break → **B** vê item entity; A anda em cima → TakeItem + bag (partial stack space OK). | **OK** (AABB expand + delay 10, §26) |
-| **H1-1-1** | Stack parcial (ex. grama 62) → break → item **vai ao inventário** (sem cair no chão). | **OK** (Jul 2026) |
-| **H1-3** | `/gamemode creative` → fly + UI; `/gamemode survival`; sem WARNING 77; peer **não** vê `/` no chat. | **OK** (Jul 2026) |
-| **H1-3b** | A `/gamemode creative` → B vê Creative (re-AddPlayer) **sem** B reentrar (§59). | **OK** |
-| **Logs §50** | Boot default: join Info, sem flood `Connected PID`. | **OK** (Jul 2026) |
-| **Skin §49/§59** | Join: peers veem skin completa sem mid-game change; mid-game PlayerSkin ainda relay. | **OK** |
-| **Sound §59** | A place/break → B ouve LevelSoundEvent; dig hit audível. | Pendente (smoke humano) |
-| Crash soft | Hard kill (`taskkill /F` / `kill -9`) → restart: overlays/WAL may survive; recent `inv:`/`ct:` not guaranteed. | **OK** (Jul 2026) |
-| Regressão | Held peer, rearrange, break/crack still OK. | **OK** |
-
-**Follow-ups (fora do gate, anotados no smoke):** double-click gather de stacks (intermitente). **H1-1 drops após restart do processo** = Known debt §26 (FloorDropStore RAM-only; sem LevelDB). Leave+rejoin **mesmo processo** deve reemitir AddItemActor via overlay resync.
-
-Gates: se item **11** falhar, não começar containers. Se **S39** ou **S41** falharem, não abrir leaves dependentes.
-
-## Roadmap
-
-> **Historical snapshot only.** The active dependency- and gate-based roadmap is
-> [`docs/roadmap.md`](docs/roadmap.md), and the evidence for the ECS decision is
-> [`docs/audit/ZENITH_MATURITY_AND_ECS_READINESS_AUDIT.md`](docs/history/audits/ZENITH_MATURITY_AND_ECS_READINESS_AUDIT.md).
-> Do not use the legacy phase/Yes-next material below to select new work.
-
-### ECS decision boundary
-
-**Updated by Phase XXI (ADR §106), expanded by Phase XXII (ADR §107), expanded again by the
-Creeper/Enderman/Golem/Fish migration (ADR §132).** A real ECS now exists (`src/zenith/Ecs/`),
-authoritative for ten world-actor species — Zombie, Minecart, Projectile (Phase XXI), Cow,
-Skeleton, Spider (Phase XXII), Fish, Creeper, Enderman, Golem (§132). See
-[`docs/ecs.md`](docs/ecs.md) and
-[`docs/phase-xxi-ecs-foundation-findings.md`](docs/history/phases/phase-xxi-ecs-foundation-findings.md)/
-[`docs/phase-xxii-ecs-roster-consolidation-findings.md`](docs/history/phases/phase-xxii-ecs-roster-consolidation-findings.md).
-All three were explicit scope decisions, not new measured-pressure triggers — the standing rule
-below, written before Phase XXI, remains accurate for everything the roster does not cover.
-
-ECS remains frozen for every other world-actor category (the 2 unmigrated `IDamageableActor`
-species: Bat, Villager — each blocked by a genuine schema gap, see `docs/ecs.md`'s retirement gate)
-and every non-world-actor domain until real pressure is measured or a deliberate scope decision like
-§106/§107/§132 is made and recorded as an ADR. It starts single-writer on the GameLoop (confirmed —
-`GameLoop` remains single-threaded, deterministic registration order). It does **not** imply a
-VisibilitySystem or parallel scheduler, and does not pull players, inventory, sessions, transport,
-packets or persistence into ECS by default — none of that changed across any phase.
-
-Espinha: **Chat → World in-memory → Inventory/blocks → LevelDB**, skins cosméticas em paralelo. Não espelhar Actor→Events; Zenith já usa `GameLoop` + pending input.
-
-Config operacional (`zenith.yml`) **não** é uma “fase de gameplay”; entra cedo para não depender de env. i18n fica **depois** de haver mensagens de jogador estáveis.
-
-```mermaid
-flowchart LR
-  subgraph phases [Ordem_Zenith]
-    P1[Chat_mais_testes]
-    P2[World_read_IChunkStorage]
-    P3[Inventory_blocks_bounds]
-    P4[LevelDB_impl]
-  end
-  P1 --> P2 --> P3 --> P4
-  Skin[Skin_parse_cosmetico]
-  Skin -.-> P1
-  JwtGate[JWT_chain_verify]
-  Cfg[zenith_yml]
-  Cfg -.-> P1
+```
+transport receive callback
+  → Handler (decode, validate)
+  → pending intent (e.g. MovementInputState, PlayerIntents, PlayerDig) — intent only
+  → GameLoop tick
+  → System (MovementSystem, BlockDigSystem, BlockEditSystem, InventorySystem, ...)
+  → ports → Protocol → transport
 ```
 
-`JwtGate` fica fora da cadeia de gameplay: gate de **exposição pública** (LAN ≠ público), independente da fase.
+The network thread decodes; the loop decides (ADR §183). The network thread never mutates authoritative gameplay state (final
+position, inventory, world). Anything that reads the inventory or the world, or fans out to peers, is decided on the loop.
 
-### Fase 1 — Chat (+ testes + higiene) — feita neste marco
+### Join
 
-- `TextPacket` + `ChatProtocol`; rate limit por `Player` (`TokenBucketRateLimiter`) + tamanho máximo.
-- Projeto `zenith.Tests` cobre `LoginIdentity` e formatação/`TextPacket` roundtrip.
-- Comandos `/` **fora**.
+`JoinSequence` is the one description of what a joining client is sent, in BDS's order, stage by stage (ADR §190). The world
+entry and the spawn release run on the loop (`JoinSystem`); the resource-pack handler only records that the client finished.
+Packets that are immutable after boot (item registry, creative content, crafting data, biomes, ...) are encoded once into
+`JoinPackets` by `ServerResources` and sent as bytes. Deliberate differences from BDS are listed as data next to the sequence.
+`JoinSequenceGoldenTests` compares the order and counts with the BDS capture.
 
-### Fase 2 — World in-memory — feita neste marco
+### Packets
 
-- Mundo **read-only** para colunas: leitura fora do tick (PreSpawn) via `ConcurrentDictionary` + chunk imutável após `Put`.
-- `IChunkStorage` com **`ValueTask`** desde o dia 1 (InMemory sync por baixo) para LevelDB não obrigar rewrite sync na rede.
-- Mutação de coluna CoW **não** resolvida aqui.
+A packet declares what it can do (ADR §194). `IEncodable` is what can be sent; `IDecodable` is what can be read. `DataPacket`
+holds only the id and header; it has neither. The send paths take `IEncodable` and the decode paths require `IDecodable`, so
+sending an undecodable packet or decoding a send-only one does not compile. `PacketCapabilityTests` pins the rest.
 
-### Fase 3 — Inventário / blocs — checklist de autoridade player fechado (§15–17)
+## Ownership
 
-Não significa “produto completo”: fecha place/break + inventário 36 + ISR rearrange no domínio do **jogador**.
+### Single writer
 
-- Intent de dig → `BlockDigSystem`; intent de edição → `BlockEditSystem` → seção da coluna + `UpdateBlock`; place consome hotbar.
-- Bounds de coordenada, slot `0..8` e stack count no handler.
-- Colunas mutáveis in-place (ADR §167); wire cacheado por `EditVersion`.
-- Tick authority: reach (olhos + `MaxBlockReach`), place só em air, break só se `TryAdd` couber — smoke 6/8 assumem rejeição correta (sem voidar item / sem overwrite ocupado).
-- Storage 9–35 no domínio (`TryAdd` / sync `SendInventoryContent`); place / consume permanece 0–8.
-- Rearrange 0–35 via ISR: intent → `InventorySystem` tick → `ItemStackResponse` (SAI on; net IDs no Protocol).
+Authoritative gameplay state normally has **one writer**: its gameplay execution context, today the `GameLoop`. Network and
+async workers produce immutable messages; they publish inputs or results into bounded handoffs, and the tick revalidates and
+applies them. Async I/O follows the same rule: no continuation regains authority after `await`; it publishes a result for the
+owner to apply.
 
-**Gaps conscientes (ainda abertos):** bag persist reconnect is partial (`players/` leaf still Horizon‑1); drop/destroy ISR deferred. **Shipped since this checklist was written:** chests (§28) + double-chest sneak-place/54 UI (§56); held peer sync (§18); inventory persist on quit (§39); Survival dig timing (§27); floor drops (§26).
+Single-writer ownership is not a single-threaded server. I/O, compression, networking, storage, caches and metrics run
+concurrently. Locks and atomics are fine for queues, sessions, storage, caches and metrics. They must not turn composite domain
+fields into multi-writer state. Never hold a lock across `await`, I/O, a protocol send or an external callback.
 
-LAN pode usar `auth.accept` com `self-signed` / `offline` (aviso no boot). **Exposição pública:** `accept: [xbox]` apenas.
+Before adding a handoff to the loop, show that the result must read or mutate authoritative state or take part in
+deterministic gameplay ordering. Before allowing a mutation outside the owner, show that it is not authoritative state, or
+record a concrete exception. Do not create intents or queues for logging, metrics, storage, connection, cache or compression
+by reflex. `ArchitectureBoundaryTests.Player_state_is_written_only_by_its_owners` pins who may write each `Player` scalar.
 
-### Fase 4 — LevelDB
+### Correctness-critical transitions
 
-- `LevelDbChunkStorage`; `world.path` no `zenith.yml` = data root; LevelDB em `{path}/worlds/{world.name}/` (ADR §20).
-- Path vazio = InMemory; falha ao abrir LevelDB **não** cai em InMemory silenciosamente.
-- Chaves Zenith `c:` + `ov:` (não formato vanilla Mojang).
-- Product release version: `ServerIdentity.ProductVersion` (≠ protocol `VersionName`).
+Do not call a subsystem "anti-dup" in general. For valuable authoritative state, define and test the concrete property:
 
-### Extensão futura (forma)
+- client input does not create an item by itself;
+- an accepted request commits once;
+- a failure or rejection preserves the state;
+- stale requests, sessions and results do not apply;
+- a replay creates no new state;
+- cancellation or disconnect leaves no partial commit.
 
-Quando extensibilidade externa existir: `EventBus.Subscribe<T>` primeiro — não `GameLoop.Register` público nem hooks em `Protocol.Send*` (ADR §21). Plugin API continua frozen.
-### Identidade
+For an operation that moves resources, test conservation across every participant. Add generation, request-id or snapshot
+guards only where that risk is real.
 
-| Item | Natureza | Quando |
-|------|----------|--------|
-| Parse de skin | Cosmético | Paralelo (ClientData) |
-| UUID do JWT `identity` | Identidade | No login |
-| Verificação de assinatura da chain | Segurança | `auth.accept: [xbox]` no YAML; **obrigatório antes de exposição pública** |
+## Rules
 
-### Explicitamente fora da sequência curta
+1. **Protocol transmits; it does not decide.** It does not choose chunks, visibility or inventory outcomes.
+2. **Protocol holds no gameplay state.** Only its session and send infrastructure.
+3. **Gameplay never references `Zenith.Packets`** (`DataPacket`, `ProtocolInfo`), `Zenith.Protocol` or `Zenith.Session`.
+4. **Packets never know the domain** (`Player`, `World`, inventory, ...). Neither does serialization.
+5. **Handlers** decode, validate and record intent, or call a runtime API. They do not change position, inventory or world.
+6. **No new abstraction** (`Factory`, `Mapper`, `Dispatcher`, `Builder`, `Scheduler`, `Actor`, ...) without a concrete,
+   current limitation. Write the ADR first, from [`docs/adr/TEMPLATE.md`](docs/adr/TEMPLATE.md).
+7. While intent ↔ packet is 1:1, a `*Protocol` module may build the packet directly.
+8. **Events are loop facts** (ADR §198). `EventBus.Publish` asserts loop ownership; session handlers and `Network/` never
+   publish. A failing listener is logged and counted (`EventBus.ListenerFailures`) and the next listener still runs. The bus
+   is internal composition, not a plugin surface.
 
-- Actor / job channel, framework EventHandlers, VisibilitySystem
-- ECS fora do slice Zombie/Minecart/Projectile/Cow/Skeleton/Spider/Fish/Creeper/Enderman/Golem (ADR §106/§107/§132) — as 2 espécies `IDamageableActor` restantes (Bat, Villager), e todo o resto (players, sessões, inventário, storage, packets, transporte), continuam fora por padrão
-- Anti-cheat, Snappy zero-copy
-- DI container, Plugin API
-- Commands / Permission (`/` adiado de propósito)
-- i18n runtime (ver nota TOML acima)
+## Choosing an execution model (ADR §97)
+
+`IGameSystem` and the tick are not the mandatory boundary for "anything that is not network". Pick the mechanism from the
+feature's behavior. The full heuristic: [`docs/adr/0097-runtime-execution-model.md`](docs/adr/0097-runtime-execution-model.md).
+
+**Strict** (do not trade without an ADR and a concrete forcing feature): transports do not decide gameplay; serialization does
+not know the domain; packets are wire only; handlers interpret and call a runtime API, they are not the decision;
+authoritative mutation normally has one writer, with explicit, justified exceptions; thread ownership is explicit; no async
+continuation regains authority after `await`.
+
+**Flexible** (choose per feature, revisit when it changes): `IGameSystem`, Command, Event, intent/pending state, queue, dirty
+flag, scheduler, direct runtime call, dispatcher, service.
+
+Before you implement, answer:
+
+1. What triggers the behavior, and who owns the authoritative state?
+2. Does it need tick execution (continuous evaluation, ordering against other gameplay this tick)?
+3. Does it need pending state, or can the handler call a runtime API directly?
+4. Does it need cross-thread synchronization, and is that concurrency inherent (network arrival, async I/O) or created by the
+   mechanism you are about to add?
+5. Is a new abstraction justified by at least two real, current use cases?
+6. How will it be tested: does it need a seam, or does a direct test of the method suffice?
+7. How does the closest reference server (PocketMine, Dragonfly, Minestom, Cuberite) do it, and does that fit Zenith?
+
+- Do not create an `IGameSystem` just to move work out of a packet handler. "Handler does not decide" is not "handler cannot
+  call a synchronous runtime API". Example: `RequestAbility` answers only its own client and reads or writes no authoritative
+  state, so the handler answers directly. The selected hotbar slot moved to the loop because it depends on a client claim
+  only the loop can check (ADR §183).
+- Before adding pending state, a queue, a lock, a Command, an Event or a System, name the behavioral need: tick determinism,
+  batching, coalescing, ordering between players, rate limiting, reconciliation, transaction semantics, or a real async
+  dependency. "Systems run on the tick" is not one.
+- Prefer the simplest model that preserves authority, ordering, thread ownership and testability, in that order.
+
+## GameLoop and systems
+
+- `GameLoop` runs at **20 TPS**, advances `GameClock` (tick, world time, measured TPS) and calls systems. It holds no
+  gameplay rules.
+- Systems implement `IGameSystem` and declare a timing name with `[GameSystem("name")]`. **Registration order is execution
+  order.** Each system holds only its own logic.
+- The loop is **single-threaded** until a concrete feature forces parallelism.
+- The game tick is not the transport tick. RakNet has its own; NetherNet runs on WebRTC callbacks. Both deliver batches to the
+  same Bedrock session.
+- **Failure is fatal.** A system exception is logged and stops the loop; `ZenithServer` turns it into a coordinated shutdown.
+  Accepting packets after a partially applied authoritative transition would hide corruption. Recovery belongs at the boundary
+  that knows the operation; there is no generic circuit breaker.
+- **Lifetime.** The game loop and the transports share the server's lifetime. When one ends unexpectedly, shutdown cancels
+  authority, stops accepting traffic, drains the loops, then settles authoritative state and flushes persistence. `RunAsync`
+  is one lifetime per instance (repeat calls return the same task); `ShutdownAsync` is idempotent and returns the same
+  operation. A stopped instance is not restarted: create a new one. A critical failure stays observable through `RunAsync`.
+- Not on the loop as generic orchestration: packet DI, chat fan-out, session wiring. Systems such as `MovementSystem`,
+  `BlockDigSystem` and `BlockEditSystem` mutate domain state on the tick; that is the inbound contract.
+
+### Tick pacing
+
+`Task.Delay` and `Thread.Sleep` are only as exact as the OS timer (about 15.6 ms on Windows), a 30% error on a 50 ms tick.
+The loop does not use them for pacing:
+
+- **Own thread.** `RunAsync` runs the loop on a dedicated `zenith-game-loop` thread (above-normal priority, background), so a
+  thread pool starved by network work cannot delay a tick.
+- **Absolute deadlines** (`TickSchedule`): tick N is due at `start + N * interval`, so a late wake-up does not shift later
+  ticks. When behind, ticks run back to back up to `GameLoop.MaxCatchUpTicks` (5); beyond that the lost time is dropped and a
+  warning is logged.
+- **`PreciseWaiter`**: a cancellable coarse sleep, then a `Stopwatch` spin for the last `SpinMargin` (1.5 ms with a
+  high-resolution waitable timer on Windows 10 1803+, 2.5 ms otherwise). Cost: at most the margin of CPU per tick.
+- **Metrics** (`ServerRuntimeDiagnostics.Pacing`): `tick.wake-lateness` and `tick.skipped`.
+- **Measure** with `dotnet run -c Release --project src/zenith.Benchmarks -- --tick-jitter [seconds]`. The Linux/macOS path
+  and the pre-1803 Windows fallback are not measured.
+
+## Composition
+
+### Required resources (ADR §150)
+
+`ServerResources.Load` prepares the data manifest, palettes, block/tool/dig/loot tables, recipes, durability, creative data,
+join packets and mob definitions before world storage opens. Each stage reports its name and duration; a failure names the
+stage and keeps the cause. Process-wide vanilla tables are immutable once loaded and are forced at boot, so a bad file stops
+the boot instead of failing at first use (ADR §182, §185, §186). Preparation never runs a gameplay tick.
+
+To add required data: put parsing and validation with its domain owner, call it explicitly from resource preparation (or from
+its composition module when it needs registered systems), pass already-loaded dependencies, and reject invalid references
+with the source file and offending entry. Do not hide mandatory I/O behind a gameplay lookup. Boot owns disposable resources
+until construction succeeds; on failure it cleans up in reverse order and preserves the original exception.
+
+### Runtime and modules (ADR §182, §184)
+
+`ServerRuntime.Compose` builds everything the server shares, once, for the server, the tests (`IntentTestFixture`) and the
+benchmarks (`RuntimeLoadHarness`): players, clock, loop, event bus, entity runtime, authority and policies
+(`ServerAuthority.Create`), mob spawner, command runtime, `ServerServices` and `ServerContext`. `ServerServices` has no
+settable members.
+
+`GameplayComposition.Register` then runs three modules in order: `PlayerInputModule`, `EntityModule`, `WorldModule`
+(`Server/Composition/`). A module builds its systems and registers each with `services.Register(system)`. Each ordering
+constraint is written next to its module. What one module builds for another is returned as a value (`EntityModuleOutputs`).
+Policy sets freeze when composition ends. `GameplayCompositionTests` pins the full system order, so reordering is a visible
+change. To add a system, add it to its module; do not thread a parameter through static helpers.
+
+## Entities and the ECS
+
+A real ECS lives in `src/zenith/Ecs/` (ADR §106, §107, §132, §149). It is authoritative for every actor species in
+`MobKind` and `data/mobs.json`: Zombie, Cow, Creeper, Spider, Skeleton, Golem, Enderman, Fish, Bat, Villager and the
+Minecart (eleven), plus projectiles and transient actors (lightning, area-effect clouds; ADR §179). All species share
+`MobCore`, `DamageDispatch` and `ActorReplication`. A species is data plus one registration: its row in `mobs.json` (health,
+families, loot, collision box from the BDS packs) and one `RegisterSpecies` line in `EntityModule` (ADR §193). Area queries go
+through the one `ActorSpatialIndex`. See [`docs/ecs.md`](docs/ecs.md) and [`docs/entities.md`](docs/entities.md).
+
+Players stay outside the ECS (ADR §99). Players and mobs share rules through `Body` (ADR §174) and the `Living` handle: one
+`DamagePipeline`, one `EffectSystem`, one `HazardSystem` (ADR §191). Sessions, inventory, storage, packets and transport stay
+outside the ECS too. Growing it into another domain needs the same evidence as any other new layer.
+
+## Player
+
+`Player` holds identity, client channel, pose, inventory and `Body`. Other state is a component exposed as a property, so a
+call site names the responsibility it touches (`player.Dig.BeginBreak(...)`):
+
+| Component | Owns |
+|-----------|------|
+| `player.Intents` (`PlayerIntents`) | Network-to-tick mailboxes: movement, attack/projectile/eat/interact, block edits, inventory stacks, chat, game mode, respawn, spawn-ready |
+| `player.Dig` (`PlayerDig`) | The break in progress and the dig intent queue, behind one lock so the decoder sees a coherent snapshot to authorize a same-packet Predict |
+| `player.Windows` (`PlayerWindows`) | The one open container, the 2x2 and 3x3 craft grids, window intents, the ledger of claimed inventory request ids |
+| `player.Effects` (`PlayerEffects`) | Active effects (on `Body`) and the pending effect command; `ApplyOrRefreshEffect` is stronger-wins |
+| `player.Replicated` (`PlayerReplicatedState`) | What peers were last told (held item, pose, flags), so replication sends only diffs |
+
+Components that need to know whether the player is dead get a `Func<bool>` from `Player`, never `Player` itself.
+`Player.TryFinalizeDeath` and `Player.CompleteRespawn` are the only places that reach across components.
+
+### Containers (ADR §188)
+
+`IBlockContainer` is what a player can have open on a block: chest (single and double), crafting table, brewing stand and
+`FurnaceContainer` (furnace, blast furnace, smoker). There is one open path and one close path; a close by the client, by
+withdrawn access, by death, by disconnect or by the block breaking goes through the same routine. Breaking a container closes
+every viewer's window. Window ids are allocated per open (the player inventory keeps window 0). Result slots are take-only.
+Stack network ids follow the stack, per session and per slot. `StackId.Empty` is the only empty identity.
+
+## World and persistence
+
+- **`Level` vs `World`** (ADR §192). `Level` holds what is true for the whole save: game rules, difficulty, weather, and its
+  dimensions (only `Level.Overworld` today). `World` is one dimension: columns, block entities, residency, floor drops,
+  terrain. `Player.World` is the player's dimension; `Player.Level` and `ServerContext.Level` are the level.
+- **Columns** (ADR §167). A resident `WorldColumn` (24 `Section`s, y −64..319) is the single source of truth; terrain is
+  consulted only when a column has no stored copy. Block entities (chests, furnaces, campfires) live inside the column. There
+  is no cap on edited cells. `LevelChunk` payloads are built from the live sections and cached by `EditVersion`;
+  `ColumnSend.ResyncColumns` re-sends only columns that moved.
+- **Terrain** comes from an `ITerrainProvider` on a `Dimension` (ADR §71); `world.terrain` is `flat` (default) or `noise`
+  (FastNoiseLite under `World/Noise/`; see [`docs/world-generation.md`](docs/world-generation.md)). Seed and generator mode
+  are committed once as world identity and never silently replaced by config (`WorldIdentity.Reconcile`, ADR §108).
+- **Storage** (ADR §168). `IChunkStorage` is `ValueTask`-first: `GetAsync`, `PutAsync`, `FlushAsync`, keyed by `RecordKey`
+  (a `RecordKind` byte plus payload; column keys sort in world order). Records: columns, inventory, armor, offhand, player
+  data, world metadata, game rules, module state. `WriteBehindStorage` coalesces puts and writes batches; reads see pending
+  writes. Columns are written dirty-only, one `ColumnCodec` blob each.
+- **ZLDB** (`libs/leveldb`) is Zenith's own format, not Google LevelDB or a Mojang world; only the memtable, block indexes
+  and bloom filters stay in RAM. `world.path` empty means `InMemoryChunkStorage`; a failure to open ZLDB never falls back to
+  memory silently. Reading Mojang worlds is a separate backend and converter behind `IChunkStorage` (ADR §61). Details:
+  [`libs/leveldb/README.md`](libs/leveldb/README.md).
+- `FloorDropStore` refuses new cells past its `SoftCap`.
+- **NBT**: the block palette `data/block_palette.nbt` is gzip + BigEndian; property data on the wire is Network NBT.
+
+## Blocks and items (ADR §55)
+
+```
+A  Wire registry     BlockPalette / ItemPalette (full dump)
+B  Stack identity    StackId (Kind = Block | Item, Value): inventory, containers, floor
+C  Capability maps   Blocks.TryGetDigProfile, Tools: read from BDS facts (ADR §186); no Item/Block class hierarchy
+```
+
+- `World.GetBlock` returns only a block runtime id.
+- Survival dig without a dig profile has no authority; do not invent a destroy speed.
+- Protocol maps `StackId` to `NetworkItemStack` (item network id, block runtime id, stack network id).
+- Recipes match exact `StackId`s.
+- Heavy domains (double chest §56, gravity §57/§95, fluids, redstone) get their own ADR and system, not columns in a dig
+  profile. Gravity keeps sparse pending cells (`GravityPendingStore`) that fall as a real `falling_block` actor and resolve
+  to a block only on landing (ADR §95).
+- `Blocks.*` statics are process-wide and immutable after boot; new registries go through the context.
+- Glossary and contributor recipe: [`docs/dx.md`](docs/dx.md).
+
+## Config and identity
+
+- **Config** is `zenith.yml` next to the executable (`AppContext.BaseDirectory`), or `{ZENITH_DATA}/zenith.yml` when
+  `ZENITH_DATA` is set (one volume, e.g. `/data` in Docker).
+- **One immutable config** (ADR §197). `ServerConfig` and its sections are records with `init` properties.
+  `ServerConfig.Validated()` is the one place that normalizes and validates, and returns a new config. `ServerConfigLoader`
+  loads, applies environment overrides and validates once; `ZenithServer` validates only a config that is not validated yet.
+  Nothing writes the config after boot, and there is no runtime reload.
+- **Auth**: `auth.accept` lists `xbox`, `self-signed` and `offline`. The server warns at boot when it is not `xbox` only.
+  Public exposure requires `accept: [xbox]`.
+- **Franchise keys** (ADR §198): one `FranchiseKeyService` (`ServerContext.FranchiseKeys`) owns the `HttpClient`, the key
+  cache and the refresh loop. The RakNet login and the NetherNet verifier share it.
+- `ServerIdentity.ProductVersion` is the product release; `ServerIdentity.ProtocolVersion`/`VersionName` are the Bedrock
+  target. `ProtocolGate` alone decides whether a client protocol is accepted.
+- Planned i18n uses `lang/*.toml`, not YAML; operational config stays in `zenith.yml`.
+
+## Commands and chat
+
+`/` commands are an allowed product surface (ADR §100). The core in `Gameplay/Commands/` (`CommandCatalog`, `CommandRuntime`)
+is protocol-free: definitions, parsing, permissions, aliases, feedback. `BedrockCommandAdapter` maps it to client metadata and
+autocomplete. Chat slash input and `CommandRequest` both enter `CommandRuntime.Execute`. Commands own no gameplay state;
+mutations go through existing intents or runtime APIs (ADR §97). Grow commands from concrete gameplay needs. Plugin-facing
+command hooks and discovery stay deferred.
+
+Chat goes through `ChatProtocol` with a per-player rate limit (`TokenBucketRateLimiter`) and a maximum length.
+
+## Frozen infrastructure
+
+Do not add for its own sake: Scheduler, Actor model, job system, Service Locator, runtime manager, VisibilitySystem, DI
+container, plugin API. Add a layer only when a real feature hits a wall the current design cannot absorb, and record the ADR
+first. Gameplay drives the evolution.
+
+- **Future extension** (ADR §21): the first external surface will be `EventBus.Subscribe<T>`, not a public
+  `GameLoop.Register` and not hooks on `Protocol.Send*`.
+- **Fan-out** to every online player is acceptable at this stage when pose is dirty (ADR §44); tick egress batches per peer.
+  Visibility culling is a later product need, not a prerequisite.
+
+## Testing and CI
+
+CI runs the whole suite on `ubuntu-latest` and `windows-latest` with a 5-minute hang timeout (ADR §199). Tests that bind
+sockets or run a server carry `[Trait("Category", "Integration")]`; tests that wait on wall-clock time carry
+`[Trait("Category", "Timing")]`. The fast inner loop that skips both is in [`docs/dx.md`](docs/dx.md). The architecture rules
+above are enforced by tests where possible: `ArchitectureBoundaryTests`, `GameplayCompositionTests`,
+`PacketCapabilityTests`, `ClientPortVocabularyTests`, `ServerConfigImmutabilityTests`, `EventAndKeyServiceTests`,
+`JoinSequenceGoldenTests`.
+
+## Where to look next
+
+- [`docs/roadmap.md`](docs/roadmap.md): what to work on, by dependency and gate.
+- [`plans/`](plans/README.md): active plans, including [`plans/006-architecture-realignment.md`](plans/006-architecture-realignment.md).
+- [`docs/adr/README.md`](docs/adr/README.md): every decision and its reason; [`docs/decisions.md`](docs/decisions.md) holds
+  the timeline and explicit non-goals.
+- [`docs/alpha-gate.md`](docs/alpha-gate.md): the canonical manual smoke checklist with a real client.

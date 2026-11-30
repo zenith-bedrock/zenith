@@ -65,7 +65,7 @@ dotnet test zenith.sln -c Release --filter "Category!=Integration&Category!=Timi
 ```
 
 ```text
-1. Read docs/architecture.md + ARCHITECTURE.md + CONTRIBUTING.md. If you use a coding agent, also provide AGENTS.md.
+1. Read ARCHITECTURE.md + CONTRIBUTING.md. If you use a coding agent, also provide AGENTS.md.
 2. Touch the smallest leaf (`libs/nbt`, `libs/leveldb`, `src/raknet`) when possible
 3. Add a unit test before a Bedrock client smoke when the change is format/protocol shape
 4. Keep gameplay free of DataPacket / BinaryStream

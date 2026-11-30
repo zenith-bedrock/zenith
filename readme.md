@@ -52,7 +52,7 @@ dotnet run --project src/zenith.Benchmarks -- --runtime-load
 | [docs/README.md](docs/README.md) | Doc hub — full index |
 | [docs/vanilla-behavior.md](docs/vanilla-behavior.md) | Tester guide: what should match vanilla, what's known-different |
 | [docs/roadmap.md](docs/roadmap.md) | What's shipped, what's next, explicit non-goals |
-| [docs/architecture.md](docs/architecture.md) | Layered system map |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | The one architecture document: layers, flows, ownership, rules |
 | [docs/comparison.md](docs/comparison.md) | Vs PocketMine, Nukkit, BDS, … |
 | [docs/technical-reference.md](docs/technical-reference.md) | Protocol version SSOT, embedded assets, external study refs |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Living engineering rules (constraints) |

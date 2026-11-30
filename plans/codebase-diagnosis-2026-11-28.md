@@ -314,7 +314,7 @@ Phase 5 did not cover: barrels, hoppers, shulkers and anvils (each is now one im
 - `JoinSequenceGoldenTests` compares Zenith's join with the capture's 58 packets, in order and with counts. The differences are declared next to the description.
 - "Refused" and "send packs" no longer leave a client waiting.
 
-**Phase 8 — in progress (S10–S13), started with the user's go-ahead.** Split into steps, each with its own ADR and commit:
+**Phase 8 (S10–S13), started with the user's go-ahead.** Split into steps, each with its own ADR and commit:
 - **8a — done (ADR §194).** A packet declares what it models. `IEncodable` is what can be sent and `IDecodable` what can be read; `DataPacket` has neither. 27 pretend decoders (empty or throwing) and 5 pretend encoders are gone. Sending takes `IEncodable`, decoding requires `IDecodable`, and `PacketCapabilityTests` guard it. The wire is unchanged: the join golden tests pass untouched.
 - **8b — golden tests done (ADR §195).** The BDS StartGame (73 KB) and PlayerList (293 KB) bodies decode with nothing left over and re-encode to the same bytes. StartGame models every field, including the 98 data-driven block definitions BDS sends and Zenith does not (finding: check with a real client). AddPlayer has no capture (one player). CraftingData cannot be byte-equal by design. Then six hand-written packets moved onto the generator: SetActorMotion, SetActorLink, NetworkChunkPublisherUpdate, ResourcePackStack, ResourcePacksInfo and LevelChunk. Their constant fields became typed fields and lists (packs, experiments, saved chunks, blob ids, the sub-chunk limit), and `GeneratedPacketWirePinTests` proves the bytes did not change. The rest need generator features it lacks (NBT, value transforms, unions, item-stack descriptors), as the 8a inventory lists.
 - **8c — done (ADR §196).** The client ports take domain values: `bool onGround` for the movement flag byte, a `WindowKind` for the window-type byte (the three furnaces each have their own window), an `ArmSwing` for the swing-source string, and the `EffectType` for the effect id. The protocol maps each to exactly the wire value sent before (`ClientPortVocabularyTests`). Removing the window-type argument exposed 27 test calls that would have silently passed 255 as a generation; they were fixed.
@@ -324,7 +324,14 @@ Phase 5 did not cover: barrels, hoppers, shulkers and anvils (each is now one im
   - `Integration` and `Timing` traits, with a documented fast loop;
   - no game version in RakNet.
 
-  Still to do in 8e: one current architecture document with no contradictions (S12), and the duplicated infrastructure (one token bucket, one logger, the tools' hand-written NBT and wire encoder).
+  Then docs and duplication (ADR §200):
+  - the root `ARCHITECTURE.md` is the one architecture document, in English and checked against the code;
+  - the push rule, the creative-catalog non-goal and the roadmap's current position no longer contradict the code;
+  - the palette tool encodes with `libs/nbt`.
+
+  Three duplications stay on purpose: the two token buckets, NetherNet's logger (ADR §140) and the Cinnabar probe's own encoder. ADR §200 gives the reasons.
+
+**Phase 8 — done (ADR §194–§200).**
 
 **Foundations after phase 5 — done (ADR §189).** Asked for before phase 6. The base now expresses what phase 5 had to leave out:
 - two block layers per cell (waterlogging), stored, saved and sent;

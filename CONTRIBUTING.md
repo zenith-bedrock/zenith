@@ -4,7 +4,7 @@ Thanks for helping. Zenith is early alpha — small, reviewable PRs beat large �
 
 ## Before you write code
 
-1. Read [`ARCHITECTURE.md`](ARCHITECTURE.md) (constraints) and [`docs/architecture.md`](docs/architecture.md).
+1. Read [`ARCHITECTURE.md`](ARCHITECTURE.md), the one architecture document: constraints and the shape of the code.
 2. Keep the folder boundaries in [`ARCHITECTURE.md`](ARCHITECTURE.md) (`Packets` / `Protocol` / `Session` — **do not recreate `Network/`**). If you use a coding agent, also give it [`AGENTS.md`](AGENTS.md).
 3. Check [`docs/roadmap.md`](docs/roadmap.md) for **which horizon** your idea belongs to (alpha gate vs after-alpha leaves).
 4. Check the [decision records](docs/adr/README.md) and the non-goals in [`docs/decisions.md`](docs/decisions.md). New layers or freeze-list items need an ADR **first**.

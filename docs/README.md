@@ -8,7 +8,7 @@ Day-to-day engineering constraints live in the root [`ARCHITECTURE.md`](../ARCHI
 
 ## Start here
 
-New to the repo? Read in this order: root [`readme.md`](../readme.md) → [`architecture.md`](architecture.md) → [`ARCHITECTURE.md`](../ARCHITECTURE.md) → [`CONTRIBUTING.md`](../CONTRIBUTING.md). `AGENTS.md` is an additional guide for people using coding agents or automation.
+New to the repo? Read in this order: root [`readme.md`](../readme.md) → [`ARCHITECTURE.md`](../ARCHITECTURE.md) → [`CONTRIBUTING.md`](../CONTRIBUTING.md). `AGENTS.md` is an additional guide for people using coding agents or automation.
 
 ## How-to guides
 
@@ -48,7 +48,7 @@ Lookup-oriented — you know what you need, you just need the exact value or rul
 | Reference | Covers |
 |-----------|--------|
 | [Technical reference](technical-reference.md) | Protocol version SSOT, embedded assets, external study repos, owned vs borrowed |
-| [Architecture](architecture.md) | Layers, data flow, project graph, freeze list |
+| [Architecture](../ARCHITECTURE.md) | The one architecture document: layers, flows, ownership, rules, freeze list |
 | [Naming conventions](naming.md) | Verb/prefix vocabulary by layer (`Handle*`, `Submit*`, …) |
 | [`ARCHITECTURE.md`](../ARCHITECTURE.md) | Full constraint list, GameLoop rules, smoke manual, roadmap phases |
 | [`AGENTS.md`](../AGENTS.md) | Additional guardrails for coding agents and automation |
