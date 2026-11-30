@@ -109,6 +109,7 @@ class ZenithServer
                     "Clients may join without Xbox Live. Use accept: [xbox] before public exposure. ***");
             }
             var diagnostics = new ServerRuntimeDiagnostics();
+            diagnostics.PublishMeter();
             startupCleanup.Push(diagnostics.Dispose);
 
             var resources = ServerResources.Load(serverLogger);

@@ -11,6 +11,7 @@ public class ServerRuntimeDiagnosticsMeterTests
     public void The_server_layout_is_published_to_Metrics_collectors_with_units_and_the_gc_pause_gauge()
     {
         using var diagnostics = new ServerRuntimeDiagnostics();
+        diagnostics.PublishMeter();
         var units = new Dictionary<string, string?>();
         var names = new HashSet<string>();
         using var listener = new MeterListener
@@ -37,6 +38,26 @@ public class ServerRuntimeDiagnosticsMeterTests
             Assert.Equal("{milli-tps}", units["tick.tps"]);
             Assert.Contains("tick.system.chunk-stream.max", names); // a timing becomes count/total/max/last
         }
+    }
+
+    [Fact]
+    public void Composing_a_runtime_publishes_no_meter_and_a_dropped_runtime_is_collected()
+    {
+        var dropped = ComposeAndDrop();
+        for (var i = 0; i < 3 && dropped.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.False(dropped.IsAlive, "a composed runtime that nothing references must be collectable: nothing process-wide may hold it");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference ComposeAndDrop()
+    {
+        var fx = new IntentTestFixture();
+        return new WeakReference(fx.Context.Diagnostics.Runtime); // the metrics store the published instruments read
     }
 
     [Fact]

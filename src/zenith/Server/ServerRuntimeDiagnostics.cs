@@ -71,10 +71,22 @@ sealed class ServerRuntimeDiagnostics : IDisposable
         ["network.bandwidth.in-bytes-per-second"] = "By/s",
     };
 
-    private readonly DiagnosticsMeter _meter;
+    private DiagnosticsMeter? _meter;
+
+    /// <summary>
+    /// Publishes the layout to <c>System.Diagnostics.Metrics</c> collectors (<c>dotnet-counters</c>, OpenTelemetry) until
+    /// <see cref="Dispose"/>. The server process does this once at boot. Building diagnostics does not: a <c>Meter</c> is
+    /// registered process-wide, and its instruments hold this runtime, so diagnostics that published on construction were never
+    /// collected unless disposed, and every runtime a test or benchmark composed stayed alive for the rest of the process.
+    /// </summary>
+    public void PublishMeter() => _meter ??= new DiagnosticsMeter(Runtime, MetricUnits);
 
     /// <summary>Stops publishing to <c>System.Diagnostics.Metrics</c> collectors; the runtime itself keeps working.</summary>
-    public void Dispose() => _meter.Dispose();
+    public void Dispose()
+    {
+        _meter?.Dispose();
+        _meter = null;
+    }
 
     public DiagnosticsRuntime Runtime { get; }
     public TimingMetric Tick { get; }
@@ -133,7 +145,6 @@ sealed class ServerRuntimeDiagnostics : IDisposable
         _worldgenQueueDepth = builder.Gauge("gameplay.worldgen.queue.depth");
         _worldgenQueuePeak = builder.Gauge("gameplay.worldgen.queue.peak");
         Runtime = builder.Build();
-        _meter = new DiagnosticsMeter(Runtime, MetricUnits);
         Incidents = new DiagnosticsIncidentBuffer(Runtime);
         Worldgen = new WorldGenerationDiagnostics(
             Runtime,
