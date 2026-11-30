@@ -747,19 +747,19 @@ public class LevelDbEdgeCaseTests
     }
 
     [Fact]
-    public void Open_still_resets_empty_for_a_non_ZLDB_shaped_missing_CURRENT_target()
+    public void Open_refuses_a_CURRENT_that_names_a_Mojang_MANIFEST()
     {
         var dir = NewDir();
         try
         {
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "LOCK"), "");
-            // Not numeric-stemmed — looks like foreign (e.g. native LevelDB MANIFEST) residue, not
-            // a missing ZLDB table.
+            // A CURRENT naming a MANIFEST is a Mojang/BDS LevelDB. It used to be treated as residue and reset to an empty ZLDB, which
+            // destroyed it; it is refused and left untouched now (ADR §202).
             File.WriteAllText(Path.Combine(dir, "CURRENT"), "MANIFEST-000001\n");
 
-            using var db = new DB(new Options { CreateIfMissing = true }, dir); // must not throw
-            Assert.False(db.TryGet(Encoding.UTF8.GetBytes("anything"), out _));
+            Assert.Throws<InvalidOperationException>(() => new DB(new Options { CreateIfMissing = true }, dir));
+            Assert.Equal("MANIFEST-000001\n", File.ReadAllText(Path.Combine(dir, "CURRENT")));
         }
         finally
         {

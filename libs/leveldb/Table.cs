@@ -74,6 +74,28 @@ sealed class Table : IDisposable
     }
 
     /// <summary>
+    /// Whether <paramref name="path"/> ends in a ZLDB v2 footer (magic and version), read without opening the table. Only a file that
+    /// passes is ever deleted as an orphan (ADR §202): what ZLDB cannot identify, it leaves alone.
+    /// </summary>
+    public static bool HasZldbFooter(string path)
+    {
+        try
+        {
+            using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var length = RandomAccess.GetLength(handle);
+            if (length < FooterSize) return false;
+            Span<byte> footer = stackalloc byte[FooterSize];
+            RandomAccess.Read(handle, footer, length - FooterSize);
+            return BinaryPrimitives.ReadUInt32LittleEndian(footer) == Magic &&
+                   BinaryPrimitives.ReadUInt32LittleEndian(footer[4..]) == FormatVersion;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Opens a table. False when the file is not a ZLDB v2 table at all (too short, other magic or version), so the
     /// caller can treat it as foreign residue. A file that is one but fails a checksum throws
     /// <see cref="InvalidDataException"/>: that is damage, not a stranger.

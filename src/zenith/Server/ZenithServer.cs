@@ -251,7 +251,7 @@ class ZenithServer
         try
         {
             Directory.CreateDirectory(storageDir);
-            var storage = new LevelDbChunkStorage(storageDir);
+            var storage = new LevelDbChunkStorage(storageDir, message => logger.Error($"World storage: {message}"));
             var via = string.IsNullOrEmpty(configuredPath) ? "ZENITH_DATA" : "world.path";
             logger.Info($"World storage: LevelDbChunkStorage ({storageDir}) [root={dataRoot}, name={name}, via={via}]");
             return storage;

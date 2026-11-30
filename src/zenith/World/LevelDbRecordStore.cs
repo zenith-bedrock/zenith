@@ -11,10 +11,11 @@ sealed class LevelDbRecordStore : IRecordStore
 
     private readonly DB _db;
 
-    public LevelDbRecordStore(string directory)
+    /// <param name="onCorruption">Told when the log replay meets corruption (ADR §202); the damaged log is kept as <c>.corrupt</c>.</param>
+    public LevelDbRecordStore(string directory, Action<string>? onCorruption = null)
     {
         Directory.CreateDirectory(directory);
-        _db = new DB(new Options { CreateIfMissing = true }, directory);
+        _db = new DB(new Options { CreateIfMissing = true, OnCorruption = onCorruption }, directory);
     }
 
     public byte[]? Get(RecordKey key) => _db.TryGet(key.ToBytes(), out var value) ? value.ToArray() : null;

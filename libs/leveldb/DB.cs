@@ -19,6 +19,7 @@ public sealed class DB : IDisposable
     /// a flush publishes the new table set before it empties the memtable, so a reader never misses a key.
     /// </summary>
     private readonly Lock _writeGate = new();
+    private readonly HashSet<ulong> _corruptJournals = [];
 
     private readonly MemTable _mem = new();
     private readonly CancellationTokenSource _stopCompaction = new();
@@ -172,6 +173,7 @@ public sealed class DB : IDisposable
         if (!existed && !_opts.CreateIfMissing)
             throw new InvalidOperationException($"leveldb: database is missing CURRENT file: {_dir}");
 
+        RefuseForeignDatabase();
         RecoverFileNumbers();
         LoadTables(tolerateCorruptSnapshot);
         ReplayJournals();
@@ -189,6 +191,21 @@ public sealed class DB : IDisposable
     }
 
     /// <summary>
+    /// A Mojang/BDS LevelDB (a <c>MANIFEST-*</c> file, or a <c>CURRENT</c> naming one) is not a ZLDB database: opening it would replay its
+    /// log as ZLDB records and delete its tables as orphans. Refused before anything is written, repair included (ADR §202, §61).
+    /// </summary>
+    private void RefuseForeignDatabase()
+    {
+        var current = Path.Combine(_dir, "CURRENT");
+        var namesManifest = File.Exists(current) &&
+                            File.ReadAllText(current).TrimStart().StartsWith("MANIFEST-", StringComparison.OrdinalIgnoreCase);
+        if (namesManifest || Directory.EnumerateFiles(_dir, "MANIFEST-*").Any())
+            throw new InvalidOperationException(
+                $"leveldb: {_dir} is a Mojang/BDS LevelDB (it has a MANIFEST), not a ZLDB database; refusing to open it, " +
+                "so nothing in it is replayed, rewritten or deleted. Import it with a converter instead.");
+    }
+
+    /// <summary>
     /// Opens the tables <c>CURRENT</c> lists (oldest first, one name per line). A name that looks like one of
     /// ours but is missing, or a table failing a checksum, is data loss and fails loudly; only <see cref="Repair"/>
     /// tolerates it. A listed file that is not a ZLDB table at all is foreign residue and is skipped.
@@ -196,15 +213,24 @@ public sealed class DB : IDisposable
     private void LoadTables(bool tolerateCorruption)
     {
         var current = Path.Combine(_dir, "CURRENT");
-        if (!File.Exists(current))
+        var listed = File.Exists(current)
+            ? File.ReadAllLines(current).Select(line => line.Trim()).Where(line => line.Length > 0).ToList()
+            : [];
+        if (listed.Count == 0)
         {
-            if (!_opts.CreateIfMissing)
+            // CURRENT missing or empty (a crash before its write reached the disk) while tables exist: starting empty would make
+            // every table an orphan and delete it. Refuse; repair adopts every intact ZLDB table, oldest number first (ADR §202).
+            var onDisk = EnumerateNumberedFiles("*.ldb").Where(f => Table.HasZldbFooter(f.Path)).OrderBy(f => f.Num).ToList();
+            if (onDisk.Count > 0 && !tolerateCorruption)
+                throw new InvalidDataException(
+                    $"leveldb: CURRENT is missing or empty but {onDisk.Count} tables exist — refusing to start empty; run DB.Repair: {_dir}");
+            if (!File.Exists(current) && !_opts.CreateIfMissing)
                 throw new InvalidOperationException($"leveldb: database is missing CURRENT file: {_dir}");
-            return;
+            listed = onDisk.Select(f => Path.GetFileName(f.Path)).ToList();
         }
 
         var tables = new List<Table>();
-        foreach (var name in File.ReadAllLines(current).Select(line => line.Trim()).Where(line => line.Length > 0))
+        foreach (var name in listed)
         {
             var path = Path.Combine(_dir, name);
             if (!File.Exists(path))
@@ -218,7 +244,14 @@ public sealed class DB : IDisposable
 
             try
             {
-                if (Table.TryOpen(path, out var table))
+                if (!Table.TryOpen(path, out var table))
+                {
+                    // CURRENT names it, so it was ours; it no longer reads as a ZLDB table. That is damage, not residue.
+                    if (!tolerateCorruption)
+                        throw new InvalidDataException(
+                            $"leveldb: CURRENT lists {name}, which is not a readable ZLDB table — refusing to drop it; run DB.Repair: {_dir}");
+                }
+                else
                 {
                     // Repair reads every block, so a flipped byte inside one is found now, not by a later read.
                     if (tolerateCorruption)
@@ -268,14 +301,24 @@ public sealed class DB : IDisposable
         var nums = EnumerateNumberedFiles("*.log").Select(f => f.Num).ToList();
         nums.Sort();
         foreach (var n in nums)
-            JournalWriter.Replay(Path.Combine(_dir, JournalName(n)), _mem, _opts.OnCorruption);
+            JournalWriter.Replay(Path.Combine(_dir, JournalName(n)), _mem, message =>
+            {
+                _corruptJournals.Add(n);
+                _opts.OnCorruption?.Invoke(message);
+            });
     }
 
     /// <summary>Publishes the current table list. Written to a temporary name and renamed, so it is never half there.</summary>
     private void WriteCurrentManifest()
     {
         var tmp = Path.Combine(_dir, "CURRENT.tmp");
-        File.WriteAllLines(tmp, _tables.Oldest.Select(t => t.Name));
+        using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        using (var writer = new StreamWriter(stream))
+        {
+            foreach (var table in _tables.Oldest) writer.WriteLine(table.Name);
+            writer.Flush();
+            stream.Flush(flushToDisk: true); // on disk before the rename publishes it (ADR §202)
+        }
         File.Move(tmp, Path.Combine(_dir, "CURRENT"), overwrite: true);
     }
 
@@ -296,8 +339,14 @@ public sealed class DB : IDisposable
 
         foreach (var (n, path) in EnumerateNumberedFiles("*.log"))
         {
-            if (n < journalNum)
-                TryDeleteBestEffort(path);
+            if (n >= journalNum) continue;
+            // A log that stopped replay on corruption is evidence: it is kept as .corrupt for an operator, not deleted (ADR §202).
+            if (_corruptJournals.Remove(n))
+            {
+                try { File.Move(path, path + ".corrupt", overwrite: true); } catch (IOException) { }
+                continue;
+            }
+            TryDeleteBestEffort(path);
         }
     }
 
@@ -307,7 +356,8 @@ public sealed class DB : IDisposable
         var live = _tables.Oldest.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var path in Directory.EnumerateFiles(_dir, "*.ldb"))
         {
-            if (!live.Contains(Path.GetFileName(path)))
+            // Only a file ZLDB can identify as one of its own tables is deleted (ADR §202).
+            if (!live.Contains(Path.GetFileName(path)) && Table.HasZldbFooter(path))
                 TryDeleteBestEffort(path);
         }
 
