@@ -25,7 +25,7 @@ public class CraftingAuditTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("craft-take");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 3)));
 
         Assert.True(player.Intents.SubmitInventoryStack(CraftThenTake(901, 1)));
@@ -42,7 +42,7 @@ public class CraftingAuditTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("craft-overask");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 1)));
 
         Assert.True(player.Intents.SubmitInventoryStack(CraftThenTake(902, 3)));

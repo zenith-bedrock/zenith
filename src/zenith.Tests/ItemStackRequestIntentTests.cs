@@ -134,11 +134,11 @@ public class ItemStackRequestIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("stale-craft");
-        var session = player.Windows.OpenPlayerContainer(0, 0xff);
+        var session = player.Windows.OpenPlayerContainer(0);
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 1)));
 
         SubmitCraftRecipeRequest(player, requestId: 502, TestRecipes.OakLogToPlanks);
-        Assert.True(player.Windows.TryCloseContainer(session.WindowId, session.WindowType, out _));
+        Assert.True(player.Windows.TryCloseContainer(session.WindowId, session.Window, out _));
 
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
 
@@ -152,7 +152,7 @@ public class ItemStackRequestIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("replaced-craft");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 1)));
 
         SubmitCraftRecipeRequest(player, requestId: 503, TestRecipes.OakLogToPlanks);
@@ -198,7 +198,7 @@ public class ItemStackRequestIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("wrong-chest");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
 
         SubmitChestTransferRequest(player, requestId: 506);
 

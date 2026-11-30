@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Ports;
 using Zenith.Gameplay.Replication;
 using Zenith.Gameplay.Runtime;
 using Zenith.Gameplay.WorldInteraction;
@@ -48,7 +49,7 @@ sealed class HeldActionSystem(World.World world, ItemPalette palette, BucketItem
         {
             case HeldActionKind.Attack:
                 player.Intents.SubmitAttackIntent(action.TargetActorRuntimeId);
-                PlayerVisibility.RelaySwingArm(player, online, swingSource: "attack");
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Attack);
                 break;
             case HeldActionKind.Interact:
                 player.Intents.SubmitInteractIntent(action.TargetActorRuntimeId);

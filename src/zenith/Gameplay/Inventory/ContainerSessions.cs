@@ -54,8 +54,7 @@ sealed class ContainerSessions
 
                 player.Windows.OpenBlockContainer?.RemoveViewer(player, online);
                 var inventorySession = player.Windows.OpenPlayerContainer(
-                    (byte)InventoryContainerMap.WindowInventory,
-                    InventoryContainerMap.WindowTypeInventory, intent.Generation);
+                    (byte)InventoryContainerMap.WindowInventory, intent.Generation);
                 inv.BeginOpenContainerSession(inventorySession.Generation);
                 if (!inventoryAlreadyOpen)
                     inv.SendContainerOpen(
@@ -90,7 +89,7 @@ sealed class ContainerSessions
                     (intent.WindowId != InventoryWindowIntent.UnknownWindowId && active.WindowId != intent.WindowId))
                 {
                     player.World.Logger?.Debug(
-                        $"Ignored mismatched container close from {player.Username}: {intent.WindowId}/{intent.WindowType} (active {active.WindowId}/{active.WindowType}).");
+                        $"Ignored mismatched container close from {player.Username}: {intent.WindowId}/{intent.WindowType} (active {active.WindowId}/{active.Window}).");
                     return;
                 }
 

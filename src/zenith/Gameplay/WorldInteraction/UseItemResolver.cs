@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Ports;
 using Zenith.Gameplay.Inventory;
 using Zenith.Gameplay.Replication;
 using Zenith.Gameplay.Survival;
@@ -32,7 +33,7 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             case UseItemAction.AsAttack:
                 // The first projectile slice uses the attack-style item use; ProjectileSystem owns creation and flight.
                 player.Intents.SubmitProjectileIntent();
-                PlayerVisibility.RelaySwingArm(player, online, swingSource: "projectile");
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Projectile);
                 return;
 
             case UseItemAction.ClickBlock:
@@ -56,13 +57,13 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             if (!player.Intents.SubmitItemUse(ItemUseIntent.Air(hotbarSlot, held.Id)))
                 player.World.Logger?.Debug($"Dropped throwable use from {player.Username}: queue full.");
             else
-                PlayerVisibility.RelaySwingArm(player, online, swingSource: "projectile");
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Projectile);
             return;
         }
 
         // A click in the air is a peer animation only. A real entity hit carries its runtime id in ItemUseOnActor; turning an
         // untargeted swing into an attack would let system iteration pick an arbitrary nearby actor.
-        PlayerVisibility.RelaySwingArm(player, online, swingSource: "attack");
+        PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Attack);
     }
 
     private void ResolveClickBlock(Player.Player player, int hotbarSlot, in UseItemRequest use, IReadOnlyList<Player.Player> online)
@@ -87,7 +88,7 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             if (!player.Intents.SubmitBucket(new BucketIntent(blockX, blockY, blockZ, blockFace, hotbarSlot, stack.Id)))
                 log?.Debug($"Dropped bucket use from {player.Username}: queue full.");
             else
-                PlayerVisibility.RelaySwingArm(player, online, swingSource: "build");
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Build);
             return;
         }
 
@@ -97,14 +98,14 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             if (!player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(hotbarSlot, stack.Id, blockX, blockY, blockZ, blockFace)))
                 log?.Debug($"Dropped item block-use from {player.Username}: queue full.");
             else
-                PlayerVisibility.RelaySwingArm(player, online, swingSource: "build");
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Build);
             return;
         }
 
         // A campfire takes food to cook and is put out by a shovel (ADR §188); neither is a block a player places.
         if (stack.Count > 0 && Campfires.UseOf(clicked, stack.Id, FurnaceRecipes.Current) != Campfires.Use.None)
         {
-            var campfireUse = BlockEditIntent.CampfireUse(blockX, blockY, blockZ, hotbarSlot, stack.Id) with { SwingOnApply = "build" };
+            var campfireUse = BlockEditIntent.CampfireUse(blockX, blockY, blockZ, hotbarSlot, stack.Id) with { SwingOnApply = ArmSwing.Build };
             if (!player.Intents.SubmitBlockEdit(campfireUse))
                 log?.Debug($"Dropped campfire use from {player.Username}: block-edit queue full.");
             return;
@@ -137,7 +138,7 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             if (!player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(hotbarSlot, stack.Id, blockX, blockY, blockZ, blockFace)))
                 log?.Debug($"Dropped throwable block-use from {player.Username}: queue full.");
             else
-                PlayerVisibility.RelaySwingArm(player, online, swingSource: "projectile");
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Projectile);
             return;
         }
 
@@ -155,7 +156,7 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             if (!player.Intents.SubmitBlockEdit(till))
                 log?.Debug($"Dropped hoe till from {player.Username}: block-edit queue full.");
             else
-                PlayerVisibility.RelaySwingArm(player, online, swingSource: "build");
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Build);
             return;
         }
 
@@ -246,7 +247,7 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             return;
         }
 
-        PlayerVisibility.RelaySwingArm(player, online, swingSource: "build");
+        PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Build);
         player.World.Logger?.Debug($"Place queued from {player.Username} @ {x},{y},{z} rid={runtimeId}");
     }
 }

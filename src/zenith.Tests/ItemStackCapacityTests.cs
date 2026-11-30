@@ -65,7 +65,7 @@ public class ItemStackCapacityTests
         var bucket = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:bucket"));
         Assert.True(player.Inventory.TrySet(0, bucket, 16));
         Assert.True(player.Inventory.TrySet(PlayerInventory.CursorSlot, bucket, 16));
-        player.Windows.OpenPlayerContainer(0, 255);
+        player.Windows.OpenPlayerContainer(0);
         player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(1301, [
             InventoryStackAction.Transfer(InventorySlotReference.Player(0), InventorySlotReference.Cursor, 1)]));
         fx.CreateInventorySystem().Tick(fx.Clock, fx.Players.Online);
@@ -91,7 +91,7 @@ public class ItemStackCapacityTests
     public void Creative_grants_one_legal_stack(string name, int count)
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("stack-creative", GameMode.Creative);
-        player.Windows.OpenPlayerContainer(0, 255);
+        player.Windows.OpenPlayerContainer(0);
         var id = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:" + name));
         var entry = fx.Context.Creative.SnapshotEntries().First(e => e.Id == id);
         player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(1302, [

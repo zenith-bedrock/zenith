@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Ports;
 using Zenith.Gameplay.Survival;
 using Zenith.Gameplay.Runtime;
 using Zenith.Player;
@@ -95,7 +96,7 @@ sealed class BlockDigSystem : IGameSystem
             if (hitBlock != World.World.AirRuntimeId)
                 BlockSoundFanout.Hit(online, player.Client, dig.X, dig.Y, dig.Z, hitBlock);
         }
-        PlayerVisibility.RelaySwingArm(player, online, swingSource: "mine");
+        PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Mine);
     }
 
     /// <summary>Mid-dig held tool change preserves progress and updates the crack speed (§27).</summary>

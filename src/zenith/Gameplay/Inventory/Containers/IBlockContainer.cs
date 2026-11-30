@@ -24,8 +24,8 @@ interface IBlockContainer
 {
     ContainerKind Kind { get; }
 
-    /// <summary>The wire container type of the window (ContainerOpen's type).</summary>
-    byte WindowType { get; }
+    /// <summary>The window it shows (ADR §196); the inventory protocol maps it to Bedrock's window type.</summary>
+    WindowKind Window { get; }
 
     /// <summary>The cell the player opened.</summary>
     (int X, int Y, int Z) Cell { get; }

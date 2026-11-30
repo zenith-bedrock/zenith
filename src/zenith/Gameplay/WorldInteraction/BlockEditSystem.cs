@@ -62,7 +62,7 @@ sealed class BlockEditSystem : IGameSystem
                 // after that snapshot; its queued client edit must not mutate world state.
                 if (!player.IsInGame || player.IsDead) continue;
                 if (edit.SwingOnApply is { } swing)
-                    PlayerVisibility.RelaySwingArm(player, online, swingSource: swing);
+                    PlayerVisibility.RelaySwingArm(player, online, swing: swing);
                 _extra.Clear();
                 if (edit.IsToggle)
                 {

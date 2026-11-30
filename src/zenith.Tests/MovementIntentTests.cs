@@ -318,7 +318,7 @@ public class MovementIntentTests
         FlushRaknet(fx.Players);
         while (fx.Transport.Captured.TryDequeue(out _)) { }
 
-        PlayerVisibility.RelaySwingArm(a, fx.Players.Online, swingSource: "mine");
+        PlayerVisibility.RelaySwingArm(a, fx.Players.Online, swing: Zenith.Gameplay.Ports.ArmSwing.Mine);
         FlushRaknet(fx.Players);
 
         Assert.True(fx.Transport.Captured.Count >= 1);

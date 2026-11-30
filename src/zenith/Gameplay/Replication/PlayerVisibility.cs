@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Ports;
 using Zenith.Player;
 
 namespace Zenith.Gameplay.Replication;
@@ -62,14 +63,14 @@ static class PlayerVisibility
     public static void RelaySwingArm(
         Player.Player subject,
         IReadOnlyCollection<Player.Player> online,
-        string? swingSource = "attack")
+        ArmSwing swing = ArmSwing.Attack)
     {
         if (subject.IsDead) return;
         var rid = (ulong)subject.RuntimeId;
         foreach (var peer in online)
         {
             if (!peer.IsInGame || ReferenceEquals(peer, subject)) continue;
-            peer.Client.Entity.SendAnimateSwingArm(rid, swingSource);
+            peer.Client.Entity.SendAnimateSwingArm(rid, swing);
         }
     }
 

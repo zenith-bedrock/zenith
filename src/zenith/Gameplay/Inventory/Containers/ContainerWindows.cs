@@ -18,7 +18,7 @@ static class ContainerWindows
         closed.Container?.RemoveViewer(player, online);
         if (!tellClient) return;
         player.Client.Inventory.EndOpenContainerSession();
-        player.Client.Inventory.SendContainerClose(closed.WindowId, closed.WindowType);
+        player.Client.Inventory.SendContainerClose(closed.WindowId, closed.Window);
     }
 
     /// <summary>The block at the cell went away: every player with a window on a container covering it has that window closed.</summary>

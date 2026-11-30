@@ -258,7 +258,7 @@ public sealed class FurnaceTests
         fx.TickInventory();
 
         var open = Assert.Single(recorder.Of("SendBlockContainerOpen"));
-        Assert.Equal(FurnaceType.Smoker.WindowType, (byte)open[1]!);
+        Assert.Equal(FurnaceType.Smoker.Window, (Zenith.Gameplay.Ports.WindowKind)open[1]!);
         Assert.Equal(1, recorder.Count("SendContainerContent"));
         var data = recorder.Of("SendContainerData").Select(a => ((int)a[1]!, Convert.ToInt32(a[2], System.Globalization.CultureInfo.InvariantCulture))).ToList();
         Assert.Contains((FurnaceContainer.PropertyBurnTime, 40), data);

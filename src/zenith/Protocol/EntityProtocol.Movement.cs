@@ -77,12 +77,12 @@ sealed partial class EntityProtocol
     /// player-only wire convention). <paramref name="y"/> is the actor's own base position (ADR §95).
     /// </summary>
     public void SendMoveActorAbsoluteRaw(
-        ulong actorRuntimeId, float x, float y, float z, byte flags = 0, float pitch = 0f, float yaw = 0f, float headYaw = 0f)
+        ulong actorRuntimeId, float x, float y, float z, bool onGround = false, float pitch = 0f, float yaw = 0f, float headYaw = 0f)
     {
         _session.SendDataPacket(new MoveActorAbsolutePacket
         {
             ActorRuntimeId = actorRuntimeId,
-            Flags = flags,
+            Flags = onGround ? MoveActorAbsolutePacket.FLAG_ON_GROUND : (byte)0,
             PositionX = x,
             PositionY = y,
             PositionZ = z,
@@ -118,7 +118,7 @@ sealed partial class EntityProtocol
         if (poses.Count == 1)
         {
             var p = poses[0];
-            SendMoveActorAbsoluteRaw(p.ActorRuntimeId, p.X, p.Y, p.Z, p.Flags, p.Pitch, p.Yaw, p.HeadYaw);
+            SendMoveActorAbsoluteRaw(p.ActorRuntimeId, p.X, p.Y, p.Z, p.OnGround, p.Pitch, p.Yaw, p.HeadYaw);
             return;
         }
 
@@ -129,7 +129,7 @@ sealed partial class EntityProtocol
             packets[i] = new MoveActorAbsolutePacket
             {
                 ActorRuntimeId = p.ActorRuntimeId,
-                Flags = p.Flags,
+                Flags = p.OnGround ? MoveActorAbsolutePacket.FLAG_ON_GROUND : (byte)0,
                 PositionX = p.X,
                 PositionY = p.Y,
                 PositionZ = p.Z,

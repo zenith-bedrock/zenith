@@ -752,9 +752,9 @@ public class InventoryTransactionIntentTests
         Assert.True(player.Windows.IsAtCraftingTable);
         Assert.True(player.Windows.OpenContainer is not null);
         var session = player.Windows.OpenContainer!.Value;
-        Assert.Equal(InventoryContainerMap.WindowTypeWorkbench, session.WindowType);
+        Assert.Equal(Zenith.Gameplay.Ports.WindowKind.CraftingTable, session.Window);
 
-        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.Close(session.WindowId, session.WindowType)));
+        Assert.True(player.Windows.SubmitWindowIntent(InventoryWindowIntent.Close(session.WindowId, Zenith.Protocol.InventoryProtocol.WindowTypeOf(session.Window))));
         sys.Tick(fx.Clock, fx.Players.Online);
 
         Assert.False(player.Windows.IsAtCraftingTable);
@@ -787,7 +787,7 @@ public class InventoryTransactionIntentTests
         Assert.True(player.Windows.TryGetOpenContainerSession(out var open));
         Assert.Equal(OpenContainerSession.TargetKind.PlayerInventory, open.Target);
         Assert.Equal((byte)InventoryContainerMap.WindowInventory, open.WindowId);
-        Assert.Equal(InventoryContainerMap.WindowTypeInventory, open.WindowType);
+        Assert.Equal(Zenith.Gameplay.Ports.WindowKind.Inventory, open.Window);
     }
 
 

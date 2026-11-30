@@ -346,7 +346,7 @@ public class InventorySystemIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("grid");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.OakLog, 8));
 
         Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(1, [
@@ -411,7 +411,7 @@ public class InventorySystemIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("takeout");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 1)));
@@ -438,7 +438,7 @@ public class InventorySystemIntentTests
         // S35: log→planks take, place planks, chest craft, take chest (sequential intents).
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("chaincraft");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.OakLog, 2));
@@ -547,7 +547,7 @@ public class InventorySystemIntentTests
         // Shift-click craft output: CraftRecipe(times=2) + Place 8 planks to bag.
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("shiftcraft");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfBlock(Blocks.OakLog, 2)));
@@ -611,7 +611,7 @@ public class InventorySystemIntentTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("storage");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         Assert.True(player.Inventory.TrySetBlock(9, Blocks.Dirt, 8));
 
         Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(11, [

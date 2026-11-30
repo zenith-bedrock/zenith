@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Ports;
 using Zenith.Player;
 
 namespace Zenith.Gameplay.WorldInteraction;
@@ -27,7 +28,7 @@ static class BreakRequests
         else
         {
             // Creative instant break, or a survival break without dig progress (the edit system refuses it if the block takes time).
-            intent = BlockEditIntent.Set(x, y, z, World.World.AirRuntimeId) with { SwingOnApply = "mine" };
+            intent = BlockEditIntent.Set(x, y, z, World.World.AirRuntimeId) with { SwingOnApply = ArmSwing.Mine };
         }
 
         if (!intent.IsInWorldBounds()) return false;

@@ -38,7 +38,7 @@ public class TableCraftingInteropTests
         Assert.Null(stack);
         Assert.True(windows.TryGetInventoryAdmissionSession(out var during));
         Assert.Equal(window!.Value.Generation, during.Generation);
-        var actual = windows.OpenPlayerContainer(0, 255, window.Value.Generation);
+        var actual = windows.OpenPlayerContainer(0, window.Value.Generation);
         windows.CompleteInventoryWindow();
         Assert.True(windows.TryGetInventoryAdmissionSession(out var after));
         Assert.Equal(actual, after);
@@ -130,7 +130,7 @@ public class TableCraftingInteropTests
     private static void Close(Player.Player player)
     {
         var session = player.Windows.OpenContainer!.Value;
-        Send(player, [session.WindowId, session.WindowType, 0], ProtocolInfo.CONTAINER_CLOSE_PACKET);
+        Send(player, [session.WindowId, Zenith.Protocol.InventoryProtocol.WindowTypeOf(session.Window), 0], ProtocolInfo.CONTAINER_CLOSE_PACKET);
     }
 
     [Fact]

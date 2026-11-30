@@ -55,7 +55,7 @@ readonly struct RawActorPose
     public float Pitch { get; init; }
     public float Yaw { get; init; }
     public float HeadYaw { get; init; }
-    public byte Flags { get; init; }
+    public bool OnGround { get; init; }
 }
 
 interface IEntityChannel
@@ -68,7 +68,7 @@ interface IEntityChannel
     void SendAddExperienceOrb(long entityId, int points, float x, float y, float z, float velocityX, float velocityY, float velocityZ);
     void SendRemoveActor(long actorUniqueId);
 
-    void SendMoveActorAbsoluteRaw(ulong actorRuntimeId, float x, float y, float z, byte flags = 0, float pitch = 0f, float yaw = 0f, float headYaw = 0f);
+    void SendMoveActorAbsoluteRaw(ulong actorRuntimeId, float x, float y, float z, bool onGround = false, float pitch = 0f, float yaw = 0f, float headYaw = 0f);
     void SendMoveActorAbsoluteRaws(IReadOnlyList<RawActorPose> poses);
     void SendMoveAbsolutes(IReadOnlyList<AbsoluteActorPose> poses);
     void SendMovePlayerTeleport(ulong entityRuntimeId, float x, float y, float z, float pitch, float yaw, float headYaw, ulong tick = 0, bool onGround = true);
@@ -89,9 +89,9 @@ interface IEntityChannel
     void SendDeath(ulong actorRuntimeId);
     void SendAttackSwing(ulong actorRuntimeId);
     void SendKnockback(ulong actorRuntimeId, float velocityX, float velocityY, float velocityZ);
-    void SendAnimateSwingArm(ulong actorRuntimeId, string? swingSource = "attack");
+    void SendAnimateSwingArm(ulong actorRuntimeId, ArmSwing swing = ArmSwing.Attack);
     void SendTakeItemActor(ulong itemEntityRuntimeId, ulong takerEntityRuntimeId);
-    void SendMobEffect(ulong actorRuntimeId, EffectChange change, int effectId, int amplifier, bool showParticles, int durationTicks);
+    void SendMobEffect(ulong actorRuntimeId, EffectChange change, Zenith.Gameplay.Survival.EffectType type, int amplifier, bool showParticles, int durationTicks);
 
     void SendFloorDropActor(long entityRuntimeId, StackId stackId, int count, float x, float y, float z, float velocityX = 0f, float velocityY = 0f, float velocityZ = 0f);
 
@@ -130,10 +130,10 @@ interface IInventoryChannel
     /// <summary>The player's own inventory window (window 0) at their position.</summary>
     void SendContainerOpen(int blockX, int blockY, int blockZ);
     /// <summary>A block container's window, with the id this open was allocated and the container's wire type (ADR §188).</summary>
-    void SendBlockContainerOpen(byte windowId, byte windowType, int blockX, int blockY, int blockZ);
+    void SendBlockContainerOpen(byte windowId, WindowKind kind, int blockX, int blockY, int blockZ);
     /// <summary>One window property (a brewing stand's progress or fuel).</summary>
     void SendContainerData(byte windowId, int property, int value);
-    void SendContainerClose(byte windowId, byte windowType);
+    void SendContainerClose(byte windowId, WindowKind kind);
     void BeginOpenContainerSession(uint generation);
     void EndOpenContainerSession();
 

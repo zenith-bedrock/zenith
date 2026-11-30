@@ -4,6 +4,7 @@ using Zenith.Session;
 using Zenith.Player;
 using Zenith.World;
 using Zenith.Gameplay.Inventory;
+using Zenith.Gameplay.Ports;
 
 namespace Zenith.Protocol;
 
@@ -230,12 +231,12 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
         });
     }
 
-    public void SendBlockContainerOpen(byte windowId, byte windowType, int blockX, int blockY, int blockZ)
+    public void SendBlockContainerOpen(byte windowId, WindowKind kind, int blockX, int blockY, int blockZ)
     {
         _session.SendDataPacket(new ContainerOpenPacket
         {
             WindowId = windowId,
-            WindowType = windowType,
+            WindowType = WindowTypeOf(kind),
             BlockX = blockX,
             BlockY = blockY,
             BlockZ = blockZ,
@@ -246,15 +247,28 @@ sealed class InventoryProtocol : Zenith.Gameplay.Ports.IInventoryChannel
     public void SendContainerData(byte windowId, int property, int value) =>
         _session.SendDataPacket(new ContainerSetDataPacket { WindowId = windowId, PropertyId = property, Value = value });
 
-    public void SendContainerClose(byte windowId, byte windowType)
+    public void SendContainerClose(byte windowId, WindowKind kind)
     {
         _session.SendDataPacket(new ContainerClosePacket
         {
             WindowId = windowId,
-            WindowType = windowType,
+            WindowType = WindowTypeOf(kind),
             ServerInitiated = false
         });
     }
+
+    /// <summary>Bedrock's window type for <paramref name="kind"/> (gophertunnel's ContainerType; ADR §139, §196).</summary>
+    public static byte WindowTypeOf(WindowKind kind) => kind switch
+    {
+        WindowKind.Inventory => ContainerOpenPacket.WindowTypeInventory,
+        WindowKind.Chest => ContainerOpenPacket.WindowTypeChest,
+        WindowKind.CraftingTable => ContainerOpenPacket.WindowTypeWorkbench,
+        WindowKind.BrewingStand => ContainerOpenPacket.WindowTypeBrewingStand,
+        WindowKind.Furnace => 2,
+        WindowKind.BlastFurnace => 27,
+        WindowKind.Smoker => 28,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
 
     public void SendItemStackResponseError(int requestId) =>
         _session.SendDataPacket(ItemStackResponsePacket.Error(requestId));

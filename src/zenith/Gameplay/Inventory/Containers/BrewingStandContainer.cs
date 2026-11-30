@@ -22,7 +22,7 @@ sealed class BrewingStandContainer(World.World world, int x, int y, int z) : IBl
     public const int PropertyFuelTotal = 2;
 
     public ContainerKind Kind => ContainerKind.BrewingStand;
-    public byte WindowType => InventoryContainerMap.WindowTypeBrewingStand;
+    public WindowKind Window => WindowKind.BrewingStand;
     public (int X, int Y, int Z) Cell { get; } = (x, y, z);
     public int SlotCount => BrewingStandEntity.SlotCount;
 
@@ -101,7 +101,7 @@ sealed class BrewingStandContainer(World.World world, int x, int y, int z) : IBl
 
     public void RemoveViewer(Player.Player player, IReadOnlyList<Player.Player> online) => Entity?.Openers.Remove(player.RuntimeId);
 
-    public void SendOpen(IInventoryChannel channel, byte windowId) => channel.SendBlockContainerOpen(windowId, WindowType, x, y, z);
+    public void SendOpen(IInventoryChannel channel, byte windowId) => channel.SendBlockContainerOpen(windowId, Window, x, y, z);
 
     public void SendContent(IInventoryChannel channel, byte windowId)
     {

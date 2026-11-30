@@ -259,7 +259,7 @@ sealed class MovementSystem : IGameSystem
             foreach (var mover in _swing)
             {
                 if (ReferenceEquals(mover, peer)) continue;
-                peer.Client.Entity.SendAnimateSwingArm((ulong)mover.RuntimeId, "attack");
+                peer.Client.Entity.SendAnimateSwingArm((ulong)mover.RuntimeId, ArmSwing.Attack);
             }
         }
 

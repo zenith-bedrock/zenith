@@ -101,7 +101,7 @@ public class OffhandTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("shield");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Inventory.TrySetBlock(4, Blocks.Dirt, 10));
@@ -122,7 +122,7 @@ public class OffhandTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("rollback");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Inventory.TrySetBlock(4, Blocks.Dirt, 10));
@@ -146,7 +146,7 @@ public class OffhandTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("aux");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         var arrow = fx.Context.ItemPalette.Require("minecraft:arrow");

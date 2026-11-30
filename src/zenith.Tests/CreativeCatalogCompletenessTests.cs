@@ -58,7 +58,7 @@ public class CreativeCatalogCompletenessTests
     public void Creative_book_grant_keeps_tags_in_inventory_storage_and_item_wire()
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("creative-book", GameMode.Creative);
-        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0, 255);
+        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0);
         var book = fx.Context.Creative.SnapshotEntries().First(i =>
             i.Id.IsItem && i.Id.Value == Palette.Require("minecraft:enchanted_book"));
         Assert.True(player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(700, [

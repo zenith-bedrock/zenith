@@ -23,7 +23,7 @@ sealed class ChestContainer(World.World world, (int X, int Y, int Z) cell, OpenC
     public OpenChestView View { get; } = view;
 
     public ContainerKind Kind => ContainerKind.Chest;
-    public byte WindowType => InventoryContainerMap.WindowTypeChest;
+    public WindowKind Window => WindowKind.Chest;
     public (int X, int Y, int Z) Cell { get; } = cell;
     public int SlotCount => View.SlotCount;
 
@@ -94,7 +94,7 @@ sealed class ChestContainer(World.World world, (int X, int Y, int Z) cell, OpenC
     }
 
     public void SendOpen(IInventoryChannel channel, byte windowId) =>
-        channel.SendBlockContainerOpen(windowId, WindowType, Cell.X, Cell.Y, Cell.Z);
+        channel.SendBlockContainerOpen(windowId, Window, Cell.X, Cell.Y, Cell.Z);
 
     public void SendContent(IInventoryChannel channel, byte windowId) => channel.SendContainerContent(windowId, Capture());
 

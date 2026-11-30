@@ -65,7 +65,7 @@ public class AutoCraftTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("book");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Inventory.TrySetBlock(20, Blocks.OakLog, 3));
@@ -91,7 +91,7 @@ public class AutoCraftTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("gridfirst");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Windows.CraftUi.TrySetGrid(2, Block(Blocks.OakLog, 1)));
@@ -113,7 +113,7 @@ public class AutoCraftTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("short");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.OakLog, 1));
@@ -133,7 +133,7 @@ public class AutoCraftTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("stuck");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.OakLog, 4));
@@ -159,7 +159,7 @@ public class AutoCraftTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("notable");
-        player.Windows.OpenPlayerContainer(0, 0xff);
+        player.Windows.OpenPlayerContainer(0);
         for (var i = 0; i < PlayerInventory.FullInventorySize; i++)
             Assert.True(player.Inventory.TrySetBlock(i, Blocks.Air, 0));
         Assert.True(player.Inventory.TrySetBlock(0, Blocks.OakPlanks, 64));

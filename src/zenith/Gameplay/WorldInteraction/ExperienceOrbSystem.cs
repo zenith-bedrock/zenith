@@ -62,7 +62,7 @@ sealed class ExperienceOrbSystem : IGameSystem
                 orb.Pose = pose;
                 foreach (var peer in online)
                     if (peer.IsInGame)
-                        peer.Client.Entity.SendMoveActorAbsoluteRaw((ulong)orb.EntityId, pose.X, pose.Y, pose.Z, pose.OnGround ? (byte)1 : (byte)0);
+                        peer.Client.Entity.SendMoveActorAbsoluteRaw((ulong)orb.EntityId, pose.X, pose.Y, pose.Z, pose.OnGround);
             }
 
             if (target is not null && Touches(orb, target))

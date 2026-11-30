@@ -8,11 +8,11 @@ namespace Zenith.Gameplay.Inventory;
 /// One kind of furnace (ADR §188): its blocks (unlit and lit), the recipe station it uses, how long an item cooks, and its wire window
 /// type and ingredient container. The furnace, the blast furnace and the smoker are one implementation over these rows.
 /// </summary>
-sealed record FurnaceType(string Block, string LitBlock, string Station, short CookTicks, byte WindowType, byte IngredientWire)
+sealed record FurnaceType(string Block, string LitBlock, string Station, short CookTicks, Zenith.Gameplay.Ports.WindowKind Window, byte IngredientWire)
 {
-    public static readonly FurnaceType Furnace = new("minecraft:furnace", "minecraft:lit_furnace", "furnace", 200, 2, 25);
-    public static readonly FurnaceType BlastFurnace = new("minecraft:blast_furnace", "minecraft:lit_blast_furnace", "blast_furnace", 100, 27, 45);
-    public static readonly FurnaceType Smoker = new("minecraft:smoker", "minecraft:lit_smoker", "smoker", 100, 28, 46);
+    public static readonly FurnaceType Furnace = new("minecraft:furnace", "minecraft:lit_furnace", "furnace", 200, Zenith.Gameplay.Ports.WindowKind.Furnace, 25);
+    public static readonly FurnaceType BlastFurnace = new("minecraft:blast_furnace", "minecraft:lit_blast_furnace", "blast_furnace", 100, Zenith.Gameplay.Ports.WindowKind.BlastFurnace, 45);
+    public static readonly FurnaceType Smoker = new("minecraft:smoker", "minecraft:lit_smoker", "smoker", 100, Zenith.Gameplay.Ports.WindowKind.Smoker, 46);
 
     /// <summary>Wire container of the fuel slot and of the output slot (the same for every kind).</summary>
     public const byte FuelWire = 24;

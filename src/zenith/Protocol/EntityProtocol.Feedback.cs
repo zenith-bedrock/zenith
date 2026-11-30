@@ -11,7 +11,7 @@ sealed partial class EntityProtocol
 {
     /// <summary>Timed player effect add/update/remove (Phase XI.3) — <see cref="MobEffectPacket"/> events.</summary>
     public void SendMobEffect(
-        ulong actorRuntimeId, EffectChange change, int effectId, int amplifier, bool showParticles, int durationTicks)
+        ulong actorRuntimeId, EffectChange change, global::Zenith.Gameplay.Survival.EffectType type, int amplifier, bool showParticles, int durationTicks)
     {
         _session.SendDataPacket(new MobEffectPacket
         {
@@ -22,7 +22,7 @@ sealed partial class EntityProtocol
                 EffectChange.Update => MobEffectPacket.EventUpdate,
                 _ => MobEffectPacket.EventRemove,
             },
-            EffectId = effectId,
+            EffectId = (int)type, // EffectType's values are Bedrock's effect ids
             EffectAmplifier = amplifier,
             ShowParticles = showParticles,
             EffectDurationTicks = durationTicks,
@@ -97,17 +97,27 @@ sealed partial class EntityProtocol
         : 0;
 
     /// <summary>Arm swing to a viewer (§53).</summary>
-    /// <summary>Arm swing to a viewer (§53). <paramref name="swingSource"/> e.g. attack/mine/build.</summary>
-    public void SendAnimateSwingArm(ulong actorRuntimeId, string? swingSource = "attack")
+    /// <summary>Arm swing to a viewer (§53).</summary>
+    public void SendAnimateSwingArm(ulong actorRuntimeId, ArmSwing swing = ArmSwing.Attack)
     {
         _session.SendDataPacket(new AnimatePacket
         {
             Action = AnimatePacket.ActionSwingArm,
             ActorRuntimeId = actorRuntimeId,
             Data = 0f,
-            SwingSource = swingSource
+            SwingSource = SwingSourceOf(swing)
         });
     }
+
+    /// <summary>The animation's swing-source string for <paramref name="swing"/> (ADR §196).</summary>
+    public static string SwingSourceOf(ArmSwing swing) => swing switch
+    {
+        ArmSwing.Attack => "attack",
+        ArmSwing.Mine => "mine",
+        ArmSwing.Build => "build",
+        ArmSwing.Projectile => "projectile",
+        _ => throw new ArgumentOutOfRangeException(nameof(swing), swing, null),
+    };
 
     /// <summary>Emote rebroadcast to a viewer (§53).</summary>
     public void SendEmote(

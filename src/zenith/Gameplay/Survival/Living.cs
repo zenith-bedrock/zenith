@@ -178,11 +178,11 @@ readonly struct Living
     {
         if (_player is { } player)
         {
-            player.Client.Entity.SendMobEffect((ulong)player.RuntimeId, change, (int)type, amplifier, showParticles: change != EffectChange.Remove, durationTicks);
+            player.Client.Entity.SendMobEffect((ulong)player.RuntimeId, change, type, amplifier, showParticles: change != EffectChange.Remove, durationTicks);
             return;
         }
         if (!Stores.Identities.TryGet(_mob, out var identity)) return;
         foreach (var peer in online)
-            if (peer.IsInGame) peer.Client.Entity.SendMobEffect(identity.ActorRuntimeId, change, (int)type, amplifier, showParticles: true, durationTicks);
+            if (peer.IsInGame) peer.Client.Entity.SendMobEffect(identity.ActorRuntimeId, change, type, amplifier, showParticles: true, durationTicks);
     }
 }

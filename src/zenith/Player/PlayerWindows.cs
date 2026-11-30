@@ -114,8 +114,8 @@ sealed class PlayerWindows(Func<bool> isDead)
     public (int X, int Y, int Z)? OpenBrewingStand =>
         OpenContainer?.Container is { Kind: ContainerKind.BrewingStand } stand ? stand.Cell : null;
 
-    public OpenContainerSession OpenPlayerContainer(byte windowId, byte windowType, uint? reservedGeneration = null) =>
-        Open(generation => OpenContainerSession.PlayerInventory(windowId, windowType, generation), reservedGeneration);
+    public OpenContainerSession OpenPlayerContainer(byte windowId, uint? reservedGeneration = null) =>
+        Open(generation => OpenContainerSession.PlayerInventory(windowId, generation), reservedGeneration);
 
     /// <summary>Opens a block window. The window id is the one reserved when the open was queued, or a fresh one (ADR §188).</summary>
     public OpenContainerSession OpenBlock(IBlockContainer container, byte? reservedWindowId = null, uint? reservedGeneration = null)
@@ -148,11 +148,11 @@ sealed class PlayerWindows(Func<bool> isDead)
         }
     }
 
-    public bool TryCloseContainer(byte windowId, byte windowType, out OpenContainerSession closed)
+    public bool TryCloseContainer(byte windowId, Zenith.Gameplay.Ports.WindowKind window, out OpenContainerSession closed)
     {
         lock (_containerLock)
         {
-            if (_open is not { } active || active.WindowId != windowId || active.WindowType != windowType)
+            if (_open is not { } active || active.WindowId != windowId || active.Window != window)
             {
                 closed = default;
                 return false;
@@ -311,9 +311,10 @@ sealed class PlayerWindows(Func<bool> isDead)
         window.Action switch
         {
             InventoryWindowIntent.Kind.OpenInventory => OpenContainerSession.PlayerInventory(
-                    (byte)InventoryContainerMap.WindowInventory, InventoryContainerMap.WindowTypeInventory, window.Generation),
+                    (byte)InventoryContainerMap.WindowInventory, window.Generation),
+            // The block's window is not known while the open is only projected; the projection compares ids and generations only.
             InventoryWindowIntent.Kind.OpenBlock => new OpenContainerSession(
-                    window.WindowId, 0, window.Generation, window.Target, null),
+                    window.WindowId, Zenith.Gameplay.Ports.WindowKind.Chest, window.Generation, window.Target, null),
             InventoryWindowIntent.Kind.Close when projected is { } active &&
                     (window.WindowId == InventoryWindowIntent.UnknownWindowId || window.WindowId == active.WindowId) &&
                     window.Generation == active.Generation => null,

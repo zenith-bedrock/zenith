@@ -22,7 +22,7 @@ sealed class FurnaceContainer(World.World world, int x, int y, int z, FurnaceTyp
 
     public FurnaceType Type { get; } = type;
     public ContainerKind Kind => ContainerKind.Furnace;
-    public byte WindowType => Type.WindowType;
+    public WindowKind Window => Type.Window;
     public (int X, int Y, int Z) Cell { get; } = (x, y, z);
     public int SlotCount => FurnaceEntity.SlotCount;
 
@@ -98,7 +98,7 @@ sealed class FurnaceContainer(World.World world, int x, int y, int z, FurnaceTyp
 
     public void RemoveViewer(Player.Player player, IReadOnlyList<Player.Player> online) { }
 
-    public void SendOpen(IInventoryChannel channel, byte windowId) => channel.SendBlockContainerOpen(windowId, WindowType, x, y, z);
+    public void SendOpen(IInventoryChannel channel, byte windowId) => channel.SendBlockContainerOpen(windowId, Window, x, y, z);
 
     public void SendContent(IInventoryChannel channel, byte windowId)
     {

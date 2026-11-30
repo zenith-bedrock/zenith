@@ -41,7 +41,7 @@ public class InventoryConservationTests
     public void Untaken_secondary_output_prevents_a_second_craft_from_overwriting_it()
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("result-busy");
-        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0, 255);
+        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0);
         var honey = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:honey_bottle"));
         player.Inventory.TrySet(0, honey, 2);
         var recipe = fx.Context.Recipes.NetIdOf("minecraft:honey_bottle_to_sugar");
@@ -75,7 +75,7 @@ public class InventoryConservationTests
     public void Honey_craft_delivers_sugar_and_bottle_once(bool automatic)
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("multi-result");
-        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0, 255);
+        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0);
         var honey = StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:honey_bottle"));
         if (automatic) player.Inventory.TrySet(0, honey, 1);
         else player.Windows.CraftUi.TrySetGrid(0, new InventorySlot(honey, 1));
@@ -101,7 +101,7 @@ public class InventoryConservationTests
     public void Wire_create_selects_secondary_then_primary_output()
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("multi-result-wire");
-        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0, 255);
+        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0);
         player.Windows.CraftUi.TrySetGrid(0, InventorySlot.OfItem(fx.Context.ItemPalette.Require("minecraft:honey_bottle"), 1));
         var w = new BinaryStream(); w.WriteUnsignedVarInt(1); w.WriteVarInt(-101); w.WriteUnsignedVarInt(5);
         w.WriteUnsignedVarInt(10); w.WriteByte(12);
@@ -125,7 +125,7 @@ public class InventoryConservationTests
     public void Invalid_output_index_rolls_back_ingredients_and_all_pending_results()
     {
         var fx = new IntentTestFixture(); var player = fx.AddInGamePlayer("bad-result");
-        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0, 255);
+        player.Inventory.Clear(); player.Windows.OpenPlayerContainer(0);
         var honey = InventorySlot.OfItem(fx.Context.ItemPalette.Require("minecraft:honey_bottle"), 1);
         player.Windows.CraftUi.TrySetGrid(0, honey);
         player.Intents.SubmitInventoryStack(InventoryStackIntent.Create(802, [

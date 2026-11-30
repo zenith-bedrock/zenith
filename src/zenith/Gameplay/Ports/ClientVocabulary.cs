@@ -36,6 +36,30 @@ enum ProjectileKind : byte
 }
 
 /// <summary>Short-lived non-AI actors announced by <c>TransientActorSystem</c>.</summary>
+/// <summary>
+/// The window a container shows (ADR §196); the inventory protocol maps it to Bedrock's window type. Unlike the container's own
+/// <c>ContainerKind</c>, the three furnaces differ here, because the client shows each its own window.
+/// </summary>
+enum WindowKind : byte
+{
+    Inventory,
+    Chest,
+    CraftingTable,
+    BrewingStand,
+    Furnace,
+    BlastFurnace,
+    Smoker,
+}
+
+/// <summary>Why an arm swings (ADR §196); the entity protocol maps it to the animation's swing source.</summary>
+enum ArmSwing : byte
+{
+    Attack,
+    Mine,
+    Build,
+    Projectile,
+}
+
 enum TransientActorKind : byte
 {
     LightningBolt,

@@ -36,7 +36,7 @@ sealed class FloorDropSystem : IGameSystem
             foreach (var peer in online)
                 if (peer.IsInGame || peer.Chunks.Knows(PlayerChunkTracker.BlockToChunk(next.X), PlayerChunkTracker.BlockToChunk(next.Z)))
                     peer.Client.Entity.SendMoveActorAbsoluteRaw((ulong)drop.EntityRuntimeId, next.X,
-                        next.Y + EntityHitboxes.ItemNetworkOffset, next.Z, flags: next.OnGround ? (byte)1 : (byte)0);
+                        next.Y + EntityHitboxes.ItemNetworkOffset, next.Z, onGround: next.OnGround);
         }
 
         _despawnScratch.Clear();
