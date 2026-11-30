@@ -17,16 +17,19 @@ public partial class AdrRecordTests
     [Fact]
     public void Every_ADR_cited_in_source_has_a_record()
     {
-        var adrDir = Path.Combine(RepoRoot, "docs", "adr");
+        // The records' prefixes are listed once, and build output is never entered: a directory listing per citation and a walk
+        // through every bin/ and obj/ tree made this the slowest text check in the suite.
+        var recorded = Directory.EnumerateFiles(Path.Combine(RepoRoot, "docs", "adr"), "*.md")
+            .Select(path => Path.GetFileName(path)!)
+            .Where(name => name.Contains('-'))
+            .Select(name => name[..name.IndexOf('-')])
+            .ToHashSet(StringComparer.Ordinal);
         var missing = new SortedSet<string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoRoot, "src"), "*.cs", SearchOption.AllDirectories))
+        foreach (var file in SourceFiles(Path.Combine(RepoRoot, "src")))
         {
-            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") ||
-                file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-                continue;
             foreach (Match m in Citation().Matches(File.ReadAllText(file)))
             {
-                if (Directory.GetFiles(adrDir, PrefixFor(m.Groups[1].Value) + "-*.md").Length == 0)
+                if (!recorded.Contains(PrefixFor(m.Groups[1].Value)))
                     missing.Add($"§{m.Groups[1].Value} (cited in {Path.GetFileName(file)})");
             }
         }
@@ -55,6 +58,19 @@ public partial class AdrRecordTests
         }
 
         Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    private static IEnumerable<string> SourceFiles(string dir)
+    {
+        foreach (var file in Directory.EnumerateFiles(dir, "*.cs"))
+            yield return file;
+        foreach (var sub in Directory.EnumerateDirectories(dir))
+        {
+            var name = Path.GetFileName(sub);
+            if (name is "bin" or "obj") continue;
+            foreach (var file in SourceFiles(sub))
+                yield return file;
+        }
     }
 
     private static string PrefixFor(string number)

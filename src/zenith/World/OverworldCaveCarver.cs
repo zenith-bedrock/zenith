@@ -33,9 +33,27 @@ static class OverworldCaveCarver
     /// </summary>
     private const int WormMaxRadiusMargin = 3;
 
+    // The last point-query context of this thread. Building one collects the worms of a 3×3 chunk neighborhood, which is most of a
+    // point query's cost, and consecutive queries (a spawn search down a column, a sampler walking cells) stay in one chunk. Point
+    // queries never prepare a column mask, so a context answers every query of its chunk the same way as a fresh one.
+    [ThreadStatic] private static OverworldCaveContext? t_pointContext;
+    [ThreadStatic] private static int t_pointChunkX, t_pointChunkZ, t_pointSeed;
+
     public static bool IsCarved(int worldX, int worldY, int worldZ, int seed, int surfaceY)
     {
-        using var ctx = OverworldCaveContext.ForColumn(FloorDiv(worldX, 16), FloorDiv(worldZ, 16), seed);
+        if (worldY <= Blocks.FlatMinY + 1 || worldY >= surfaceY - SurfaceGuardDepth)
+            return false;
+
+        var chunkX = FloorDiv(worldX, 16);
+        var chunkZ = FloorDiv(worldZ, 16);
+        var ctx = t_pointContext;
+        if (ctx is null || t_pointChunkX != chunkX || t_pointChunkZ != chunkZ || t_pointSeed != seed)
+        {
+            ctx?.Dispose();
+            t_pointContext = ctx = OverworldCaveContext.ForColumn(chunkX, chunkZ, seed);
+            (t_pointChunkX, t_pointChunkZ, t_pointSeed) = (chunkX, chunkZ, seed);
+        }
+
         return ctx.IsCarved(worldX, worldY, worldZ, surfaceY);
     }
 
