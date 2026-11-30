@@ -16,6 +16,7 @@ public sealed class EnvironmentFluidFireTests
 {
     private const int Floor = 199;
     private const int Level = 200;
+    private const int FireSeed = 1;
 
     public EnvironmentFluidFireTests() => Blocks.EnsureLoaded();
 
@@ -39,7 +40,9 @@ public sealed class EnvironmentFluidFireTests
 
     private static BlockUpdateSystem Run(IntentTestFixture fx, int ticks, BlockUpdateSystem? system = null)
     {
-        system ??= new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies);
+        // Fire spreads and burns out by chance: a fixed seed makes every run see the same fire. Unseeded, the control below failed for about
+        // one seed in two hundred (the fire burnt out before it caught the planks), which said nothing about the protection under test.
+        system ??= new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies, new Random(FireSeed));
         for (var i = 0; i < ticks; i++)
         {
             fx.Clock.AdvanceBy(1);

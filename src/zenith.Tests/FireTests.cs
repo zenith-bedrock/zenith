@@ -9,6 +9,10 @@ namespace Zenith.Tests;
 /// <summary>Fire and lava ignition (ADR §172).</summary>
 public sealed class FireTests
 {
+    // Fire spreads and burns out by chance: every test here runs one fixed seed, so an outcome the rules allow but rarely produce (a fire that
+    // burns out before it catches) cannot fail a run at random.
+    private const int FireSeed = 1;
+
     private const int Floor = 199;
     private const int Level = 200;
 
@@ -42,7 +46,7 @@ public sealed class FireTests
     public async Task Fire_with_nothing_to_burn_goes_out_on_its_own()
     {
         var fx = await Ground();
-        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies);
+        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies, new Random(FireSeed));
         fx.World.SetBlock(5, Level, 5, FireBlocks.WithAge(0));
 
         Run(fx, system, 4000); // ~110 steps: it has aged past 3 many times over
@@ -55,7 +59,7 @@ public sealed class FireTests
     {
         var fx = await Ground();
         Assert.True(fx.World.Level.Rules.TrySet(Zenith.Rulebook.GameRules.DoFireTickName, "false", out _));
-        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies);
+        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies, new Random(FireSeed));
         fx.World.SetBlock(5, Level, 6, Blocks.OakPlanks);
         fx.World.SetBlock(5, Level, 5, FireBlocks.WithAge(0));
 
@@ -91,7 +95,7 @@ public sealed class FireTests
     public async Task Fire_next_to_planks_spreads_and_eats_them()
     {
         var fx = await Ground();
-        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies);
+        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies, new Random(FireSeed));
         for (var x = 4; x <= 8; x++)
             for (var y = Level; y < Level + 3; y++) fx.World.SetBlock(x, y, 5, Blocks.OakPlanks);
         fx.World.SetBlock(4, Level, 4, FireBlocks.WithAge(0));
@@ -109,7 +113,7 @@ public sealed class FireTests
     public async Task Water_beside_a_fire_puts_it_out()
     {
         var fx = await Ground();
-        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies);
+        var system = new BlockUpdateSystem(fx.World, fx.Players, fx.Context.EnvironmentPolicies, new Random(FireSeed));
         fx.World.SetBlock(5, Level - 0, 6, Blocks.OakPlanks);
         fx.World.SetBlock(5, Level, 5, FireBlocks.WithAge(0));
         fx.World.SetBlock(6, Level, 5, Blocks.Water);
