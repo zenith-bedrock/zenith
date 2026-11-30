@@ -52,7 +52,7 @@ Lookup-oriented — you know what you need, you just need the exact value or rul
 | [Naming conventions](naming.md) | Verb/prefix vocabulary by layer (`Handle*`, `Submit*`, …) |
 | [`ARCHITECTURE.md`](../ARCHITECTURE.md) | Full constraint list, GameLoop rules, smoke manual, roadmap phases |
 | [`AGENTS.md`](../AGENTS.md) | Additional guardrails for coding agents and automation |
-| [`schemas/zenith.schema.json`](../schemas/zenith.schema.json) | Config IDE autocomplete (boot validation is `ServerConfig.Validate()`) |
+| [`schemas/zenith.schema.json`](../schemas/zenith.schema.json) | Config IDE autocomplete (boot validation is `ServerConfig.Validated()` (ADR §197)) |
 
 ## Explanation
 

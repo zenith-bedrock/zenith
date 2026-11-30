@@ -2,7 +2,7 @@
 
 Detailed pointers — protocol version, embedded assets, external study references, and what Zenith owns vs borrows. This is the deep-reference page; [`readme.md`](../readme.md) stays a short landing page and links here.
 
-Comments and ADR tags (`ADR §N`, `§N`) appear in many files. **They are pointers, not a second spec.** When code and prose disagree, **`ServerIdentity` + `ServerConfig.Validate()` + `ARCHITECTURE.md`** win for runtime; **the [decision records](adr/README.md)** win for intent and history.
+Comments and ADR tags (`ADR §N`, `§N`) appear in many files. **They are pointers, not a second spec.** When code and prose disagree, **`ServerIdentity` + `ServerConfig.Validated()` + `ARCHITECTURE.md`** win for runtime; **the [decision records](adr/README.md)** win for intent and history.
 
 ## What this build speaks (SSOT)
 
@@ -27,7 +27,7 @@ Previously **1.26.52** with protocol **2193**; the Mojang schema tag for 1.26.51
 | [`protocol-import.md`](protocol-import.md) | Deterministic schema cache, coverage report, and Tier A/B codegen boundary |
 | [`audit/ZENITH_MATURITY_AND_ECS_READINESS_AUDIT.md`](history/audits/ZENITH_MATURITY_AND_ECS_READINESS_AUDIT.md) | Capability maturity assessment and ECS decision evidence |
 | [`2026-10-12-bedrock-data-nethernet.md`](history/audits/2026-10-12-bedrock-data-nethernet.md) | Protocol 2193 data refresh, NetherNet implementation, and verification results |
-| [`../schemas/zenith.schema.json`](../schemas/zenith.schema.json) | **IDE autocomplete only** — boot validation is `ServerConfig.Validate()` |
+| [`../schemas/zenith.schema.json`](../schemas/zenith.schema.json) | **IDE autocomplete only** — boot validation is `ServerConfig.Validated()` (ADR §197) |
 | [`../deploy/README.md`](../deploy/README.md) | Deploy contract — one image, `ZENITH_DATA`, platform adapters |
 | [`../deploy/compose/dokploy.md`](../deploy/compose/dokploy.md) | Dokploy — Compose Path `./deploy/compose/docker-compose.dokploy.yml` + File Mount |
 | [`../deploy/pterodactyl/README.md`](../deploy/pterodactyl/README.md) | Pterodactyl egg adapter (ADR §68) |
