@@ -136,12 +136,20 @@ internal static class GeneratorTestHelper
         }
         """;
 
+    /// <summary>
+    /// The preamble needs only the core library. Built once and shared: a reference per loaded assembly per call (Roslyn, xunit
+    /// and the rest, each copied whole into native memory until finalized) ran parallel tests out of memory under a loaded
+    /// suite, and the set changed with whatever the process had loaded at the time.
+    /// </summary>
+    private static readonly ImmutableArray<MetadataReference> References =
+    [
+        MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+        MetadataReference.CreateFromFile(Assembly.Load("System.Runtime").Location),
+    ];
+
     public static (string[] GeneratedSources, ImmutableArray<Diagnostic> Diagnostics) Run(string source)
     {
-        var references = AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => !a.IsDynamic && !string.IsNullOrEmpty(a.Location))
-            .Select(a => (MetadataReference)MetadataReference.CreateFromFile(a.Location))
-            .ToList();
+        var references = References;
 
         var compilation = CSharpCompilation.Create(
             "TestAssembly",
