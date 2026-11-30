@@ -4,7 +4,9 @@
 
 ## Current position
 
-Horizon 0 (`v0.0.1-alpha`) and Horizon 1 are closed. Zenith now has a functional multiplayer alpha: authoritative player runtime, world overlays/generation, inventory/chests/crafting, selected persistence, player replication, floor-item wire, falling blocks, health/death/respawn, fall damage, a twelve-species actor roster (Zombie, Skeleton, Cow, Creeper, Enderman, Bat, Spider, Villager, Golem, Minecart, Fish, Projectile), real player-riding, and — as of Phase XXI/XXII — a real ECS runtime authoritative for six of those twelve (Zombie, Minecart, Projectile, Cow, Skeleton, Spider), with a `DamageDispatch` seam replacing per-species type-switching for cross-category damage.
+**Current work** is [`plans/codebase-diagnosis-2026-11-28.md`](../plans/codebase-diagnosis-2026-11-28.md) (phases 1–8, each with its ADRs) and [`plans/006-architecture-realignment.md`](../plans/006-architecture-realignment.md). The Phase A–H and Phase XXI/XXII sections below are the history of how Zenith got here, kept for their evidence; they are not the current plan.
+
+Horizon 0 (`v0.0.1-alpha`) and Horizon 1 are closed. Zenith has a functional multiplayer alpha: authoritative player runtime, world overlays/generation, inventory and block containers, persistence, player replication, floor items, falling blocks, health/death/respawn, fall damage, real player-riding, and eleven mob species (Zombie, Villager, Spider, Skeleton, Minecart, Golem, Fish, Enderman, Creeper, Cow, Bat) plus projectiles and short-lived actors, all on the ECS runtime (ADR §149, §173, §179) with species registered once from data (ADR §193). Players stay outside the ECS and share rules with mobs through `Body` (ADR §174).
 
 The next story was:
 
