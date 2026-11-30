@@ -1,4 +1,5 @@
 using Zenith.Binary;
+using Zenith.Packets.Generation;
 
 namespace Zenith.Packets;
 
@@ -11,25 +12,21 @@ namespace Zenith.Packets;
 /// so the server can only hand the client a velocity and let its own physics integrate it — this is
 /// the same mechanism vanilla uses (Phase XXIII-B, "no real knockback" finding).
 /// </summary>
-sealed class SetActorMotionPacket : DataPacket, IEncodable
+[GamePacket((int)ProtocolInfo.SET_ACTOR_MOTION_PACKET)]
+sealed partial class SetActorMotionPacket : DataPacket
 {
-    public override int Id => (int)ProtocolInfo.SET_ACTOR_MOTION_PACKET;
-
+    [WireVar(unsigned: true)]
     public ulong ActorRuntimeId { get; set; }
-    public float VelocityX { get; set; }
-    public float VelocityY { get; set; }
-    public float VelocityZ { get; set; }
-    public ulong Tick { get; set; }
 
-    public Span<byte> Encode()
-    {
-        var writer = new BinaryStream();
-        writer.WriteUnsignedVarInt(Id);
-        writer.WriteUnsignedVarLong((long)ActorRuntimeId);
-        writer.WriteFloat(VelocityX, BinaryStream.Endianess.Little);
-        writer.WriteFloat(VelocityY, BinaryStream.Endianess.Little);
-        writer.WriteFloat(VelocityZ, BinaryStream.Endianess.Little);
-        writer.WriteUnsignedVarLong((long)Tick);
-        return writer.GetBufferDisposing();
-    }
+    [Wire(BinaryStream.Endianess.Little)]
+    public float VelocityX { get; set; }
+
+    [Wire(BinaryStream.Endianess.Little)]
+    public float VelocityY { get; set; }
+
+    [Wire(BinaryStream.Endianess.Little)]
+    public float VelocityZ { get; set; }
+
+    [WireVar(unsigned: true)]
+    public ulong Tick { get; set; }
 }

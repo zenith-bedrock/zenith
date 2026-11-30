@@ -1,4 +1,5 @@
 using Zenith.Binary;
+using Zenith.Packets.Generation;
 
 namespace Zenith.Packets;
 
@@ -13,30 +14,30 @@ namespace Zenith.Packets;
 /// wire. Packet id corrected in Phase XXIII — was wired to 0x1b, which is actually ActorEvent's id;
 /// see ProtocolInfo.SET_ACTOR_LINK_PACKET.
 /// </summary>
-sealed class SetActorLinkPacket : DataPacket, IEncodable
+[GamePacket((int)ProtocolInfo.SET_ACTOR_LINK_PACKET)]
+sealed partial class SetActorLinkPacket : DataPacket
 {
     public const byte TypeRemove = 0;
     public const byte TypeRider = 1;
     public const byte TypePassenger = 2;
 
-    public override int Id => (int)ProtocolInfo.SET_ACTOR_LINK_PACKET;
-
-    public long RiderUniqueId { get; set; }
+    // Declaration order is wire order: the ridden (vehicle) id comes first.
+    [WireVar]
     public long RiddenUniqueId { get; set; }
+
+    [WireVar]
+    public long RiderUniqueId { get; set; }
+
+    [Wire]
     public byte LinkType { get; set; }
+
+    [Wire]
     public bool Immediate { get; set; }
+
+    [Wire]
     public bool CausedByRider { get; set; }
 
-    public Span<byte> Encode()
-    {
-        var writer = new BinaryStream();
-        writer.WriteUnsignedVarInt(Id);
-        writer.WriteVarLong(RiddenUniqueId);
-        writer.WriteVarLong(RiderUniqueId);
-        writer.WriteByte(LinkType);
-        writer.WriteBool(Immediate);
-        writer.WriteBool(CausedByRider);
-        writer.WriteFloat(0f, BinaryStream.Endianess.Little); // VehicleAngularVelocity — unused, Zenith has no angular vehicle physics
-        return writer.GetBufferDisposing();
-    }
+    /// <summary>Zenith has no angular vehicle physics, so it sends 0.</summary>
+    [Wire(BinaryStream.Endianess.Little)]
+    public float VehicleAngularVelocity { get; set; }
 }

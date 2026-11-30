@@ -1,2 +1,4 @@
 # Embedded data hashed in manifest.json must stay byte-exact (no CRLF conversion)
 src/zenith/data/** -text
+# BDS capture fixtures are raw packet bytes compared byte for byte
+src/zenith.Tests/Fixtures/** -text
