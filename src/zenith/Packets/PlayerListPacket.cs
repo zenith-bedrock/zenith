@@ -16,10 +16,12 @@ namespace Zenith.Packets;
 /// found and fixed locally for <see cref="PlayerSkinPacket"/> — <see cref="SerializedSkin"/>'s
 /// shared Write stops short of them for the same reason documented there).
 /// </summary>
-class PlayerListPacket : DataPacket, IEncodable
+class PlayerListPacket : DataPacket, IEncodable, IDecodable
 {
     public const byte TypeAdd = 0;
     public const byte TypeRemove = 1;
+
+    private static readonly HashSet<string> TrustedSkinFlags = new(["Unset", "False", "True"], StringComparer.OrdinalIgnoreCase);
 
     public override int Id => (int)ProtocolInfo.PLAYER_LIST_PACKET;
 
@@ -79,8 +81,63 @@ class PlayerListPacket : DataPacket, IEncodable
 
         // trusted_skin_flag (name-coded enum) + profile_hash — same two fields §91 added locally
         // to PlayerSkinPacket; the old trailing per-packet "trusted skins" bool array is gone.
-        writer.WriteVarString(entry.Verified ? "True" : "False");
-        writer.WriteVarString("");
+        writer.WriteVarString(entry.TrustedSkinFlag ?? (entry.Verified ? "True" : "False"));
+        writer.WriteVarString(entry.ProfileHash ?? "");
+    }
+
+    /// <summary>Reads what <see cref="Encode"/> writes (ADR §195): the BDS capture decodes and re-encodes to its own bytes.</summary>
+    public void Decode(ref BinaryStream stream)
+    {
+        var count = stream.ReadUnsignedVarInt();
+        var entries = new PlayerListEntry[count];
+        for (var i = 0; i < count; i++)
+        {
+            var wireVariant = stream.ReadUnsignedVarInt();
+            Type = stream.ReadByte();
+            if (wireVariant != (Type == TypeAdd ? 1 : 0))
+                throw new InvalidDataException($"PlayerList entry {i}: variant {wireVariant} does not match action {Type}.");
+            var uuid = stream.ReadUuid();
+            if (Type != TypeAdd)
+            {
+                entries[i] = PlayerListEntry.ForRemove(uuid);
+                continue;
+            }
+
+            var uniqueId = stream.ReadVarLong();
+            var username = stream.ReadVarString();
+            var xuid = stream.ReadVarString();
+            var playFabId = stream.ReadVarString();
+            var platformChatId = stream.ReadVarString();
+            var buildPlatform = stream.ReadInt(BinaryStream.Endianess.Little);
+            var skin = SerializedSkin.Read(ref stream);
+            // The enum is named Unset/False/True (Mojang's TrustedSkinFlag); BDS writes it in lower case. The spelling read is kept, so
+            // a decoded entry re-encodes as it came.
+            var trustedSkinFlag = stream.ReadVarString();
+            if (!TrustedSkinFlags.Contains(trustedSkinFlag))
+                throw new InvalidDataException($"PlayerList entry {i}: trusted skin flag '{trustedSkinFlag}'.");
+            var profileHash = stream.ReadVarString();
+            entries[i] = new PlayerListEntry
+            {
+                Uuid = uuid,
+                ActorUniqueId = uniqueId,
+                Username = username,
+                XboxUserId = xuid,
+                PlayFabId = playFabId,
+                PlatformChatId = platformChatId,
+                BuildPlatform = buildPlatform,
+                SkinId = skin.Id,
+                Skin = skin,
+                Verified = string.Equals(trustedSkinFlag, "True", StringComparison.OrdinalIgnoreCase),
+                TrustedSkinFlag = trustedSkinFlag,
+                ProfileHash = profileHash,
+                IsTeacher = stream.ReadBool(),
+                IsHost = stream.ReadBool(),
+                IsSubClient = stream.ReadBool(),
+                Color = stream.ReadUInt(BinaryStream.Endianess.Little),
+            };
+        }
+
+        Entries = entries;
     }
 }
 
@@ -104,6 +161,10 @@ readonly struct PlayerListEntry
     public bool IsSubClient { get; init; }
     public uint Color { get; init; }
     public bool Verified { get; init; }
+    /// <summary>The trusted-skin flag as a decoded packet spelled it; Zenith's own sends derive it from <see cref="Verified"/>.</summary>
+    public string? TrustedSkinFlag { get; init; }
+    /// <summary>The skin's profile hash; Zenith sends none.</summary>
+    public string? ProfileHash { get; init; }
 
     public static PlayerListEntry ForAdd(
         Guid uuid,
