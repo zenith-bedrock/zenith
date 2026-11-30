@@ -92,11 +92,14 @@ public sealed class WriteBehindStorageTests
         Assert.Equal(new byte[] { 1, 2, 3 }, await storage.GetAsync(key));
     }
 
+    // A drain interval no test outlasts: nothing reaches the store until the test flushes, so counts are exact, not timing-dependent.
+    private static readonly TimeSpan NeverOnItsOwn = TimeSpan.FromMinutes(10);
+
     [Fact]
     public async Task Flush_writes_everything_and_keeps_only_the_newest_value_of_a_key()
     {
         var store = new CountingStore();
-        using var storage = new WriteBehindStorage(store);
+        using var storage = new WriteBehindStorage(store, NeverOnItsOwn);
         var key = RecordKey.Column(new ChunkCoord(0, 0));
 
         for (byte i = 1; i <= 50; i++)
@@ -104,25 +107,40 @@ public sealed class WriteBehindStorageTests
         await storage.FlushAsync();
 
         Assert.Equal(new byte[] { 50 }, store.Get(key));
-        Assert.True(store.RecordsWritten < 50, "writes to one key between drains are coalesced");
+        Assert.Equal(1, store.RecordsWritten);   // fifty writes to one key between drains are one record
     }
 
     [Fact]
     public async Task Several_records_reach_the_store_as_one_batch()
     {
         var store = new CountingStore();
-        using var storage = new WriteBehindStorage(store);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using var storage = new WriteBehindStorage(store, NeverOnItsOwn);
         for (var x = 0; x < 20; x++)
             await storage.PutAsync(RecordKey.Column(new ChunkCoord(x, 0)), [(byte)x]);
 
+        // A put does not wake the worker (ADR §124, §168): nothing is written until the interval or a flush.
+        Assert.Equal(0, store.WriteCalls);
         await storage.FlushAsync();
 
-        // The drain can also wake as soon as work arrives, so the number of write calls depends on timing (3 in 4 ms was seen). What the
-        // test pins is batching: the 20 records must not each cost a write, so calls stay well under one per record.
-        _ = clock;
+        Assert.Equal(1, store.WriteCalls);
         Assert.Equal(20, store.RecordsWritten);
-        Assert.True(store.WriteCalls <= 10, $"{store.WriteCalls} write calls for 20 records in {clock.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
+    public async Task The_worker_writes_what_accumulated_within_its_interval_without_a_flush()
+    {
+        var store = new CountingStore();
+        using var storage = new WriteBehindStorage(store, TimeSpan.FromMilliseconds(20));
+        for (var x = 0; x < 20; x++)
+            await storage.PutAsync(RecordKey.Column(new ChunkCoord(x, 0)), [(byte)x]);
+
+        // Generous on purpose: the interval is 20 ms; a loaded machine only makes this wait longer, never fail.
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (Volatile.Read(ref store.RecordsWritten) < 20 && DateTime.UtcNow < deadline)
+            await Task.Delay(5);
+
+        Assert.Equal(20, Volatile.Read(ref store.RecordsWritten));
+        Assert.Equal(new byte[] { 7 }, store.Get(RecordKey.Column(new ChunkCoord(7, 0))));
     }
 
     [Fact]
