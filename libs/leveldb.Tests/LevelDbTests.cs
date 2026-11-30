@@ -667,7 +667,9 @@ public class LevelDbTests
             using var barrier = new Barrier(writerCount + readerCount);
             using var stopReading = new CancellationTokenSource();
 
-            var writers = Enumerable.Range(0, writerCount).Select(w => Task.Run(() =>
+            // Each participant blocks on the barrier and the readers spin until told to stop, so each gets a thread of its own: on
+            // pool threads, the twelve blocked at once waited for the pool to grow a thread at a time, which was most of this test.
+            var writers = Enumerable.Range(0, writerCount).Select(w => Dedicated(() =>
             {
                 barrier.SignalAndWait();
                 try
@@ -681,7 +683,7 @@ public class LevelDbTests
                 }
             })).ToArray();
 
-            var readers = Enumerable.Range(0, readerCount).Select(_1 => Task.Run(() =>
+            var readers = Enumerable.Range(0, readerCount).Select(_1 => Dedicated(() =>
             {
                 barrier.SignalAndWait();
                 try
@@ -803,6 +805,10 @@ public class LevelDbTests
 
         return true;
     }
+
+    /// <summary>Runs a participant that blocks or spins on a thread of its own, never on a pool thread.</summary>
+    private static Task Dedicated(Action body) =>
+        Task.Factory.StartNew(body, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     private static string NewDir() =>
         Path.Combine(Path.GetTempPath(), "zenith-leveldb-" + Guid.NewGuid().ToString("N"));
