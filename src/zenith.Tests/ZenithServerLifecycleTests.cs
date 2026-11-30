@@ -24,8 +24,8 @@ public sealed class ZenithServerLifecycleTests
 
             var config = new ServerConfig
             {
-                Server = { Port = 0 },
-                World = { Path = root, Name = "startup-test" }
+                Server = new() { Port = 0 },
+                World = new() { Path = root, Name = "startup-test" }
             };
             var error = Assert.Throws<InvalidOperationException>(() => new ZenithServer(config, "startup-test.yml"));
             Assert.Contains("invalid-startup-terrain", error.Message);
@@ -113,7 +113,7 @@ public sealed class ZenithServerLifecycleTests
     }
 
     private static ZenithServer CreateServer(int port) => new(
-        new ServerConfig { Server = { Port = port }, Auth = { Accept = ["self-signed"] } },
+        new ServerConfig { Server = new() { Port = port }, Auth = new() { Accept = ["self-signed"] } },
         configPath: "lifecycle-test.yml");
 
     private sealed class ThrowingSystem : IGameSystem

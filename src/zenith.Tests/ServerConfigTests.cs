@@ -13,14 +13,14 @@ public class ServerConfigLoaderTests
     {
         var config = new ServerConfig
         {
-            Network =
+            Network = new()
             {
                 Transport = " NetherNet ",
-                NetherNet = { JoinUrl = "https://example.test/join", MaxMessageSize = 4096 }
+                NetherNet = new() { JoinUrl = "https://example.test/join", MaxMessageSize = 4096 }
             }
         };
 
-        config.Validate();
+        config = config.Validated();
         Assert.Equal("nethernet", config.Network.Transport);
         Assert.Equal(4096, config.Network.NetherNet.MaxMessageSize);
         Assert.Equal(19132, config.Network.NetherNet.IcePortRangeStart);
@@ -30,7 +30,7 @@ public class ServerConfigLoaderTests
     [Fact]
     public async Task ZenithServer_keeps_nethernet_when_requested()
     {
-        var config = new ServerConfig { Network = { Transport = "nethernet" } };
+        var config = new ServerConfig { Network = new() { Transport = "nethernet" } };
         var dataDir = Path.Combine(Path.GetTempPath(), $"zenith-nethernet-config-{Guid.NewGuid():N}");
         var previous = Environment.GetEnvironmentVariable(ServerConfigPaths.DataDirEnvironmentVariable);
         Environment.SetEnvironmentVariable(ServerConfigPaths.DataDirEnvironmentVariable, dataDir);
@@ -62,15 +62,15 @@ public class ServerConfigLoaderTests
     {
         var config = new ServerConfig
         {
-            Server = { MaxPlayers = 4 },
-            Network =
+            Server = new() { MaxPlayers = 4 },
+            Network = new()
             {
                 Transport = "nethernet",
-                NetherNet = { IcePortRangeStart = 30000, IcePortRangeEnd = 30002 }
+                NetherNet = new() { IcePortRangeStart = 30000, IcePortRangeEnd = 30002 }
             }
         };
 
-        var exception = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        var exception = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("at least server.max-players ports", exception.Message);
     }
 
@@ -79,11 +79,11 @@ public class ServerConfigLoaderTests
     {
         var config = new ServerConfig
         {
-            Server = { Port = 40000, MaxPlayers = 5 },
-            Network = { Transport = "nethernet" }
+            Server = new() { Port = 40000, MaxPlayers = 5 },
+            Network = new() { Transport = "nethernet" }
         };
 
-        config.Validate();
+        config = config.Validated();
 
         Assert.Equal(40000, config.Network.NetherNet.IcePortRangeStart);
         Assert.Equal(40004, config.Network.NetherNet.IcePortRangeEnd);
@@ -92,8 +92,8 @@ public class ServerConfigLoaderTests
     [Fact]
     public void Validate_rejects_unknown_transport()
     {
-        var config = new ServerConfig { Network = { Transport = "quic" } };
-        var exception = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        var config = new ServerConfig { Network = new() { Transport = "quic" } };
+        var exception = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("network.transport", exception.Message);
     }
 
@@ -102,14 +102,14 @@ public class ServerConfigLoaderTests
     {
         var config = new ServerConfig
         {
-            Network =
+            Network = new()
             {
                 Transport = "nethernet",
-                NetherNet = { JoinUrl = "https://example.test/signaling?token=secret" }
+                NetherNet = new() { JoinUrl = "https://example.test/signaling?token=secret" }
             }
         };
 
-        var exception = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        var exception = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("without a query or fragment", exception.Message);
     }
 
@@ -271,8 +271,8 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_unknown_auth_accept_mode()
     {
         var config = new ServerConfig();
-        config.Auth.Accept = ["xbox", "guest"];
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { Auth = config.Auth with { Accept = ["xbox", "guest"] } };
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("unknown mode", ex.Message);
     }
 
@@ -280,8 +280,8 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_empty_auth_accept()
     {
         var config = new ServerConfig();
-        config.Auth.Accept = [];
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { Auth = config.Auth with { Accept = [] } };
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("auth.accept", ex.Message);
     }
 
@@ -289,16 +289,16 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_invalid_port()
     {
         var config = new ServerConfig();
-        config.Server.Port = 0;
-        Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { Server = config.Server with { Port = 0 } };
+        Assert.Throws<InvalidOperationException>(() => config.Validated());
     }
 
     [Fact]
     public void Validate_rejects_zero_rate_capacity()
     {
         var config = new ServerConfig();
-        config.Chat.RateCapacity = 0;
-        Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { Chat = config.Chat with { RateCapacity = 0 } };
+        Assert.Throws<InvalidOperationException>(() => config.Validated());
     }
 
     [Fact]
@@ -324,8 +324,8 @@ public class ServerConfigLoaderTests
     public void Validate_normalizes_terrain_case()
     {
         var config = new ServerConfig();
-        config.World.Terrain = " Noise ";
-        config.Validate();
+        config = config with { World = config.World with { Terrain = " Noise " } };
+        config = config.Validated();
         Assert.Equal("noise", config.World.Terrain);
     }
 
@@ -333,8 +333,8 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_unsupported_terrain()
     {
         var config = new ServerConfig();
-        config.World.Terrain = "caves";
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { World = config.World with { Terrain = "caves" } };
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("flat or noise", ex.Message);
     }
 
@@ -370,9 +370,9 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_spawn_ready_above_view_radius()
     {
         var config = new ServerConfig();
-        config.World.SpawnChunkRadius = 4;
-        config.World.SpawnReadyRadius = 5;
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { World = config.World with { SpawnChunkRadius = 4 } };
+        config = config with { World = config.World with { SpawnReadyRadius = 5 } };
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("spawn-ready-radius", ex.Message);
     }
 
@@ -380,9 +380,9 @@ public class ServerConfigLoaderTests
     public void Validate_accepts_spawn_ready_equal_to_view()
     {
         var config = new ServerConfig();
-        config.World.SpawnChunkRadius = 4;
-        config.World.SpawnReadyRadius = 4;
-        config.Validate();
+        config = config with { World = config.World with { SpawnChunkRadius = 4 } };
+        config = config with { World = config.World with { SpawnReadyRadius = 4 } };
+        config = config.Validated();
         Assert.Equal(4, config.World.SpawnReadyRadius);
     }
 
@@ -390,8 +390,8 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_negative_spawn_ready_radius()
     {
         var config = new ServerConfig();
-        config.World.SpawnReadyRadius = -1;
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { World = config.World with { SpawnReadyRadius = -1 } };
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("spawn-ready-radius", ex.Message);
     }
 
@@ -399,9 +399,9 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_invalid_chunk_generation_worker_count()
     {
         var config = new ServerConfig();
-        config.World.ChunkGenerationWorkers = 0;
+        config = config with { World = config.World with { ChunkGenerationWorkers = 0 } };
 
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
 
         Assert.Contains("chunk-generation-workers", ex.Message);
     }
@@ -410,18 +410,18 @@ public class ServerConfigLoaderTests
     public void Validate_accepts_explicit_chunk_generation_worker_count()
     {
         var config = new ServerConfig();
-        config.World.ChunkGenerationWorkers = 2;
+        config = config with { World = config.World with { ChunkGenerationWorkers = 2 } };
 
-        config.Validate();
+        config = config.Validated();
     }
 
     [Fact]
     public void Validate_rejects_invalid_chunk_publish_budgets()
     {
         var config = new ServerConfig();
-        config.World.PreSpawnColumnsPerTick = 0;
+        config = config with { World = config.World with { PreSpawnColumnsPerTick = 0 } };
 
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
 
         Assert.Contains("pre-spawn-columns-per-tick", ex.Message);
     }
@@ -430,19 +430,19 @@ public class ServerConfigLoaderTests
     public void Validate_accepts_explicit_chunk_publish_budgets()
     {
         var config = new ServerConfig();
-        config.World.PreSpawnColumnsPerTick = 4;
-        config.World.ChunkStreamColumnsPerTick = 4;
+        config = config with { World = config.World with { PreSpawnColumnsPerTick = 4 } };
+        config = config with { World = config.World with { ChunkStreamColumnsPerTick = 4 } };
 
-        config.Validate();
+        config = config.Validated();
     }
 
     [Fact]
     public void Validate_rejects_non_positive_socket_buffer_size()
     {
         var config = new ServerConfig();
-        config.Network.SocketBufferBytes = 0;
+        config = config with { Network = config.Network with { SocketBufferBytes = 0 } };
 
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
 
         Assert.Contains("socket-buffer-bytes", ex.Message);
     }
@@ -451,17 +451,17 @@ public class ServerConfigLoaderTests
     public void Validate_accepts_an_explicit_smaller_socket_buffer_size()
     {
         var config = new ServerConfig();
-        config.Network.SocketBufferBytes = 4 * 1024 * 1024;
+        config = config with { Network = config.Network with { SocketBufferBytes = 4 * 1024 * 1024 } };
 
-        config.Validate();
+        config = config.Validated();
     }
 
     [Fact]
     public void Validate_rejects_unsupported_gamemode()
     {
         var config = new ServerConfig();
-        config.Server.Gamemode = "Adventure";
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { Server = config.Server with { Gamemode = "Adventure" } };
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("Survival or Creative", ex.Message);
     }
 
@@ -469,12 +469,12 @@ public class ServerConfigLoaderTests
     public void Validate_accepts_Survival_and_Creative()
     {
         var survival = new ServerConfig();
-        survival.Server.Gamemode = "Survival";
-        survival.Validate();
+        survival = survival with { Server = survival.Server with { Gamemode = "Survival" } };
+        survival = survival.Validated();
 
         var creative = new ServerConfig();
-        creative.Server.Gamemode = "Creative";
-        creative.Validate();
+        creative = creative with { Server = creative.Server with { Gamemode = "Creative" } };
+        creative = creative.Validated();
     }
 
     [Fact]
@@ -518,8 +518,8 @@ public class ServerConfigLoaderTests
     public void Validate_rejects_unknown_log_level()
     {
         var config = new ServerConfig();
-        config.Log.Server = "verbose";
-        var ex = Assert.Throws<InvalidOperationException>(() => config.Validate());
+        config = config with { Log = config.Log with { Server = "verbose" } };
+        var ex = Assert.Throws<InvalidOperationException>(() => config.Validated());
         Assert.Contains("log.server", ex.Message);
         Assert.Contains("unknown level", ex.Message);
     }
@@ -649,14 +649,14 @@ public class ServerConfigLoaderTests
     }
 
     [Fact]
-    public void ApplyFromEnvironment_overrides_server_port_when_set()
+    public void WithEnvironment_overrides_server_port_when_set()
     {
         var previous = Environment.GetEnvironmentVariable(ServerConfigOverrides.ServerPortVariable);
         try
         {
             Environment.SetEnvironmentVariable(ServerConfigOverrides.ServerPortVariable, "25565");
-            var config = new ServerConfig { Server = { Port = 19132 } };
-            ServerConfigOverrides.ApplyFromEnvironment(config);
+            var config = new ServerConfig { Server = new() { Port = 19132 } };
+            config = ServerConfigOverrides.WithEnvironment(config);
             Assert.Equal(25565, config.Server.Port);
         }
         finally
@@ -666,18 +666,18 @@ public class ServerConfigLoaderTests
     }
 
     [Fact]
-    public void ApplyFromEnvironment_leaves_port_when_unset_or_invalid()
+    public void WithEnvironment_leaves_port_when_unset_or_invalid()
     {
         var previous = Environment.GetEnvironmentVariable(ServerConfigOverrides.ServerPortVariable);
         try
         {
             Environment.SetEnvironmentVariable(ServerConfigOverrides.ServerPortVariable, null);
-            var config = new ServerConfig { Server = { Port = 19132 } };
-            ServerConfigOverrides.ApplyFromEnvironment(config);
+            var config = new ServerConfig { Server = new() { Port = 19132 } };
+            config = ServerConfigOverrides.WithEnvironment(config);
             Assert.Equal(19132, config.Server.Port);
 
             Environment.SetEnvironmentVariable(ServerConfigOverrides.ServerPortVariable, "not-a-port");
-            ServerConfigOverrides.ApplyFromEnvironment(config);
+            config = ServerConfigOverrides.WithEnvironment(config);
             Assert.Equal(19132, config.Server.Port);
         }
         finally

@@ -1,3 +1,4 @@
+using Zenith.Server;
 using System.Text;
 using Zenith.Binary;
 using Zenith.Packets;
@@ -50,9 +51,7 @@ public class LoginBoundaryTests
     [InlineData(0)] // FULL without issuer/client proof, even with Certificate absent
     public void Invalid_authentication_closes_before_identity_acceptance(int authenticationType)
     {
-        var fx = new IntentTestFixture();
-        fx.Context.Config.Auth.Accept = ["xbox"];
-        fx.Context.Config.Auth.NormalizeAndValidate();
+        var fx = new IntentTestFixture(new ServerConfig { Auth = new() { Accept = ["xbox"] } });
         var peer = fx.AddPlayer("connection");
         var packet = new LoginPacket
         {

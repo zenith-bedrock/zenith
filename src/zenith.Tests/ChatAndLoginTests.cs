@@ -31,9 +31,7 @@ public class LoginIdentityTests
 
     private static ServerConfig.AuthSection Auth(params string[] modes)
     {
-        var a = new ServerConfig.AuthSection { Accept = [.. modes] };
-        a.NormalizeAndValidate();
-        return a;
+        return new ServerConfig.AuthSection { Accept = [.. modes] };
     }
 
     [Fact]

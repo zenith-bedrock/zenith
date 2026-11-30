@@ -430,12 +430,12 @@ public sealed class MovementAllowanceTests
             if (File.Exists(path)) File.Delete(path);
         }
 
-        var invalidStrikes = new ServerConfig { Movement = { StrikesBeforeCorrection = 0 } };
+        var invalidStrikes = new ServerConfig { Movement = new() { StrikesBeforeCorrection = 0 } };
         Assert.Contains("movement.strikes-before-correction",
-            Assert.Throws<InvalidOperationException>(() => invalidStrikes.Validate()).Message);
+            Assert.Throws<InvalidOperationException>(() => invalidStrikes.Validated()).Message);
 
-        var invalidTolerance = new ServerConfig { Movement = { ToleranceMultiplier = 0.8f } };
+        var invalidTolerance = new ServerConfig { Movement = new() { ToleranceMultiplier = 0.8f } };
         Assert.Contains("movement.tolerance-multiplier",
-            Assert.Throws<InvalidOperationException>(() => invalidTolerance.Validate()).Message);
+            Assert.Throws<InvalidOperationException>(() => invalidTolerance.Validated()).Message);
     }
 }

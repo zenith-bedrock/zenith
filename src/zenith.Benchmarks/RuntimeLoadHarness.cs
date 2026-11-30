@@ -550,7 +550,7 @@ internal static class RuntimeLoadHarness
                 ? new NoiseTerrainProvider(seed: 42, RuntimeDiagnostics?.Worldgen)
                 : null;
             var config = new ServerConfig();
-            config.World.ChunkGenerationWorkers = generationWorkers;
+            config = config with { World = config.World with { ChunkGenerationWorkers = generationWorkers } };
             var world = new World.World(
                 new InMemoryChunkStorage(),
                 logger,

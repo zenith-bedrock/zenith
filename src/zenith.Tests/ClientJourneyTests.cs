@@ -36,7 +36,6 @@ public sealed class ClientJourneyTests
     public void A_client_negotiates_settings_logs_in_and_is_offered_resource_packs()
     {
         var fx = new IntentTestFixture();
-        fx.Context.Config.Auth.NormalizeAndValidate(); // what the config loader does at boot
         var client = new ProbeConnection(new GameSessionHost(fx.Context));
 
         client.Send(new RequestNetworkSettingsPacket { ProtocolVersion = ServerIdentity.ProtocolVersion });
@@ -58,10 +57,8 @@ public sealed class ClientJourneyTests
     private static async Task<(IntentTestFixture Fx, ProbeConnection Client, List<ReceivedPacket> Received)> JoinAsync(
         string name, string gameMode = "Survival", Action<IntentTestFixture>? configure = null)
     {
-        var fx = new IntentTestFixture();
+        var fx = new IntentTestFixture(new ServerConfig { Server = new() { Gamemode = gameMode } });
         configure?.Invoke(fx);
-        fx.Context.Config.Server.Gamemode = gameMode;
-        fx.Context.Config.Auth.NormalizeAndValidate(); // what the config loader does at boot
         var client = new ProbeConnection(new GameSessionHost(fx.Context), name);
         var received = new List<ReceivedPacket>();
 

@@ -41,13 +41,13 @@ public sealed class NetherNetTransportTests
         var signalingPort = FreePort();
         var config = new ServerConfig
         {
-            Network =
+            Network = new()
             {
                 Transport = "nethernet",
-                NetherNet = { ListenUrl = $"http://127.0.0.1:{signalingPort}", IceBindAddress = "127.0.0.1", IceUdpMux = true }
+                NetherNet = new() { ListenUrl = $"http://127.0.0.1:{signalingPort}", IceBindAddress = "127.0.0.1", IceUdpMux = true }
             }
         };
-        config.Validate();
+        config = config.Validated();
 
         var logger = new NullLogger();
         var host = new RecordingHost();

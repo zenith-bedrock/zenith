@@ -32,8 +32,8 @@ static class LoginIdentity
         string? clientDataJwt = null,
         ServerConfig.AuthSection? auth = null)
     {
-        auth ??= LanDefaultAuth();
-        auth.NormalizeAndValidate();
+        // The modes are read from the config as validated at boot; login never rewrites it (ADR §197).
+        auth ??= new ServerConfig.AuthSection();
 
         JsonDocument? tokenDoc = null;
         try
@@ -105,12 +105,6 @@ static class LoginIdentity
         }
     }
 
-    private static ServerConfig.AuthSection LanDefaultAuth()
-    {
-        var a = new ServerConfig.AuthSection();
-        a.NormalizeAndValidate();
-        return a;
-    }
 
     /// <summary>MD5 v3 UUID from Xbox XUID (<c>pocket-auth-1-xuid:</c> salt — Bedrock soft-auth convention).</summary>
     internal static Guid IdentityFromXuid(string xuid)

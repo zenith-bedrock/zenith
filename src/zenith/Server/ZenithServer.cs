@@ -56,7 +56,8 @@ class ZenithServer
 
     public ZenithServer(ServerConfig config, string configPath)
     {
-        config.ValidateForRuntime();
+        // A config from the loader arrives validated; one built in code (tests, embedded hosts) is validated here (ADR §197).
+        config = config.IsValidated ? config : config.ValidatedForRuntime();
         Config = config;
         ConfigPath = configPath;
 

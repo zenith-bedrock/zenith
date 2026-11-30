@@ -68,12 +68,13 @@ internal sealed class IntentTestFixture
 
     private int _nextPort = 20000;
 
-    public IntentTestFixture()
+    /// <param name="config">The server's config; a test that needs other settings passes them here, since a config is immutable (ADR §197).</param>
+    public IntentTestFixture(ServerConfig? config = null)
     {
         Blocks.EnsureLoaded();
         Log = new RecordingLogger();
         World = new World.World(new InMemoryChunkStorage(), Log);
-        Runtime = ServerRuntime.Compose(new ServerConfig(), Log, World, SharedResources.Value);
+        Runtime = ServerRuntime.Compose(config ?? new ServerConfig(), Log, World, SharedResources.Value);
         Players = Runtime.Players;
         Clock = Runtime.Clock;
         Context = Runtime.Context;

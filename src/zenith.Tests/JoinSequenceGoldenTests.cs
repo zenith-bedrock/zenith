@@ -48,7 +48,6 @@ public sealed class JoinSequenceGoldenTests
     private static async Task<List<ReceivedPacket>> JoinAsync(string name)
     {
         var fx = new IntentTestFixture();
-        fx.Context.Config.Auth.NormalizeAndValidate();
         var client = new ProbeConnection(new GameSessionHost(fx.Context), name);
         var received = new List<ReceivedPacket>();
         var join = new JoinSystem();

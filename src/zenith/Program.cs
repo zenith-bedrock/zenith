@@ -5,9 +5,7 @@ var configPath = ServerConfigPaths.ResolveConfigPath();
 ServerConfig config;
 try
 {
-    config = ServerConfigLoader.LoadOrCreate(configPath);
-    ServerConfigOverrides.ApplyFromEnvironment(config);
-    config.Validate();
+    config = ServerConfigLoader.Load(configPath);
 }
 catch (Exception ex)
 {

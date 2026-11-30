@@ -211,5 +211,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 194 | [A packet declares what it can encode and decode](0194-a-packet-declares-what-it-can-encode-and-decode.md) |
 | 195 | [Hard packets decode and re-encode the BDS capture byte for byte](0195-hard-packets-decode-and-re-encode-the-bds-capture.md) |
 | 196 | [The client ports speak the domain, not the wire](0196-client-ports-speak-the-domain.md) |
+| 197 | [One immutable config, normalized and validated once](0197-one-immutable-validated-config.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).
