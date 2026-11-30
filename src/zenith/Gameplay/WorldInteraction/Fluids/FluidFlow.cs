@@ -75,6 +75,15 @@ sealed class FluidFlow
     /// <summary>The game tick being processed, set by the system that drives this flow; carried into every proposal.</summary>
     public ulong Now { get; set; }
 
+    /// <summary>
+    /// Cells the slope search has read since the last reset: the search's cost, which a test holds to a fixed budget per tick instead of a
+    /// wall-clock time (each search reads at most the (2·reach+3)² cells around its origin).
+    /// </summary>
+    public int CellsWalked { get; set; }
+
+    /// <summary>The most cells one slope search can read: its square of reach around the origin.</summary>
+    public const int MaxCellsPerSearch = (2 * (8 + 1) + 1) * (2 * (8 + 1) + 1);
+
     private bool Permits(int x, int y, int z, int before, int after) =>
         _policies.Allows(EnvironmentCause.FluidFlow, Now, x, y, z, before, after);
 
@@ -284,6 +293,7 @@ sealed class FluidFlow
     {
         var slot = Slot(cx, cz, originX, originZ, reach, side);
         if (kind[slot] != 0) return kind[slot];
+        CellsWalked++;
         kind[slot] = !_world.TryGetBlock(cx, y, cz, out var cell) || !CanPassThrough(cx, y, cz, cell) ? (byte)1 : IsHoleBelow(cx, y, cz) ? (byte)3 : (byte)2;
         return kind[slot];
     }

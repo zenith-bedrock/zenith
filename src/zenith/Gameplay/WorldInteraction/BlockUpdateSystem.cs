@@ -39,6 +39,13 @@ sealed class BlockUpdateSystem : IGameSystem
     private readonly Random _random;
     private ulong _now;
     private IReadOnlyList<global::Zenith.Player.Player> _online = [];
+    private int _evaluated;
+
+    /// <summary>
+    /// What the last tick did (deterministic, unlike its wall-clock time): changed cells fanned out, scheduled cells run, cells evaluated, and
+    /// cells the fluid slope searches read. Each is bounded by the caps above, which is what keeps a flood inside the tick.
+    /// </summary>
+    internal BlockUpdateWork LastTick { get; private set; }
 
     public BlockUpdateSystem(World.World world, PlayerManager players, EnvironmentChangePolicies environment, Random? random = null)
     {
@@ -58,6 +65,8 @@ sealed class BlockUpdateSystem : IGameSystem
         _now = clock.CurrentTick;
         _water.Now = _lava.Now = _fire.Now = _now;
         _online = online;
+        _evaluated = 0;
+        _water.CellsWalked = _lava.CellsWalked = 0;
 
         var changed = 0;
         while (changed < MaxChangedCellsPerTick && _world.BlockUpdates.TryDequeue(out var x, out var y, out var z))
@@ -82,6 +91,7 @@ sealed class BlockUpdateSystem : IGameSystem
                 Evaluate(sx, sy, sz, online, updates);
         }
 
+        LastTick = new BlockUpdateWork(changed, scheduled, _evaluated, _water.CellsWalked + _lava.CellsWalked);
         if (updates.Count == 0) return;
         foreach (var peer in online)
         {
@@ -94,6 +104,7 @@ sealed class BlockUpdateSystem : IGameSystem
         IReadOnlyList<global::Zenith.Player.Player> online,
         List<(int X, int Y, int Z, int BlockRuntimeId)> updates)
     {
+        _evaluated++;
         // A cell in a chunk nobody has loaded is not ours to wake: it is re-evaluated when the chunk streams in and a neighbour changes.
         if (!_world.TryGetBlock(x, y, z, out var id) || id == World.World.AirRuntimeId) return;
 
@@ -145,4 +156,14 @@ sealed class BlockUpdateSystem : IGameSystem
 
     /// <summary>Water is about to take a cell that held a block: it drops what it would drop broken.</summary>
     private void DropWashedAway(int x, int y, int z, int id) => BlockSpill.Drop(_world, _players, _online, x, y, z, id);
+}
+
+/// <summary>The work of one block-update tick (see <see cref="BlockUpdateSystem.LastTick"/>).</summary>
+internal readonly record struct BlockUpdateWork(int Changed, int Scheduled, int Evaluated, int FluidCellsWalked)
+{
+    /// <summary>The most cells one tick can evaluate: each changed cell and its six neighbours, then every scheduled cell.</summary>
+    public const int MaxEvaluated = BlockUpdateSystem.MaxChangedCellsPerTick * 7 + BlockUpdateSystem.MaxScheduledPerTick;
+
+    /// <summary>The most cells the fluid slope searches can read in one tick: one search per scheduled liquid cell.</summary>
+    public const int MaxFluidCellsWalked = BlockUpdateSystem.MaxScheduledPerTick * Fluids.FluidFlow.MaxCellsPerSearch;
 }
