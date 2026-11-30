@@ -150,7 +150,8 @@ class ZenithServer
                 raknetLogger,
                 () => Context.PlayerManager.Count,
                 ServerConfigPaths.ResolvePersistentRoot(),
-                LoadOrCreateServerGuid(ServerConfigPaths.ResolvePersistentRoot(), serverLogger)));
+                LoadOrCreateServerGuid(ServerConfigPaths.ResolvePersistentRoot(), serverLogger),
+                Context.FranchiseKeys));
             foreach (var transport in _transports)
                 startupCleanup.Push(() => transport.ShutdownAsync().GetAwaiter().GetResult());
             _telemetry = new RuntimeTelemetry(serverLogger);
@@ -357,7 +358,7 @@ class ZenithServer
             if (Config.Auth.AllowsXbox)
             {
                 // Receive callbacks only use fresh cached keys. No key fetch blocks the GameLoop.
-                try { await FranchiseTokenValidator.GetKeysAsync(lifetime).ConfigureAwait(false); }
+                try { await Context.FranchiseKeys.GetAsync(lifetime).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or FormatException or System.Security.Cryptography.CryptographicException)
                 {
@@ -369,7 +370,7 @@ class ZenithServer
             {
                 if (_lifecycleState != LifecycleState.Running) return;
                 if (Config.Auth.AllowsXbox)
-                    _franchiseKeysTask = FranchiseTokenValidator.KeepKeysFreshAsync(_logger.Warning, lifetime);
+                    _franchiseKeysTask = Context.FranchiseKeys.KeepFreshAsync(_logger.Warning, lifetime);
                 gameLoopTask = _gameLoopTask = GameLoop.RunAsync(lifetime);
                 transportTasks = _transports.Select(transport => transport.RunAsync(lifetime)).ToArray();
             }
@@ -483,6 +484,7 @@ class ZenithServer
             _diagnosticsFileWriter?.Flush();
             _diagnosticsFileWriter?.Dispose();
             Context.Diagnostics.Dispose();
+            Context.FranchiseKeys.Dispose();
         }
         finally
         {

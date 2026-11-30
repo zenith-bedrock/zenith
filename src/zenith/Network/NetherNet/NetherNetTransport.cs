@@ -83,7 +83,6 @@ internal sealed class NetherNetTransport : IGameTransport, IServerEventListener
     private readonly ConcurrentDictionary<int, NetherNetGameConnection> _connections = new();
     private readonly NetherNetServerRunner _runner;
     private readonly CancellationTokenSource _lifetime = new();
-    private Task? _keyRefresh;
     private Task? _shutdown;
     private long _sentBytes;
     private long _receivedBytes;
@@ -121,9 +120,9 @@ internal sealed class NetherNetTransport : IGameTransport, IServerEventListener
     {
         if (_settings.FranchiseVerifier is { } verifier)
         {
-            // Block the first connection on a key set so early FULL logins are not rejected for lack of keys.
-            _keyRefresh = verifier.KeepKeysFreshAsync(message => _logger.Warning(message), _lifetime.Token);
-            await Task.WhenAny(_keyRefresh, WaitForKeysAsync(verifier, cancellationToken)).ConfigureAwait(false);
+            // Block the first connection on a key set so early FULL logins are not rejected for lack of keys. The server refreshes
+            // them for every transport (ADR §198); this transport only waits for the first set.
+            await WaitForKeysAsync(verifier, cancellationToken).ConfigureAwait(false);
         }
 
         _runner.Start();

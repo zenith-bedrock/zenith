@@ -17,6 +17,9 @@ class EventBus
         _logger = logger;
     }
 
+    /// <summary>Listeners that threw since boot (ADR §198); each failure is logged with its event and the next listener still runs.</summary>
+    public long ListenerFailures { get; private set; }
+
     /// <summary>Registra <paramref name="listener"/> pra ser chamado toda vez que um <typeparamref name="T"/> for publicado.</summary>
     public void Subscribe<T>(Action<T> listener)
     {
@@ -36,6 +39,8 @@ class EventBus
     /// </summary>
     public void Publish<T>(T @event)
     {
+        // Events are gameplay facts, published and handled on the game loop only (ADR §198); a listener may touch loop-owned state.
+        World.WorldThread.AssertOwnedByLoop($"Publishing {typeof(T).Name}");
         if (!_listeners.TryGetValue(typeof(T), out var list)) return;
 
         // Itera por índice sobre a lista real (sem alocar cópia a cada Publish). Só é inseguro
@@ -50,6 +55,7 @@ class EventBus
             }
             catch (Exception ex)
             {
+                ListenerFailures++;
                 _logger?.Error($"EventBus listener for {typeof(T).Name} failed: {ex}");
             }
         }

@@ -1,3 +1,4 @@
+using Zenith.Session;
 using Zenith.Gameplay.WorldInteraction.Fluids;
 using Zenith.Gameplay.Entities;
 using Zenith.Event;
@@ -50,6 +51,9 @@ class ServerContext
     public Zenith.Modules.Protect.ProtectModule Protect { get; }
     public ServerRuntimeDiagnostics Diagnostics { get; }
 
+    /// <summary>The one Franchise signing-key source (ADR §198), shared by the RakNet login and the NetherNet verifier.</summary>
+    public FranchiseKeyService FranchiseKeys { get; }
+
     public ServerContext(
         ILogger logger,
         PlayerManager playerManager,
@@ -61,8 +65,10 @@ class ServerContext
         ServerAuthority authority,
         BucketItems buckets,
         CommandRuntime commands,
-        ServerRuntimeDiagnostics diagnostics)
+        ServerRuntimeDiagnostics diagnostics,
+        FranchiseKeyService franchiseKeys)
     {
+        FranchiseKeys = franchiseKeys;
         Logger = logger;
         PlayerManager = playerManager;
         EventBus = eventBus;

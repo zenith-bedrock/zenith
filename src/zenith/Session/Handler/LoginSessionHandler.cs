@@ -163,7 +163,7 @@ class LoginSessionHandler : ISessionHandler
         {
             if (authType == LoginPacket.AuthenticationInfo.TypeFull)
             {
-                if (!FranchiseTokenValidator.ValidateCachedLogin(packet.AuthInfo.Token, packet.ClientDataJwt))
+                if (!FranchiseTokenValidator.ValidateLogin(packet.AuthInfo.Token, packet.ClientDataJwt, session.Context.FranchiseKeys.Fresh()))
                     throw new FormatException("FULL login issuer signature or client key proof was rejected.");
                 // A legacy certificate is not the source of modern FULL identity.
                 packet.AuthInfo.Certificate = null;
@@ -305,28 +305,22 @@ class LoginSessionHandler : ISessionHandler
     }
 
     /// <summary>
-    /// Evaluate → Publish <see cref="ProtocolNegotiateEvent"/> → reject PlayStatus + disconnect if !Accepted.
+    /// Evaluate the protocol gate; on a mismatch, reject with its PlayStatus and disconnect. Decided here, on the network thread, with no
+    /// event: a listener could never safely change the outcome (ADR §198).
     /// </summary>
     private static bool TryAcceptProtocol(NetworkSession session, int clientProtocol, string stage)
     {
         var serverProtocol = ServerIdentity.ProtocolVersion;
         var outcome = ProtocolGate.Evaluate(clientProtocol, serverProtocol);
-        var rejectStatus = ProtocolGate.RejectPlayStatus(outcome);
-        var negotiate = new ProtocolNegotiateEvent(
-            clientProtocol,
-            serverProtocol,
-            accepted: outcome == ProtocolGate.Outcome.Accepted,
-            rejectPlayStatus: rejectStatus);
-
-        session.Context.EventBus.Publish(negotiate);
-
-        if (negotiate.Accepted)
+        if (outcome == ProtocolGate.Outcome.Accepted)
             return true;
+
+        var rejectStatus = ProtocolGate.RejectPlayStatus(outcome);
 
         session.Context.Logger.Warning(
             $"Rejected {stage}: client protocol {clientProtocol} vs server {serverProtocol} " +
-            $"(PlayStatus={negotiate.RejectPlayStatus}).");
-        session.Protocol.Login.SendIncompatibleProtocol(negotiate.RejectPlayStatus);
+            $"(PlayStatus={rejectStatus}).");
+        session.Protocol.Login.SendIncompatibleProtocol(rejectStatus);
         session.FlushAndDisconnect();
         return false;
     }

@@ -52,7 +52,7 @@ public sealed class NetherNetTransportTests
         var logger = new NullLogger();
         var host = new RecordingHost();
         var transport = Assert.Single(GameTransportFactory.Create(
-            config, new GameTransportEnvironment(host, logger, logger, () => 0, root, 1)));
+            config, new GameTransportEnvironment(host, logger, logger, () => 0, root, 1, new Zenith.Session.FranchiseKeyService())));
         Assert.Equal("NetherNet", transport.Name);
 
         try

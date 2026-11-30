@@ -7,15 +7,9 @@ namespace Zenith.Session;
 /// <summary>Validates Bedrock GameServerToken JWTs against the Franchise authorization key set.</summary>
 internal static class FranchiseTokenValidator
 {
-    private const string KeySetUrl = "https://authorization.franchise.minecraft-services.net/.well-known/keys";
+    internal const string KeySetUrl = "https://authorization.franchise.minecraft-services.net/.well-known/keys";
     private const string Issuer = "https://authorization.franchise.minecraft-services.net/";
     private const string Audience = "api://auth-minecraft-services/multiplayer";
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
-    private static readonly FranchiseKeyCache Cache = new(FetchKeysAsync, TimeSpan.FromHours(6));
-
-    public static bool ValidateCachedLogin(string token, string clientData) =>
-        ValidateLogin(token, clientData, Cache.Fresh());
-
     internal static bool ValidateLogin(string token, string clientData, IReadOnlyList<RSAParameters>? keys)
     {
         if (!Validate(token, keys)) return false;
@@ -44,27 +38,6 @@ internal static class FranchiseTokenValidator
             return false;
         }
     }
-
-    internal static async Task KeepKeysFreshAsync(Action<string> onFailure, CancellationToken cancellationToken)
-    {
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var delay = TimeSpan.FromHours(1);
-            try { await GetKeysAsync(cancellationToken).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException or CryptographicException)
-            {
-                onFailure($"Franchise keys unavailable ({ex.GetType().Name}); FULL logins require valid cached keys.");
-                delay = TimeSpan.FromSeconds(30);
-            }
-            try { await Task.Delay(delay, cancellationToken).ConfigureAwait(false); }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
-        }
-    }
-
-    public static Task<bool> ValidateAsync(
-        string token, CancellationToken cancellationToken, Action<string>? onFailure = null) =>
-        ValidateAsync(token, GetKeysAsync, cancellationToken, onFailure);
 
     /// <summary>Validates against an already loaded key set, without any I/O.</summary>
     public static bool Validate(
@@ -185,19 +158,6 @@ internal static class FranchiseTokenValidator
             return audience.GetString() == Audience;
         return audience.ValueKind == JsonValueKind.Array && audience.EnumerateArray()
             .Any(entry => entry.ValueKind == JsonValueKind.String && entry.GetString() == Audience);
-    }
-
-    internal static async Task<IReadOnlyList<RSAParameters>?> GetKeysAsync(CancellationToken cancellationToken) =>
-        await Cache.GetAsync(cancellationToken).ConfigureAwait(false);
-
-    private static async Task<IReadOnlyList<RSAParameters>> FetchKeysAsync(CancellationToken cancellationToken)
-    {
-        using var response = await Http.GetAsync(KeySetUrl, cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-        using var body = await JsonDocument.ParseAsync(
-            await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-        return ReadKeys(body.RootElement);
     }
 
     internal static IReadOnlyList<RSAParameters> ReadKeys(JsonElement root)

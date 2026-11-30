@@ -67,7 +67,7 @@ sealed class ServerRuntime
             resources.FurnaceFuels);
 
         var context = new ServerContext(
-            logger, players, events, clock, world, config, resources, authority, buckets, commands, diagnostics);
+            logger, players, events, clock, world, config, resources, authority, buckets, commands, diagnostics, new Zenith.Session.FranchiseKeyService());
 
         SubscribeLifecycle(events, world, context);
 

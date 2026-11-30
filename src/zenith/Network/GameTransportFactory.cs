@@ -20,7 +20,8 @@ internal sealed record GameTransportEnvironment(
     ILogger RakNetLogger,
     Func<int> OnlinePlayerCount,
     string PersistentRoot,
-    ulong RakNetGuid);
+    ulong RakNetGuid,
+    Zenith.Session.FranchiseKeyService FranchiseKeys);
 
 /// <summary>Builds the transports <c>network.transport</c> asks for. The only place that reads transport configuration.</summary>
 internal static class GameTransportFactory
@@ -79,6 +80,7 @@ internal static class GameTransportFactory
         var auth = config.Auth;
         var franchise = auth.AllowsXbox
             ? new FranchiseTokenVerifier(
+                environment.FranchiseKeys,
                 required: !(auth.AllowsOfflineFallback || auth.AllowsSelfSigned),
                 reason => environment.ServerLogger.Warning($"NetherNet GameServerToken rejected: {reason}"))
             : null;
