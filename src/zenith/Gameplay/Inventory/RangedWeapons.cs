@@ -21,6 +21,16 @@ static class RangedWeapons
     /// <summary>Wear a crossbow takes when it loads (Falcon's <c>damagePlayerHeldItem(player, 2)</c> in <c>onUsingTick</c>).</summary>
     public const int CrossbowWearPerLoad = 2;
 
+    /// <summary>Quick Charge takes this many ticks off the load a level (Falcon's <c>CROSSBOW_QUICK_CHARGE_TICKS</c>, ADR §406).</summary>
+    public const int QuickChargeTicksPerLevel = 5;
+
+    /// <summary>A multishot crossbow's side arrows leave this many degrees off the middle one (Falcon's <c>MULTISHOT_SPREAD_DEGREES</c>).</summary>
+    public const float MultishotSpreadDegrees = 10f;
+
+    /// <summary>Ticks a crossbow takes to load: 25, five fewer a level of Quick Charge (Falcon's <c>getChargeTicks</c>).</summary>
+    public static int CrossbowChargeTicks(StackId crossbow) =>
+        Math.Max(0, CrossbowLoadTicks - ItemEnchantments.LevelOf(crossbow, EnchantmentNames.QuickCharge) * QuickChargeTicksPerLevel);
+
     /// <summary>The offhand, as an ammunition slot: Falcon's <c>OFFHAND_SLOT</c>, one past the inventory.</summary>
     public const int OffhandSlot = PlayerInventory.FullInventorySize;
 

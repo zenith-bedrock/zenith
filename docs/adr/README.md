@@ -250,5 +250,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 403 | [A crossbow loads its arrow into its user data and shoots it on the next use](0403-a-crossbow-loads-its-arrow-into-its-user-data-and-shoots-it-on-the-next-use.md) |
 | 404 | [Rails are blocks that join their neighbours when placed](0404-rails-are-blocks-that-join-their-neighbours-when-placed.md) |
 | 405 | [A minecart moves along its rail as BDS moves it](0405-a-minecart-moves-along-its-rail-as-bds-moves-it.md) |
+| 406 | [Enchantments act on hits, weapons, bows, wear and digging](0406-enchantments-act-on-hits-weapons-bows-wear-and-digging.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

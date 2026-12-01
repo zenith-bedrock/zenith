@@ -119,6 +119,24 @@ public sealed class CrossbowTests
         Assert.Equal(2, rig.Held.Damage); // the shot itself does not wear it
     }
 
+    /// <summary>ADR §406: Multishot shoots three arrows from one, and only the middle one can be picked up outside Creative.</summary>
+    [Fact]
+    public void A_multishot_crossbow_shoots_three_arrows_for_one()
+    {
+        var rig = Build();
+        Assert.True(rig.Archer.Inventory.TrySet(0, ItemEnchantments.With(rig.Crossbow, EnchantmentRegistry.Current.Require(EnchantmentNames.Multishot), 1), 1));
+        rig.Use();
+        rig.Tick(26);
+        rig.Tick(10);
+        rig.Use();
+        rig.Tick();
+
+        Assert.Equal(3, rig.Projectiles.Projectiles.Count);
+        Assert.Equal(2, rig.Archer.Inventory.Get(4).Count);
+        var pickable = rig.Projectiles.Projectiles.Count(id => rig.Projectiles.ProjectileStates.TryGet(id, out var s) && !s.Config.PickupCreativeOnly);
+        Assert.Equal(1, pickable);
+    }
+
     [Fact]
     public void A_crossbow_does_not_fire_within_five_ticks_of_loading()
     {

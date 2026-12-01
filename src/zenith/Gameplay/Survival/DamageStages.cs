@@ -75,6 +75,14 @@ internal static class DamageStages
         // The player's armour: 4% a point, at most 80% (ADR §218).
         new(DamageStage.Armor, DamageBodies.Player, (hit, amount) => DamageStageResult.Go(ArmorMitigation.Apply(hit.Player!, hit.Source, amount))),
 
+        // The armour's protection enchantments, after its points, as BDS's ArmorProtection (ADR §406); a hit no piece protects against
+        // skips it.
+        new(DamageStage.Protection, DamageBodies.Player, (hit, amount) =>
+        {
+            var after = EnchantmentEffects.AfterProtection(hit.Player!, hit.Source, amount, Random.Shared);
+            return after == amount ? DamageStageResult.Skip(amount) : DamageStageResult.Go(after);
+        }),
+
         // Resistance takes a fifth a level (ADR §191). A mob's hit Resistance shrank to nothing is not applied.
         new(DamageStage.Resistance, DamageBodies.Both, (hit, amount) =>
         {

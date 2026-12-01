@@ -56,7 +56,8 @@ sealed class RangedWeaponSystem : IGameSystem
             // The draw belongs to the stack in its slot: switching away or the bow changing (broken, dropped, moved) ends it.
             var draw = player.RangedDraw;
             if (draw.Active && player.SelectedHotbarSlot == draw.Slot && player.Inventory.Get(draw.Slot) == draw.Stack &&
-                RangedWeapons.IsCrossbow(_palette, draw.Stack.Id) && clock.CurrentTick - draw.StartedTick >= RangedWeapons.CrossbowLoadTicks)
+                RangedWeapons.IsCrossbow(_palette, draw.Stack.Id) &&
+                clock.CurrentTick - draw.StartedTick >= (ulong)RangedWeapons.CrossbowChargeTicks(draw.Stack.Id))
                 LoadCrossbow(player, clock.CurrentTick, online);
             if (draw.Active && (player.SelectedHotbarSlot != draw.Slot || player.Inventory.Get(draw.Slot) != draw.Stack))
                 End(player, online);
@@ -126,6 +127,13 @@ sealed class RangedWeaponSystem : IGameSystem
 
         if (!player.Inventory.TrySet(slot, CrossbowCharge.Unload(held.Id), held.Count)) return;
         _projectiles.LaunchFromPlayer(config, player, online, powerScale: 1f, spread: true, yawOffset: 0f);
+        // Multishot adds two arrows 10 degrees to each side, which only a Creative player may pick up (ADR §406, Falcon's onUse).
+        if (ItemEnchantments.LevelOf(held.Id, EnchantmentNames.Multishot) > 0)
+        {
+            var side = config with { Pickup = InventorySlot.Empty, PickupCreativeOnly = true };
+            _projectiles.LaunchFromPlayer(side, player, online, powerScale: 1f, spread: true, yawOffset: -RangedWeapons.MultishotSpreadDegrees);
+            _projectiles.LaunchFromPlayer(side, player, online, powerScale: 1f, spread: true, yawOffset: RangedWeapons.MultishotSpreadDegrees);
+        }
         player.Client.Inventory.SendInventoryContent(player.Inventory);
         _persistence.PersistInventory(player);
         PlaySound(player, SoundCue.CrossbowShoot, online);
@@ -163,13 +171,27 @@ sealed class RangedWeaponSystem : IGameSystem
         if (arrowSlot >= 0 && PotionItems.TryResolveTippedArrow(_palette, RangedWeapons.ArrowAt(player, arrowSlot).Id, out var potion))
             config = config with { Potion = potion, OnHit = _potions.OnTippedArrow };
 
-        if (finite && !RangedWeapons.TryConsumeArrow(player, arrowSlot)) return;
+        // The bow's enchantments (ADR §406, Falcon's applyBowEnchantments): Power raises the arrow's damage, Flame launches it alight,
+        // Infinity keeps the arrow, which then gives nothing back.
+        var bow = player.Inventory.Get(bowSlot).Id;
+        config = WithPower(config, ItemEnchantments.LevelOf(bow, EnchantmentNames.Power));
+        if (ItemEnchantments.LevelOf(bow, EnchantmentNames.Flame) > 0) config = config with { LaunchOnFire = true };
+        var infinity = ItemEnchantments.LevelOf(bow, EnchantmentNames.Infinity) > 0;
+        if (infinity) config = config with { Pickup = InventorySlot.Empty, PickupCreativeOnly = true };
+
+        if (finite && !infinity && !RangedWeapons.TryConsumeArrow(player, arrowSlot)) return;
         _projectiles.LaunchFromPlayer(config, player, online, powerScale: force, spread: true, yawOffset: 0f);
         PlaySound(player, SoundCue.BowShoot, online);
 
         if (finite) WearBow(player, bowSlot);
         _persistence.PersistInventory(player);
     }
+
+    /// <summary>Power adds 0.5 × level + 0.5 to the arrow's damage per unit of speed (Falcon: <c>mBaseDamage += power × 0.5 + 0.5</c>).</summary>
+    internal static ProjectileConfig WithPower(ProjectileConfig config, int power) =>
+        power <= 0 || config.ImpactDamage is not { } impact
+            ? config
+            : config with { ImpactDamage = impact with { PowerMultiplier = impact.PowerMultiplier + power * 0.5f + 0.5f } };
 
     private static void WearBow(Player.Player player, int slot)
     {

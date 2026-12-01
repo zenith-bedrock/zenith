@@ -215,6 +215,25 @@ public sealed class BowTests
         Assert.Empty(rig.Projectiles.Projectiles);
     }
 
+    /// <summary>ADR §406: Infinity keeps the arrow, and Flame launches it alight.</summary>
+    [Fact]
+    public void An_infinity_bow_keeps_its_arrow_and_a_flame_bow_shoots_it_alight()
+    {
+        var rig = Build();
+        var archer = rig.Fx.Players.Online[0];
+        var bow = ItemEnchantments.With(rig.Bow, EnchantmentRegistry.Current.Require(EnchantmentNames.Infinity), 1);
+        bow = ItemEnchantments.With(bow, EnchantmentRegistry.Current.Require(EnchantmentNames.Flame), 1);
+        Assert.True(archer.Inventory.TrySet(0, bow, 1));
+
+        rig.Shoot(archer, 25);
+
+        var id = Assert.Single(rig.Projectiles.Projectiles);
+        Assert.True(rig.Projectiles.ProjectileStates.TryGet(id, out var state));
+        Assert.True(state.OnFire);
+        Assert.True(state.Config.PickupCreativeOnly);
+        Assert.Equal(5, archer.Inventory.Get(5).Count);
+    }
+
     [Fact]
     public void A_players_arrow_hits_another_player_and_never_its_shooter()
     {
