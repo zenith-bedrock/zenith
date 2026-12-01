@@ -160,11 +160,14 @@ public sealed class LanSignaling : ISignaling
             if (_blockList.IsBlocked(address.Ip))
                 continue;
 
+            // A datagram is the sender's word, so a malformed one (a bad checksum, size or type is a DiscoveryException, not a
+            // SignalingException) is dropped on its own. It used to escape and abort the server's whole tick, starving every NetherNet
+            // session; anyone on the LAN could do that with one packet every few milliseconds.
             try
             {
                 HandleDatagram(datagram, address);
             }
-            catch (SignalingException e)
+            catch (Exception e) when (e is NetherNetException or FormatException or ArgumentException)
             {
                 _logger.Debug($"Ignoring a datagram from {address}: {e.Message}");
             }
@@ -214,10 +217,10 @@ public sealed class LanSignaling : ISignaling
                 HandleOffer(signal, senderId, key, address);
                 break;
             case SignalType.CandidateAdd:
-                HandleCandidate(signal, key);
+                HandleCandidate(signal, key, address);
                 break;
             case SignalType.ConnectError:
-                HandlePeerError(signal, key);
+                HandlePeerError(signal, key, address);
                 break;
         }
     }
@@ -247,9 +250,10 @@ public sealed class LanSignaling : ISignaling
         _connections[key] = new LanConnection(negotiation, senderId, address, signal.ConnectionId);
     }
 
-    private void HandleCandidate(Signal signal, string key)
+    private void HandleCandidate(Signal signal, string key, InternetAddress address)
     {
-        if (!_connections.TryGetValue(key, out var connection))
+        // The discovery key is public, so the sender id is not proof: only the address the offer came from may continue it.
+        if (!_connections.TryGetValue(key, out var connection) || !connection.Address.Equals(address))
             return;
         try
         {
@@ -261,9 +265,11 @@ public sealed class LanSignaling : ISignaling
         }
     }
 
-    private void HandlePeerError(Signal signal, string key)
+    private void HandlePeerError(Signal signal, string key, InternetAddress address)
     {
-        if (!_connections.TryGetValue(key, out var connection) || connection.Negotiation.IsFinished)
+        // Another LAN host could otherwise cancel any negotiation by forging the sender id (ADR §206).
+        if (!_connections.TryGetValue(key, out var connection) || !connection.Address.Equals(address) ||
+            connection.Negotiation.IsFinished)
             return;
         _connections.Remove(key);
         connection.Negotiation.Fail("Peer reported error code " + signal.Data, ErrorCode.GenericFailure);

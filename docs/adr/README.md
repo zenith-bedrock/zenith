@@ -220,5 +220,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 203 | [A record the server cannot read in full is quarantined, never overwritten](0203-unreadable-records-are-quarantined-never-overwritten.md) |
 | 204 | [Asserted identities store in their own namespace; admission by identity](0204-asserted-identities-store-in-their-own-namespace.md) |
 | 205 | [Commands run on the game loop](0205-commands-run-on-the-game-loop.md) |
+| 206 | [NetherNet LAN drops a bad datagram on its own and checks who continues a negotiation](0206-nethernet-lan-drops-bad-datagrams-and-checks-the-sender.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

@@ -79,6 +79,37 @@ public class AxolotlLanTests
         }
     }
 
+    /// <summary>
+    /// ADR §206: a malformed datagram (here, garbage that fails the discovery envelope) is dropped on its own. It used to escape
+    /// <c>Tick</c> and abort the server's NetherNet work for that tick; a discovery request sent after it is still answered.
+    /// </summary>
+    [Fact]
+    public async Task A_malformed_datagram_is_dropped_and_the_tick_goes_on()
+    {
+        var info = new MutableServerInfoProvider(new ServerInfo("Zenith LAN", 2225, "1.26.62", "world", PlayerCount: 0, MaxPlayerCount: 5));
+        var signaling = new LanSignaling(info, 4321, new InternetAddress("127.0.0.1", 0, 4));
+        signaling.Start(new SignalingContext(new NoNegotiator(), new AddressBlockTracker(), NullNetherNetLogger.Instance));
+        try
+        {
+            using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+            var server = new IPEndPoint(IPAddress.Loopback, signaling.BoundAddress.Port);
+            await client.SendAsync(new byte[] { 0x10, 0x00, 0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03 }, server);
+            await client.SendAsync(PacketSerializer.Encode(new RequestPacket(7)), server);
+
+            var receive = client.ReceiveAsync();
+            for (var i = 0; i < 200 && !receive.IsCompleted; i++)
+            {
+                signaling.Tick(i * 0.01); // must not throw on the garbage
+                await Task.Delay(10);
+            }
+            Assert.True(receive.IsCompleted, "the request after the garbage was not answered");
+        }
+        finally
+        {
+            signaling.Shutdown();
+        }
+    }
+
     private sealed class NoNegotiator : Zenith.NetherNet.Axolotl.Negotiation.INegotiator
     {
         public Zenith.NetherNet.Axolotl.Negotiation.INegotiation BeginNegotiation(string offerSdp, string networkId,
