@@ -10,4 +10,7 @@ struct VehicleOccupancy
 {
     /// <summary>The rider's <c>RuntimeId</c>, or null if unoccupied — same convention as every mob's target-identity field.</summary>
     public long? OccupantPlayerRuntimeId;
+
+    /// <summary>The minecart rests on something (ADR §405): off a rail it drags on the ground instead of in the air.</summary>
+    public bool OnGround;
 }

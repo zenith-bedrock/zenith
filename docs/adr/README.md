@@ -253,5 +253,13 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 301 | [The level holds a world per dimension, each with its own height, and the world's systems run per dimension](0301-the-level-holds-a-world-per-dimension.md) |
 | 302 | [The Nether and the End generate their vanilla terrain](0302-the-nether-and-the-end-generate-their-vanilla-terrain.md) |
 | 303 | [Portals carry players between dimensions through ChangeDimension](0303-portals-carry-players-between-dimensions.md) |
+| 400 | [An arrow's damage is its speed, and the player's arrow is the pack's](0400-an-arrows-damage-is-its-speed-and-the-players-arrow-is-the-packs.md) |
+| 401 | [The bow draws on a use and shoots on the release](0401-the-bow-draws-on-a-use-and-shoots-on-the-release.md) |
+| 402 | [An arrow sticks where it lands and is picked up](0402-an-arrow-sticks-where-it-lands-and-is-picked-up.md) |
+| 403 | [A crossbow loads its arrow into its user data and shoots it on the next use](0403-a-crossbow-loads-its-arrow-into-its-user-data-and-shoots-it-on-the-next-use.md) |
+| 404 | [Rails are blocks that join their neighbours when placed](0404-rails-are-blocks-that-join-their-neighbours-when-placed.md) |
+| 405 | [A minecart moves along its rail as BDS moves it](0405-a-minecart-moves-along-its-rail-as-bds-moves-it.md) |
+| 406 | [Enchantments act on hits, weapons, bows, wear and digging](0406-enchantments-act-on-hits-weapons-bows-wear-and-digging.md) |
+| 407 | [A first redstone circuit, evaluated every second tick](0407-a-first-redstone-circuit-evaluated-every-second-tick.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

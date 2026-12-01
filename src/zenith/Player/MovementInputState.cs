@@ -29,6 +29,9 @@ struct MovementInputState
     /// <summary>AuthInput VerticalCollision — peer Absolute FLAG_ON_GROUND.</summary>
     public bool OnGround;
 
+    /// <summary>The forward input, -1..1 (a non-finite claim reads 0): a minecart's rider nudges it with it (ADR §405).</summary>
+    public float Forward;
+
     /// <summary>Domain pose — <paramref name="y"/> is feet.</summary>
     public static MovementInputState From(float x, float y, float z, float pitch, float yaw) => new()
     {
@@ -55,9 +58,11 @@ struct MovementInputState
         bool sprintStop = false,
         bool missedSwing = false,
         bool onGround = true,
-        ulong inputTick = 0)
+        ulong inputTick = 0,
+        float forward = 0f)
     {
         var state = From(x, eyeY - Blocks.PlayerEyeHeight, z, pitch, yaw);
+        state.Forward = IsFinite(forward) ? Math.Clamp(forward, -1f, 1f) : 0f;
         state.Sneaking = sneaking;
         state.SprintStart = sprintStart;
         state.SprintStop = sprintStop;

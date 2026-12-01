@@ -36,6 +36,12 @@ enum SoundCue : byte
     TotemUsed,
     /// <summary>A shield blocked a hit (ADR §227).</summary>
     ShieldBlock,
+    /// <summary>A bow shot (ADR §401).</summary>
+    BowShoot,
+    /// <summary>A crossbow starts and finishes loading, and shoots (ADR §403).</summary>
+    CrossbowLoadingStart,
+    CrossbowLoadingEnd,
+    CrossbowShoot,
 }
 
 /// <summary>The wire actor kind a projectile spawns as.</summary>

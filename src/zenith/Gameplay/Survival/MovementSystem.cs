@@ -99,6 +99,7 @@ sealed class MovementSystem : IGameSystem
                     player.Pitch = ridingInput.Pitch;
                     player.Yaw = ridingInput.Yaw;
                     player.HeadYaw = ridingInput.Yaw;
+                    player.RiderForward = ridingInput.Forward; // a minecart's rider nudges it forward (ADR §405)
                 }
                 continue;
             }

@@ -61,7 +61,16 @@ enum BlockKind : byte
     Facing,
 
     /// <summary>A nether portal block: stands only while its frame does (ADR §303).</summary>
-    NetherPortal
+    NetherPortal,
+
+    /// <summary>A rail (ADR §404): stands on a solid block, passable, and joins the rails beside it when placed.</summary>
+    Rail,
+
+    /// <summary>Redstone dust (ADR §407): stands on a solid block, passable; its signal is the circuit's.</summary>
+    Wire,
+
+    /// <summary>A lever or a button (ADR §407): mounted on the face of a solid block, passable, toggled or pressed by a click.</summary>
+    Attached
 }
 
 /// <summary>
@@ -161,7 +170,7 @@ sealed class BlockCatalog
     public bool IsPassable(int runtimeId)
     {
         var kind = KindOf(runtimeId);
-        if (kind is BlockKind.Plant or BlockKind.Crop or BlockKind.Torch) return true;
+        if (kind is BlockKind.Plant or BlockKind.Crop or BlockKind.Torch or BlockKind.Rail or BlockKind.Wire or BlockKind.Attached) return true;
         if (kind == BlockKind.SnowLayer) return States.Int(runtimeId, StateKeys.SnowHeight) == 0;
         return kind is BlockKind.Door or BlockKind.Trapdoor or BlockKind.FenceGate && States.Bit(runtimeId, StateKeys.Open);
     }

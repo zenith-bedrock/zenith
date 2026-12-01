@@ -52,6 +52,14 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             return;
         }
 
+        if (held.Count > 0 && RangedWeapons.IsRangedWeapon(palette, held.Id))
+        {
+            // A bow starts drawing and a crossbow loading or shooting (ADR §401); the ranged-weapon step decides this tick.
+            if (!player.Intents.SubmitRangedUse(RangedUseIntent.Start(hotbarSlot, held)))
+                player.World.Logger?.Debug($"Dropped ranged use from {player.Username}: queue full.");
+            return;
+        }
+
         if (held.Count > 0 && ItemCapabilities.TryPlanThrow(palette, held.Id, out _))
         {
             if (!player.Intents.SubmitItemUse(ItemUseIntent.Air(hotbarSlot, held.Id)))
@@ -102,6 +110,16 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             return;
         }
 
+        // A minecart item on a rail puts a minecart there (ADR §405).
+        if (stack.Count > 0 && ItemCapabilities.IsMinecart(palette, stack.Id) && RailShape.IsRail(clicked))
+        {
+            if (!player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(hotbarSlot, stack.Id, blockX, blockY, blockZ, blockFace)))
+                log?.Debug($"Dropped minecart use from {player.Username}: queue full.");
+            else
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Build);
+            return;
+        }
+
         // A campfire takes food to cook and is put out by a shovel (ADR §188); neither is a block a player places.
         if (stack.Count > 0 && Campfires.UseOf(clicked, stack.Id, FurnaceRecipes.Current) != Campfires.Use.None)
         {
@@ -130,6 +148,13 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
         {
             if (!player.Intents.SubmitBlockEdit(BlockEditIntent.Toggle(blockX, blockY, blockZ)))
                 log?.Debug($"Dropped door toggle from {player.Username}: block-edit queue full.");
+            return;
+        }
+
+        // A bow or crossbow used on a block is used as in the air (ADR §401): it places nothing.
+        if (stack.Count > 0 && RangedWeapons.IsRangedWeapon(palette, stack.Id))
+        {
+            ResolveClickAir(player, hotbarSlot, online);
             return;
         }
 
@@ -215,9 +240,12 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
                 runtimeId = Blocks.Wheat;
             else if (heldItemName == ItemNames.BrewingStand)
                 runtimeId = Blocks.BrewingStand;
+            else if (heldItemName == ItemNames.Redstone && Blocks.TryGetDefaultRuntimeId(ItemNames.RedstoneWire, out var wire))
+                runtimeId = wire; // redstone dust is placed from the redstone item (ADR §407)
             else if (Blocks.TryGetDefaultRuntimeId(heldItemName, out var blockOfItem) &&
-                     (Blocks.Catalog.KindOf(blockOfItem) == BlockKind.Door || CampfireType.IsCampfire(blockOfItem)))
-                runtimeId = blockOfItem; // doors and campfires are items in the catalogue; their block form is placed
+                     (Blocks.Catalog.KindOf(blockOfItem) is BlockKind.Door or BlockKind.Rail or BlockKind.Attached or BlockKind.Torch ||
+                      CampfireType.IsCampfire(blockOfItem)))
+                runtimeId = blockOfItem; // doors, campfires, rails, levers, buttons and torches may be items in the catalogue; their block form is placed
             else
                 return false;
         }

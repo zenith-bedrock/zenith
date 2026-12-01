@@ -46,6 +46,14 @@ sealed partial class EntityProtocol
     }
 
     /// <summary>A totem of undying was used (ADR §222): ActorEvent CONSUME_TOTEM, which plays the totem's animation and particles.</summary>
+    public void SendArrowShake(ulong actorRuntimeId, int shakeTicks) =>
+        _session.SendDataPacket(new ActorEventPacket
+        {
+            ActorRuntimeId = actorRuntimeId,
+            EventId = ActorEventPacket.EventArrowShake,
+            EventData = shakeTicks
+        });
+
     public void SendTotemUsed(ulong actorRuntimeId)
     {
         _session.SendDataPacket(new ActorEventPacket

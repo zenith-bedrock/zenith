@@ -621,7 +621,10 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "Zenith launches (the arrow is the mob arrow, minecraft:mob_arrow). From minecraft:projectile: power (blocks a tick), gravity, " +
         "inertia and liquidInertia (speed kept a tick in air and in water), angleOffset (degrees added to the pitch) and the launch spread " +
         "uncertaintyBase and uncertaintyMultiplier, with the definition loader's defaults when a field is absent (power 1.3, gravity 0.05, " +
-        "inertia 0.99, liquidInertia 0.6, the rest 0). Built by `bedrock-data pack-tables`.";
+        "inertia 0.99, liquidInertia 0.6, the rest 0). An arrow's on_hit (ADR 400): powerMultiplier, damageMin and damageMax from " +
+        "impact_damage (the damage is ceil(speed x powerMultiplier) when the range is 0..0) and stickShakeTime (seconds) from " +
+        "stick_in_ground. PlayerArrow and CrossbowArrow are the forms a player's bow and crossbow launch (minecraft:player_arrow, " +
+        "minecraft:player_crossbow_arrow). Built by `bedrock-data pack-tables`.";
 
     private static List<JsonObject> Projectiles(JsonObject current, Dictionary<string, JsonObject> entities)
     {
@@ -643,6 +646,16 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             row["angleOffset"] = Number(projectile["angle_offset"], 0);
             row["uncertaintyBase"] = Number(projectile["uncertainty_base"], 0);
             row["uncertaintyMultiplier"] = Number(projectile["uncertainty_multiplier"], 0);
+            // An arrow's hit (ADR 400): its damage is ceil(speed x power_multiplier) when the pack's damage range is 0..0, and it sticks
+            // where it lands, shaking for shake_time seconds. Written only for a projectile whose on_hit has them.
+            if (projectile["on_hit"]?["impact_damage"] is JsonObject impact && impact["power_multiplier"] is { } multiplier)
+            {
+                row["powerMultiplier"] = (double)multiplier;
+                row["damageMin"] = Number(impact["damage"]?["min"], 0);
+                row["damageMax"] = Number(impact["damage"]?["max"], 0);
+            }
+            if (projectile["on_hit"]?["stick_in_ground"] is JsonObject stick)
+                row["stickShakeTime"] = Number(stick["shake_time"], 0);
             rows.Add(row);
         }
         return rows;

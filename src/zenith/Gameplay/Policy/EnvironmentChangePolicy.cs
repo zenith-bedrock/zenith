@@ -19,7 +19,10 @@ enum EnvironmentCause
     Smelting,
 
     /// <summary>A portal crossing building its destination: the nether portal frame or the End's platform (ADR §303).</summary>
-    Portal
+    Portal,
+
+    /// <summary>The redstone circuit changing a block: dust's signal, a torch, a lamp, a door, a rail, a button letting go (ADR §407).</summary>
+    Redstone
 }
 
 /// <summary>One cell, one cause. The unit of decision is a cell; there is no batch form.</summary>

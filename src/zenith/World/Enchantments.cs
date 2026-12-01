@@ -19,6 +19,21 @@ static class EnchantmentNames
     public const string FireAspect = "fire_aspect";
     public const string Efficiency = "efficiency";
     public const string Unbreaking = "unbreaking";
+
+    // ADR §406: what the armour, the weapons and the tools do with them.
+    public const string Protection = "protection";
+    public const string FireProtection = "fire_protection";
+    public const string FeatherFalling = "feather_falling";
+    public const string BlastProtection = "blast_protection";
+    public const string ProjectileProtection = "projectile_protection";
+    public const string Sharpness = "sharpness";
+    public const string Smite = "smite";
+    public const string BaneOfArthropods = "bane_of_arthropods";
+    public const string Power = "power";
+    public const string Infinity = "infinity";
+    public const string Multishot = "multishot";
+    public const string QuickCharge = "quick_charge";
+    public const string Piercing = "piercing";
 }
 
 /// <summary>
@@ -97,6 +112,13 @@ static class ItemEnchantments
             if (registry.TryGet(id, out var type)) result.Add(new EnchantmentLevel(type, level));
         return result;
     }
+
+    /// <summary>
+    /// The level of the enchantment named <paramref name="name"/> on <paramref name="stack"/> (ADR §406); 0 when it has none. A stack with no
+    /// user data answers without the table, so the common case costs nothing.
+    /// </summary>
+    public static int LevelOf(StackId stack, string name) =>
+        stack.Data.TagBase64 is null || !EnchantmentRegistry.Current.TryGet(name, out var type) ? 0 : LevelOf(stack, type);
 
     /// <summary>The level of one enchantment on <paramref name="stack"/>; 0 when it has none.</summary>
     public static int LevelOf(StackId stack, EnchantmentType type)

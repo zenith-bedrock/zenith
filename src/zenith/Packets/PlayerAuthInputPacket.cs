@@ -61,6 +61,9 @@ class PlayerAuthInputPacket : DataPacket, IDecodable
     public float PositionY { get; set; }
     public float PositionZ { get; set; }
     public ulong InputTick { get; set; }
+
+    /// <summary>The move vector's forward component, -1..1 as the client sends it (Falcon's <c>mMotionY</c>).</summary>
+    public float MoveVectorY { get; set; }
     public PlayerBlockAction[] BlockActions { get; set; } = [];
     public AuthItemInteraction? ItemInteraction { get; set; }
     /// <summary>Optional ItemStackRequest carried by PlayerAuthInput (no outer request count).</summary>
@@ -86,9 +89,9 @@ class PlayerAuthInputPacket : DataPacket, IDecodable
         PositionY = stream.ReadFloat(BinaryStream.Endianess.Little);
         PositionZ = stream.ReadFloat(BinaryStream.Endianess.Little);
 
-        // move_vector + head_yaw
+        // move_vector (x sideways, y forward) + head_yaw. Only the forward input is read: a minecart's rider nudges it (ADR §405).
         _ = stream.ReadFloat(BinaryStream.Endianess.Little);
-        _ = stream.ReadFloat(BinaryStream.Endianess.Little);
+        MoveVectorY = stream.ReadFloat(BinaryStream.Endianess.Little);
         _ = stream.ReadFloat(BinaryStream.Endianess.Little);
 
         // Input Data is a required array in protocol 2193: count followed by enum values.

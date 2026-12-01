@@ -31,6 +31,9 @@ static class BlockShapes
         table[(int)BlockKind.SnowLayer] = new SnowLayerShape();
         table[(int)BlockKind.Facing] = new FacingShape();
         table[(int)BlockKind.NetherPortal] = new NetherPortalShape();
+        table[(int)BlockKind.Rail] = new RailShape();
+        table[(int)BlockKind.Wire] = new WireShape();
+        table[(int)BlockKind.Attached] = new AttachedShape();
         return table;
     }
 

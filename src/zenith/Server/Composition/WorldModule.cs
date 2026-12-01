@@ -32,7 +32,10 @@ sealed class WorldModule(EntityModuleOutputs entities)
         s.RegisterPerDimension(world => new BucketSystem(world, s.Players, s.Buckets, s.BlockPolicies, s.Events, s.Durability, s.Spawner));
         s.RegisterPerDimension(world => new ItemUseSystem(
             world, s.Players, s.ItemPalette, s.EnvironmentPolicies, s.Entities,
-            entities.Projectiles, entities.Transients, entities.Bodies));
+            entities.Projectiles, entities.Transients, entities.Bodies, s.Spawner));
+        // After the held-action step that submits a bow's draw and release (ADR §401).
+        s.RegisterPerDimension(world => new RangedWeaponSystem(
+            world, s.Players, s.ItemPalette, s.EnvironmentPolicies, entities.Projectiles, entities.Transients, entities.Bodies));
         s.RegisterPerDimension(world =>
         {
             var gravity = new GravitySystem(world, s.Players, s.EnvironmentPolicies);
@@ -40,7 +43,11 @@ sealed class WorldModule(EntityModuleOutputs entities)
             return gravity;
         });
         // After edits and gravity: reacts to everything they wrote this tick (a plant whose soil was just dug, a door without ground).
-        s.RegisterPerDimension(world => new BlockUpdateSystem(world, s.Players, s.EnvironmentPolicies));
+        var blockUpdates = new Dictionary<World.World, BlockUpdateSystem>();
+        s.RegisterPerDimension(world => blockUpdates[world] = new BlockUpdateSystem(world, s.Players, s.EnvironmentPolicies));
+        // Right after the block updates of its own dimension: it learns its components from the cells they fanned out (ADR §407).
+        s.RegisterPerDimension(world =>
+            new Gameplay.WorldInteraction.Redstone.RedstoneSystem(world, blockUpdates[world], s.EnvironmentPolicies));
         s.RegisterPerDimension(world => new RandomTickSystem(world, RandomTickBehaviors.Default(), s.EnvironmentPolicies));
         s.RegisterPerDimension(world => new FloorDropSystem(world));
         s.RegisterPerDimension(world => new ExperienceOrbSystem(world));

@@ -28,6 +28,13 @@ sealed class ItemUseSystem : IGameSystem
     // What a thrown potion does on landing: one handler per kind, shared by every shot (ADR §193).
     private readonly PotionImpact _potions;
 
+    // Where a minecart item put on a rail becomes a minecart (ADR §405).
+    private readonly MobSpawner? _spawner;
+
+    /// <summary>A minecart sits a sixteenth above its rail, half a block higher on a slope (Falcon's <c>MinecartItem</c>).</summary>
+    internal const float MinecartRailHeight = 0.0625f;
+    internal const float MinecartSlopeHeight = 0.5f;
+
     public ItemUseSystem(
         World.World world,
         PlayerManager players,
@@ -36,8 +43,10 @@ sealed class ItemUseSystem : IGameSystem
         EntityRuntime entities,
         ProjectileSystem projectiles,
         ITransientActorSpawner transients,
-        LivingBodies bodies)
+        LivingBodies bodies,
+        MobSpawner? spawner = null)
     {
+        _spawner = spawner;
         _world = world;
         _players = players;
         _itemPalette = itemPalette;
@@ -82,6 +91,12 @@ sealed class ItemUseSystem : IGameSystem
             return;
         }
 
+        if (use.HasBlockTarget && ItemCapabilities.IsMinecart(_itemPalette, held.Id))
+        {
+            ApplyMinecart(player, in use);
+            return;
+        }
+
         if (ItemCapabilities.TryPlanThrow(_itemPalette, held.Id, out var throwPlan))
         {
             // Projectiles live in the overworld's actors only (ADR §301): one thrown elsewhere would fly through the overworld.
@@ -93,6 +108,34 @@ sealed class ItemUseSystem : IGameSystem
 
             ApplyThrow(player, in use, in throwPlan, online);
         }
+    }
+
+    /// <summary>
+    /// A minecart item used on a rail puts a minecart on it (ADR §405, Falcon's <c>MinecartItem::onUseOnBlock</c>): at the rail's centre,
+    /// a sixteenth above it (half a block more on a slope), spending the item outside Creative.
+    /// </summary>
+    private void ApplyMinecart(Player.Player player, in ItemUseIntent use)
+    {
+        var rail = _world.GetBlock(use.BlockX, use.BlockY, use.BlockZ);
+        if (_spawner is null || !RailShape.IsRail(rail) || !BlockEditSystem.IsWithinReach(player, use.BlockX, use.BlockY, use.BlockZ))
+        {
+            player.Client.Inventory.SendInventoryContent(player.Inventory);
+            return;
+        }
+
+        if (player.GameMode != GameMode.Creative)
+        {
+            if (!player.Inventory.TryConsumeOne(use.HotbarSlot))
+            {
+                player.Client.Inventory.SendInventoryContent(player.Inventory);
+                return;
+            }
+            player.Client.Inventory.SendInventoryContent(player.Inventory);
+            _world.Persistence.PersistInventory(player);
+        }
+
+        var height = MinecartRailHeight + (RailShape.IsAscending(RailShape.DirectionOf(rail)) ? MinecartSlopeHeight : 0f);
+        _spawner.Request("minecart", use.BlockX + 0.5f, use.BlockY + height, use.BlockZ + 0.5f);
     }
 
     private void ApplyGlassBottle(Player.Player player, in ItemUseIntent use, InventorySlot held, IReadOnlyList<Player.Player> online)

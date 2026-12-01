@@ -35,6 +35,9 @@ static class BreakDuration
         var tool = held.IsItem ? Tools.AsTool(held.Value) : ToolInfo.None;
         // Speed depends only on the tool kind: a wooden pickaxe on diamond ore still digs faster than a hand, it just gets no loot.
         var speed = IsEffective(profile, tool) ? tool.MiningEfficiency : 1.0;
+        // Efficiency adds level² + 1 to an effective tool that can harvest the block (ADR §406, Falcon's BlockActionHandler).
+        if (IsEffective(profile, tool) && IsHarvestable(profile, tool) && ItemEnchantments.LevelOf(held, EnchantmentNames.Efficiency) is var efficiency and > 0)
+            speed += efficiency * efficiency + 1;
         var penalty = profile.RequiresCorrectToolForDrops && !IsHarvestable(profile, tool) ? 100.0 : 30.0;
 
         var damage = speed / speedDivisor / profile.DestroySpeed / penalty;

@@ -58,7 +58,7 @@ public sealed class GameplayCompositionTests
             typeof(TransientActorSystem), typeof(LightningSystem), typeof(EntityCommandSystem),
             typeof(DeathAnimationSystem), typeof(MobSpawner), typeof(NaturalSpawnSystem),
             // world
-            typeof(WorldStateSyncSystem), typeof(WeatherSystem), typeof(BlockDigSystem), typeof(BlockEditSystem), typeof(BucketSystem), typeof(ItemUseSystem), typeof(GravitySystem), typeof(BlockUpdateSystem), typeof(RandomTickSystem), typeof(FloorDropSystem), typeof(ExperienceOrbSystem),
+            typeof(WorldStateSyncSystem), typeof(WeatherSystem), typeof(BlockDigSystem), typeof(BlockEditSystem), typeof(BucketSystem), typeof(ItemUseSystem), typeof(RangedWeaponSystem), typeof(GravitySystem), typeof(BlockUpdateSystem), typeof(Zenith.Gameplay.WorldInteraction.Redstone.RedstoneSystem), typeof(RandomTickSystem), typeof(FloorDropSystem), typeof(ExperienceOrbSystem),
             typeof(InventorySystem), typeof(BrewingStandSystem), typeof(FurnaceSystem), typeof(CampfireSystem), typeof(HungerSystem), typeof(EffectSystem), typeof(EquipmentSystem), typeof(JoinSystem), typeof(Zenith.Gameplay.WorldInteraction.Portals.PortalSystem), typeof(ChunkStreamSystem), typeof(ChunkResidencySystem), typeof(PresenceSystem)
         ];
         // A system scoped to a dimension (ADR §301) is listed as the system it runs.

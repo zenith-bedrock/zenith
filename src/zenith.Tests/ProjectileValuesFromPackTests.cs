@@ -21,6 +21,19 @@ public sealed class ProjectileValuesFromPackTests
         Assert.Equal(0.01f, ProjectileConfig.Arrow.Drag, 5);
     }
 
+    /// <summary>ADR §400: the player's bow and crossbow arrows are the pack's own forms, and every arrow's damage is its speed × 2.</summary>
+    [Fact]
+    public void The_players_arrows_and_every_arrows_impact_are_the_packs()
+    {
+        Assert.Equal(3f, ProjectileConfig.PlayerArrow.Power);
+        Assert.Equal(3.15f, ProjectileConfig.CrossbowArrow.Power);
+        Assert.Equal((1f, 0f), (ProjectileConfig.PlayerArrow.UncertaintyBase, ProjectileConfig.PlayerArrow.UncertaintyMultiplier));
+        foreach (var arrow in new[] { ProjectileConfig.Arrow, ProjectileConfig.PlayerArrow, ProjectileConfig.CrossbowArrow })
+            Assert.Equal(new SpeedImpact(2f, 0, 0), arrow.ImpactDamage);
+        Assert.Null(ProjectileConfig.Snowball.ImpactDamage);
+        Assert.Equal(0.35f, ProjectileFlights.PlayerArrow.StickShakeTime);
+    }
+
     [Theory]
     [InlineData(10f, 0f)]
     [InlineData(14f, 2f)]

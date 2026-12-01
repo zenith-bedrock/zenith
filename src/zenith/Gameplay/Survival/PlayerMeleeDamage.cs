@@ -16,9 +16,14 @@ static class PlayerMeleeDamage
         !attacker.IsOnGround && attacker.FallPeakY > attacker.PositionY && attacker.RidingEntityId is null &&
         SubmersionProbe.AtFeet(attacker) == FluidType.None && attacker.Effects.LevelOf(EffectType.Blindness) <= 0;
 
-    /// <summary>The weapon's damage scaled by Strength and Weakness (ADR §218), then the critical bonus.</summary>
-    public static float Resolve(Player.Player attacker, ItemPalette palette) =>
-        Base(attacker, palette) * EffectRules.MeleeMultiplier(attacker) * (IsCritical(attacker) ? CriticalMultiplier : 1f);
+    /// <summary>
+    /// The weapon's damage scaled by Strength and Weakness (ADR §218), plus its enchantment bonus on a target of
+    /// <paramref name="targetFamilies"/> (ADR §406), then the critical bonus.
+    /// </summary>
+    public static float Resolve(Player.Player attacker, ItemPalette palette, IReadOnlyCollection<string>? targetFamilies = null) =>
+        (Base(attacker, palette) * EffectRules.MeleeMultiplier(attacker) +
+         EnchantmentEffects.MeleeBonus(attacker.Inventory.Get(attacker.SelectedHotbarSlot).Id, targetFamilies ?? []))
+        * (IsCritical(attacker) ? CriticalMultiplier : 1f);
 
     private static float Base(Player.Player attacker, ItemPalette palette)
     {

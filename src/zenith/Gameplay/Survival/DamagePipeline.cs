@@ -32,6 +32,7 @@ internal static class DamageStage
     public const string FireImmunity = "fire-immunity";
     public const string Shield = "shield";
     public const string Armor = "armor";
+    public const string Protection = "protection";
     public const string Resistance = "resistance";
     public const string Totem = "totem";
     public const string Absorption = "absorption";

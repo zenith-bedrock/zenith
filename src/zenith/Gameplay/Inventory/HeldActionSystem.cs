@@ -55,8 +55,9 @@ sealed class HeldActionSystem(World.World world, ItemPalette palette, BucketItem
                 player.Intents.SubmitInteractIntent(action.TargetActorRuntimeId);
                 break;
             case HeldActionKind.Release:
-                // Release cancels food use; it never starts another use or projectile.
+                // Release cancels food use and lets a drawn bow go (ADR §401); it never starts another use.
                 _ = player.Intents.SubmitCancelFoodUse();
+                _ = player.Intents.SubmitRangedUse(RangedUseIntent.Stop);
                 break;
             case HeldActionKind.Use:
                 _use.Resolve(player, action.HotbarSlot, action.Use, online);

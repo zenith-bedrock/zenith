@@ -57,7 +57,7 @@ internal static class DamageableActorCombatCore
             // Attacking lowers a raised shield for a moment (ADR §227), before reach is checked, as in BDS.
             ShieldSystem.InterruptForAttack(player, currentTick, online);
             if (!inReach) continue;
-            if (tryApplyDamage(DamageSource.MeleeFrom(player.RuntimeId), PlayerMeleeDamage.Resolve(player, itemPalette), online, currentTick))
+            if (tryApplyDamage(DamageSource.MeleeFrom(player.RuntimeId), PlayerMeleeDamage.Resolve(player, itemPalette, definition.TypeFamilies), online, currentTick))
             {
                 HungerSystem.Exhaust(player, HungerSystem.AttackExhaustion);
                 GearWear.WearHeldWeapon(player);

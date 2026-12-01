@@ -18,4 +18,13 @@ struct ProjectileState
 
     /// <summary>Burning (ADR §189): launched alight (a flame bow) or caught fire flying through fire or lava; water puts it out.</summary>
     public bool OnFire;
+
+    /// <summary>Stuck in a block (ADR §402): it stays where it struck until the block goes, it is picked up or it expires.</summary>
+    public bool Stuck;
+
+    /// <summary>The block it is stuck in.</summary>
+    public int StuckX, StuckY, StuckZ;
+
+    /// <summary>Ticks it has been stuck; it is removed at <c>ProjectileSystem.StuckLifetimeTicks</c>.</summary>
+    public int StuckTicks;
 }

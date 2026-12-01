@@ -78,6 +78,9 @@ sealed class PlayerMeleeSystem : IGameSystem
                 ShieldSystem.PushBack(attacker, target);
             if (result.Applied)
             {
+                // Fire Aspect sets the target alight, 4 seconds a level (ADR §406, Falcon's attack).
+                var fireAspect = EnchantmentEffects.FireAspectTicks(attacker.Inventory.Get(attacker.SelectedHotbarSlot).Id);
+                if (fireAspect > 0 && !target.IsDead) HazardSystem.Ignite(Living.OfPlayer(target, _players), fireAspect, online);
                 HungerSystem.Exhaust(attacker, HungerSystem.AttackExhaustion);
                 GearWear.WearHeldWeapon(attacker);
             }

@@ -24,12 +24,14 @@ static class ItemWear
     /// Applies <paramref name="amount"/> points of wear to one item of <paramref name="stack"/>. A durable item breaks
     /// when its damage reaches its maximum (BDS: <c>damage &gt;= maxDamage</c> destroys the item).
     /// </summary>
-    public static Outcome Apply(ItemDurability table, InventorySlot stack, int amount, out InventorySlot result)
+    public static Outcome Apply(ItemDurability table, InventorySlot stack, int amount, out InventorySlot result, Random? random = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
         result = stack;
         if (stack.IsEmpty || !table.TryGetMax(stack.Id, out var max))
             return Outcome.NotDurable;
+        // Unbreaking lets each point through with a 1 in (level + 1) chance (ADR §406).
+        amount = Survival.EnchantmentEffects.WearAfterUnbreaking(stack.Id, amount, random ?? Random.Shared);
 
         var damage = stack.Id.Damage + amount;
         if (damage >= max)

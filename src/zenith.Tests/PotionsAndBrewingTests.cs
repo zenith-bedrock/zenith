@@ -270,7 +270,10 @@ public sealed class PotionsAndBrewingTests
         thrower.Pitch = 0f;
         thrower.Yaw = -90f; // Bedrock yaw -90 faces +X (towards creeper at X = 2.1)
 
-        // An arrow is not thrown by hand (ADR §207): the player's shot is launched as a bow would launch it.
+        // An arrow is not thrown by hand (ADR §207): the player's shot is launched as a bow would launch it. A player's arrow hits the
+        // players in its way (ADR §401), so the bystander steps out of the line of fire first.
+        bystander.PositionZ = 5f;
+        spatial.Rebuild(fx.Players.Online);
         var tippedImpact = new PotionImpact(fx.World, fx.Context.EnvironmentPolicies, fx.Players, mobEffects, transients);
         Assert.True(projectiles.LaunchFromPlayer(ProjectileConfig.TippedArrow(poison, tippedImpact.OnTippedArrow), thrower, fx.Players.Online));
 

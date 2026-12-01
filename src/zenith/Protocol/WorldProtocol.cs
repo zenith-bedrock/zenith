@@ -315,6 +315,11 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
                 SoundCue.IronGolemAttack => "mob.irongolem.attack",
                 SoundCue.Thunder => "ambient.weather.thunder",
                 SoundCue.GlassBreak => "glass",
+                SoundCue.BowShoot => "bow", // Falcon's LevelSoundEvent::BOW, ADR §401
+                SoundCue.CrossbowLoadingStart => "crossbow.loading.start", // ADR §403
+                SoundCue.CrossbowLoadingEnd => "crossbow.loading.end",
+                SoundCue.CrossbowShoot => "crossbow.shoot",
+
                 _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, "No wire sound for this cue."),
             },
             x, y, z);
