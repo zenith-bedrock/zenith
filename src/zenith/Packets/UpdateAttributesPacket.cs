@@ -38,14 +38,14 @@ sealed class UpdateAttributesPacket : DataPacket, IEncodable
             Tick = 0,
             Attributes =
             [
-                Entry("minecraft:health", 0f, maxHealth, health),
-                Entry("minecraft:absorption", 0f, float.MaxValue, absorption),
-                Entry("minecraft:movement", 0f, float.MaxValue, 0.1f),
-                Entry("minecraft:player.hunger", 0f, 20f, hunger),
-                Entry("minecraft:player.saturation", 0f, 20f, saturation),
-                Entry("minecraft:player.exhaustion", 0f, 5f, exhaustion),
-                Entry("minecraft:player.level", 0f, 24791f, experienceLevel),
-                Entry("minecraft:player.experience", 0f, 1f, experienceProgress)
+                Entry("minecraft:health", 0f, maxHealth, health, defaultMax: 20f, defaultValue: 20f),
+                Entry("minecraft:absorption", 0f, float.MaxValue, absorption, defaultMax: float.MaxValue, defaultValue: 0f),
+                Entry("minecraft:movement", 0f, float.MaxValue, 0.1f, defaultMax: float.MaxValue, defaultValue: 0.1f),
+                Entry("minecraft:player.hunger", 0f, 20f, hunger, defaultMax: 20f, defaultValue: 20f),
+                Entry("minecraft:player.saturation", 0f, 20f, saturation, defaultMax: 20f, defaultValue: 20f),
+                Entry("minecraft:player.exhaustion", 0f, 5f, exhaustion, defaultMax: 5f, defaultValue: 0f),
+                Entry("minecraft:player.level", 0f, 24791f, experienceLevel, defaultMax: 24791f, defaultValue: 0f),
+                Entry("minecraft:player.experience", 0f, 1f, experienceProgress, defaultMax: 1f, defaultValue: 0f)
             ]
         };
 
@@ -58,11 +58,15 @@ sealed class UpdateAttributesPacket : DataPacket, IEncodable
         {
             ActorRuntimeId = actorRuntimeId,
             Tick = 0,
-            Attributes = [Entry("minecraft:health", 0f, maximum, health)]
+            Attributes = [Entry("minecraft:health", 0f, maximum, health, defaultMax: 20f, defaultValue: 20f)]
         };
 
-    private static AttributeEntry Entry(string name, float min, float max, float value) =>
-        new(name, min, max, value, min, max, value);
+    /// <summary>
+    /// The default fields are the attribute's own defaults (a player's full health is 20 whatever it is now), as Dragonfly and the
+    /// protocol schema send them (ADR §210). They used to copy the current value, so a hurt player was told their default health was 5.
+    /// </summary>
+    private static AttributeEntry Entry(string name, float min, float max, float value, float defaultMax, float defaultValue) =>
+        new(name, min, max, value, 0f, defaultMax, defaultValue);
 
     public Span<byte> Encode()
     {

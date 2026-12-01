@@ -23,7 +23,7 @@ readonly struct StackResponseSlotInfo
         if (hasStackId)
             writer.WriteVarInt(StackNetworkId);
         writer.WriteVarString(""); // custom_name
-        writer.WriteVarString(""); // filtered_custom_name
+        writer.WriteBool(false); // filtered_custom_name: an optional, absent (ADR §210)
         writer.WriteVarInt(0); // durability_correction
     }
 }

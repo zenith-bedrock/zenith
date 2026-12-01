@@ -224,5 +224,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 207 | [An attack-style use is a swing, not a free arrow](0207-an-attack-style-use-is-a-swing.md) |
 | 208 | [The skin relay is rate-bounded and the server decides whether a skin is trusted](0208-skin-relay-is-rate-bounded-and-the-server-decides-trust.md) |
 | 209 | [Join wire values are pinned to the BDS capture](0209-join-wire-values-pinned-to-the-bds-capture.md) |
+| 210 | [Wire values without a capture follow Falcon and the schema](0210-wire-values-without-a-capture-follow-falcon-and-the-schema.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

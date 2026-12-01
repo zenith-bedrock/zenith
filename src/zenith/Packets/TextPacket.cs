@@ -31,6 +31,9 @@ class TextPacket : DataPacket, IEncodable, IDecodable
     public string PlatformChatId { get; set; } = "";
     public string? FilteredMessage { get; set; }
 
+    /// <summary>An empty message goes out as one space, as Falcon writes it (ADR §210).</summary>
+    private string WireMessage => Message.Length == 0 ? " " : Message;
+
     public Span<byte> Encode()
     {
         var writer = new BinaryStream();
@@ -45,18 +48,18 @@ class TextPacket : DataPacket, IEncodable, IDecodable
             case TypeWhisper:
             case TypeAnnouncement:
                 writer.WriteVarString(SourceName);
-                writer.WriteVarString(Message);
+                writer.WriteVarString(WireMessage);
                 break;
             case TypeTranslation:
             case TypePopup:
             case TypeJukeboxPopup:
-                writer.WriteVarString(Message);
+                writer.WriteVarString(WireMessage);
                 writer.WriteUnsignedVarInt(Parameters.Length);
                 foreach (var p in Parameters)
                     writer.WriteVarString(p);
                 break;
             default:
-                writer.WriteVarString(Message);
+                writer.WriteVarString(WireMessage);
                 break;
         }
 

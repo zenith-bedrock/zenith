@@ -28,9 +28,8 @@ readonly struct DecodedInventoryTransactionAction
 /// </summary>
 class InventoryTransactionPacket : DataPacket, IDecodable
 {
-    // Zenith only accepts a two-action legacy drop today. Keep the decoder bounded before the
-    // handler can reject all other Normal transaction shapes.
-    public const int MaxActions = 64;
+    /// <summary>The schema's bound ("does not exceed 100"); a valid transaction up to it decodes (ADR §210).</summary>
+    public const int MaxActions = 100;
     public const int MaxLegacySetItemContainers = 32;
     public const int MaxLegacySetItemSlotsPerContainer = 64;
     public const uint SourceContainer = 0;

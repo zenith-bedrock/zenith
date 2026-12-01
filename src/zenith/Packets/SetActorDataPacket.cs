@@ -51,7 +51,7 @@ sealed class SetActorDataPacket : DataPacket, IEncodable
                 ref writer,
                 RawFlags ?? EntityMetadataWriter.BuildPoseFlags(Sneaking, Sprinting, UsingItem, Swimming, Burning));
         else
-            EntityMetadataWriter.WriteVisibleNameMetadata(ref writer, Name, Sneaking, Sprinting);
+            EntityMetadataWriter.WriteVisibleNameMetadata(ref writer, Name, Sneaking, Sprinting, UsingItem);
 
         writer.WriteUnsignedVarInt(0); // IntegerProperties empty
         writer.WriteUnsignedVarInt(0); // FloatProperties empty
