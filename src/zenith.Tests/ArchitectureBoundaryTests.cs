@@ -93,10 +93,11 @@ public class ArchitectureBoundaryTests
 
         var owners = new Dictionary<string, string[]>
         {
-            // Pose: MovementSystem applies client input on the tick; a mounted rider mirrors its vehicle; login places the player.
-            ["PositionX"] = [Movement, Minecart, Login],
-            ["PositionY"] = [Movement, Minecart, Login],
-            ["PositionZ"] = [Movement, Minecart, Login],
+            // Pose: MovementSystem applies client input on the tick; a mounted rider mirrors its vehicle; login places the player; a dimension
+            // change places it in the destination (Player.MoveToDimension, ADR §303).
+            ["PositionX"] = [Movement, Minecart, Login, PlayerType],
+            ["PositionY"] = [Movement, Minecart, Login, PlayerType],
+            ["PositionZ"] = [Movement, Minecart, Login, PlayerType],
             ["Pitch"] = [Movement, Login],
             ["Yaw"] = [Movement, Login],
             ["HeadYaw"] = [Movement, Login],

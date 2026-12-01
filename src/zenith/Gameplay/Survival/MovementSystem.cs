@@ -424,11 +424,22 @@ sealed class MovementSystem : IGameSystem
         global::Zenith.Player.Player player,
         IReadOnlyList<global::Zenith.Player.Player> online)
     {
-        // The world spawn's centre (ADR §219); beds and respawn anchors do not exist yet.
-        (player.PositionX, player.PositionY, player.PositionZ) = player.World.SpawnFeet;
+        // The world spawn's centre (ADR §219); beds and respawn anchors do not exist yet. It is the overworld's: a player who died in
+        // another dimension is moved back with ChangeDimension, respawn set, and the move is pinned when its client is done (ADR §303).
+        var overworld = player.Level.Overworld;
+        var crosses = !player.IsIn(overworld);
         player.Pitch = 0f;
         player.CompleteRespawn();
-        player.BeginTeleport();
+        if (crosses)
+        {
+            var (sx, sy, sz) = overworld.SpawnFeet;
+            Zenith.Gameplay.WorldInteraction.Portals.DimensionTravel.Begin(player, overworld, sx, sy, sz, online, respawn: true);
+        }
+        else
+        {
+            (player.PositionX, player.PositionY, player.PositionZ) = overworld.SpawnFeet;
+            player.BeginTeleport();
+        }
 
         var entity = player.Client.Entity;
         var rid = (ulong)player.RuntimeId;
@@ -439,14 +450,15 @@ sealed class MovementSystem : IGameSystem
         entity.SendPlayerAttributes(player);
         entity.SendFreezingEffect(rid, 0f);
         PlayerVisibility.RelayHealth(player, online);
-        entity.SendMovePlayerTeleport(
-            entityRuntimeId: rid,
-            x: player.PositionX,
-            y: player.PositionY,
-            z: player.PositionZ,
-            pitch: player.Pitch,
-            yaw: player.Yaw,
-            headYaw: player.HeadYaw);
+        if (!crosses)
+            entity.SendMovePlayerTeleport(
+                entityRuntimeId: rid,
+                x: player.PositionX,
+                y: player.PositionY,
+                z: player.PositionZ,
+                pitch: player.Pitch,
+                yaw: player.Yaw,
+                headYaw: player.HeadYaw);
         entity.SendRespawnReady(eyeX, eyeY, eyeZ, rid);
 
         // Client clears bag UI on death — resync like join (SpawnResponse).

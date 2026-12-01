@@ -86,7 +86,7 @@ public sealed class EnvironmentGravityTests
         public int Count(int block)
         {
             var found = 0;
-            for (var y = WorldColumn.MinY; y <= WorldColumn.MaxY; y++)
+            for (var y = DimensionHeight.Overworld.MinY; y <= DimensionHeight.Overworld.MaxY; y++)
                 if (World.GetBlock(X, y, Z) == block) found++;
             return found;
         }
@@ -95,7 +95,7 @@ public sealed class EnvironmentGravityTests
 
         public int? HighestSand()
         {
-            for (var y = WorldColumn.MaxY; y >= WorldColumn.MinY; y--)
+            for (var y = DimensionHeight.Overworld.MaxY; y >= DimensionHeight.Overworld.MinY; y--)
                 if (World.GetBlock(X, y, Z) == Blocks.Sand) return y;
             return null;
         }

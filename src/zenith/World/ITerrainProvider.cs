@@ -1,7 +1,7 @@
 namespace Zenith.World;
 
 /// <summary>
-/// A freshly generated column's sections (<see cref="WorldColumn.SectionCount"/> slots, null above the last generated one)
+/// A freshly generated column's sections (one slot per section of the dimension's <see cref="DimensionHeight"/>, null above the last generated one)
 /// and biome. The caller owns the sections: they are mutable, so a provider must hand out new instances every time.
 /// </summary>
 readonly record struct TerrainColumn(Section?[] Sections, int BiomeNetworkId);

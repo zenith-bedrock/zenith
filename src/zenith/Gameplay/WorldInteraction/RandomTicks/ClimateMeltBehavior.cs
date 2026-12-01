@@ -46,7 +46,7 @@ static class ClimateSurfacePass
         var originZ = ChunkMath.ChunkOrigin(column.Coord.Z);
 
         // Temperature only drops with altitude, so MaxY is the coldest cell in the column. Warm columns exit in one check.
-        if (!world.Environment.FreezesAt(originX + 8, WorldColumn.MaxY, originZ + 8)) return;
+        if (!world.Environment.FreezesAt(originX + 8, world.Height.MaxY, originZ + 8)) return;
 
         for (var i = 0; i < attempts; i++)
         {
@@ -96,7 +96,7 @@ static class ClimateSurfacePass
         }
 
         var snowY = surfaceY + 1;
-        if (snowY > WorldColumn.MaxY) return;
+        if (snowY > context.World.Height.MaxY) return;
         if (!env.IsSnowingAt(x, snowY, z) || env.BlockLight(x, snowY, z) > FreezeMaxBlockLight) return;
         if (!BlockShapes.CanExist(context.World, x, snowY, z, Blocks.SnowLayer)) return;
 
@@ -115,10 +115,10 @@ static class ClimateSurfacePass
 
     internal static bool TryFindSurface(WorldColumn column, int lx, int lz, out int surfaceY, out int surfaceId)
     {
-        for (var s = WorldColumn.SectionCount - 1; s >= 0; s--)
+        for (var s = column.SectionCount - 1; s >= 0; s--)
         {
             if (column.SectionAt(s) is not { } section) continue;
-            var baseY = WorldColumn.MinY + (s << 4);
+            var baseY = column.Height.MinY + (s << 4);
             for (var ly = 15; ly >= 0; ly--)
             {
                 var id = section.Get(Section.IndexOf(lx, ly, lz));
@@ -131,7 +131,7 @@ static class ClimateSurfacePass
             }
         }
 
-        surfaceY = WorldColumn.MinY;
+        surfaceY = column.Height.MinY;
         surfaceId = Blocks.Air;
         return false;
     }

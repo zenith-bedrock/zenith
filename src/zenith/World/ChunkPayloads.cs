@@ -77,7 +77,7 @@ static class ChunkPayloads
         {
             using (payloadScope)
             {
-                var sections = new Section?[WorldColumn.SectionCount];
+                var sections = new Section?[DimensionHeight.Overworld.SectionCount];
                 for (var section = 0; section <= maxSubChunk; section++)
                 {
                     var worldYBase = OverworldMinSubChunkIndex * 16 + section * 16;
@@ -140,7 +140,7 @@ static class ChunkPayloads
         var ids = ArrayPool<int>.Shared.Rent(SectionVolume);
         try
         {
-            var sections = new Section?[WorldColumn.SectionCount];
+            var sections = new Section?[DimensionHeight.Overworld.SectionCount];
             for (var section = 0; section <= maxSubChunk; section++)
             {
                 var worldYBase = OverworldMinSubChunkIndex * 16 + section * 16;

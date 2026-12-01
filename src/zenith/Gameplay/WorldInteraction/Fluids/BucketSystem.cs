@@ -89,9 +89,19 @@ sealed class BucketSystem(
 
         var fire = FireBlocks.WithAge(0);
         if (!Judge(player, BlockEditKind.Place, cell, before, fire)) return false;
-        if (!world.TrySetBlock(cell.X, cell.Y, cell.Z, fire)) return false;
-
-        _updates.Add((cell.X, cell.Y, cell.Z, fire));
+        // A fire inside an obsidian frame lights a nether portal instead (ADR §303).
+        var portal = Portals.NetherPortals.TryLight(world, cell.X, cell.Y, cell.Z);
+        if (portal.Count > 0)
+        {
+            foreach (var (px, py, pz, block) in portal)
+                if (world.TrySetBlock(px, py, pz, block)) _updates.Add((px, py, pz, block));
+            fire = world.GetBlock(cell.X, cell.Y, cell.Z);
+        }
+        else
+        {
+            if (!world.TrySetBlock(cell.X, cell.Y, cell.Z, fire)) return false;
+            _updates.Add((cell.X, cell.Y, cell.Z, fire));
+        }
         if (player.GameMode != GameMode.Creative && durability is not null)
         {
             _ = ItemWear.Apply(durability, held, 1, out var worn);

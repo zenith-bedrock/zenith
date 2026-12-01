@@ -100,6 +100,44 @@ static class Blocks
     public static int Ice => Current[KnownBlock.Ice];
     public static int SnowLayer => Current[KnownBlock.SnowLayer];
     public static int BrewingStand => Current[KnownBlock.BrewingStand];
+    public static int Netherrack => Current[KnownBlock.Netherrack];
+    public static int EndStone => Current[KnownBlock.EndStone];
+    public static int IronBars => Current[KnownBlock.IronBars];
+    public static int EndPortal => Current[KnownBlock.EndPortal];
+    public static int EndPortalFrame => Current[KnownBlock.EndPortalFrame];
+
+    /// <summary>Bedrock with <c>infiniburn_bit</c>: the base an End spike's crystal stands on (ADR §302).</summary>
+    public static int InfiniburnBedrock => WithState(Bedrock, StateKeys.Infiniburn, true);
+
+    /// <summary>A nether portal block along <paramref name="axis"/> (ADR §303).</summary>
+    public static int NetherPortal(PortalAxis axis) => WithState(Current[KnownBlock.Portal], StateKeys.PortalAxis, axis);
+
+    /// <summary>Whether the block is a nether portal, whatever its axis: one of its three states, compared by id (portal searches scan many cells).</summary>
+    public static bool IsNetherPortal(int runtimeId)
+    {
+        var states = PortalStates.Value;
+        return runtimeId == states[0] || runtimeId == states[1] || runtimeId == states[2];
+    }
+
+    private static readonly Lazy<int[]> PortalStates = new(() =>
+        [NetherPortal(PortalAxis.Unknown), NetherPortal(PortalAxis.X), NetherPortal(PortalAxis.Z)]);
+
+    /// <summary>The axis a nether portal block stands along (<see cref="PortalAxis.Unknown"/> for any other block).</summary>
+    public static PortalAxis PortalAxisOf(int runtimeId) =>
+        Current.Catalog.States.TryGet(runtimeId, StateKeys.PortalAxis, out PortalAxis axis) ? axis : PortalAxis.Unknown;
+
+    /// <summary>A torch facing <paramref name="facing"/>.</summary>
+    public static int TorchTo(TorchFacing facing) => WithState(Current[KnownBlock.Torch], StateKeys.TorchFacing, facing);
+
+    private static int WithState(int runtimeId, BitKey key, bool value) =>
+        Current.Catalog.States.TrySet(ref runtimeId, key, value)
+            ? runtimeId
+            : throw new InvalidOperationException($"Block {runtimeId} has no state '{key.Name}'.");
+
+    private static int WithState<T>(int runtimeId, EnumKey<T> key, T value) where T : unmanaged, Enum =>
+        Current.Catalog.States.TrySet(ref runtimeId, key, value)
+            ? runtimeId
+            : throw new InvalidOperationException($"Block {runtimeId} has no state '{key.Name}'.");
 
     public static bool IsCraftingTable(int runtimeId)
     {

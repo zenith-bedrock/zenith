@@ -30,6 +30,7 @@ static class BlockShapes
         table[(int)BlockKind.Crop] = new CropShape();
         table[(int)BlockKind.SnowLayer] = new SnowLayerShape();
         table[(int)BlockKind.Facing] = new FacingShape();
+        table[(int)BlockKind.NetherPortal] = new NetherPortalShape();
         return table;
     }
 

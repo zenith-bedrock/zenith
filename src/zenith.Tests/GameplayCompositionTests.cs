@@ -15,6 +15,8 @@ namespace Zenith.Tests;
 
 public sealed class GameplayCompositionTests
 {
+    private static IGameSystem Unwrap(IGameSystem system) => system is DimensionScopedSystem scoped ? scoped.Inner : system;
+
     /// <summary>The runtime the server composes (ADR §184), with every gameplay system registered as the server registers them.</summary>
     private static (GameLoop Loop, WorldModule World, ServerServices Services) Compose()
     {
@@ -57,9 +59,10 @@ public sealed class GameplayCompositionTests
             typeof(DeathAnimationSystem), typeof(MobSpawner), typeof(NaturalSpawnSystem),
             // world
             typeof(WorldStateSyncSystem), typeof(WeatherSystem), typeof(BlockDigSystem), typeof(BlockEditSystem), typeof(BucketSystem), typeof(ItemUseSystem), typeof(GravitySystem), typeof(BlockUpdateSystem), typeof(RandomTickSystem), typeof(FloorDropSystem), typeof(ExperienceOrbSystem),
-            typeof(InventorySystem), typeof(BrewingStandSystem), typeof(FurnaceSystem), typeof(CampfireSystem), typeof(HungerSystem), typeof(EffectSystem), typeof(EquipmentSystem), typeof(JoinSystem), typeof(ChunkStreamSystem), typeof(ChunkResidencySystem), typeof(PresenceSystem)
+            typeof(InventorySystem), typeof(BrewingStandSystem), typeof(FurnaceSystem), typeof(CampfireSystem), typeof(HungerSystem), typeof(EffectSystem), typeof(EquipmentSystem), typeof(JoinSystem), typeof(Zenith.Gameplay.WorldInteraction.Portals.PortalSystem), typeof(ChunkStreamSystem), typeof(ChunkResidencySystem), typeof(PresenceSystem)
         ];
-        Assert.Equal(expected, loop.Systems.Select(system => system.GetType()).ToArray());
+        // A system scoped to a dimension (ADR §301) is listed as the system it runs.
+        Assert.Equal(expected, loop.Systems.Select(system => Unwrap(system).GetType()).ToArray());
     }
 
     [Fact]
@@ -67,7 +70,7 @@ public sealed class GameplayCompositionTests
     {
         var (loop, _, services) = Compose();
 
-        var registered = loop.Systems.Select(system => GameSystemAttribute.NameOf(system.GetType())).ToArray();
+        var registered = loop.Systems.Select(system => GameSystemAttribute.NameOf(Unwrap(system).GetType())).ToArray();
         Assert.All(registered, name => Assert.NotNull(name));
         Assert.Equal(registered.Length, registered.Distinct().Count());
         Assert.Equal(registered.OrderBy(n => n, StringComparer.Ordinal), services.Diagnostics.Systems.Keys.OrderBy(n => n, StringComparer.Ordinal));
@@ -77,7 +80,7 @@ public sealed class GameplayCompositionTests
     public void The_world_module_hands_back_the_gravity_system_shutdown_needs()
     {
         var (loop, world, _) = Compose();
-        Assert.Contains(world.Gravity, loop.Systems);
+        Assert.Equal(world.Gravities, loop.Systems.Select(Unwrap).OfType<GravitySystem>());
     }
 
     [Fact]

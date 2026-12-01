@@ -167,7 +167,7 @@ public sealed class WorldGenerationDiagnosticsTests
             _ = chunkZ;
             Started.Set();
             Release.Wait();
-            return new TerrainColumn(new Section?[WorldColumn.SectionCount], 1);
+            return new TerrainColumn(new Section?[DimensionHeight.Overworld.SectionCount], 1);
         }
 
         public int SampleBaseBlock(int x, int y, int z) => 0;
@@ -190,7 +190,7 @@ public sealed class WorldGenerationDiagnosticsTests
             _ = chunkX;
             _ = chunkZ;
             Interlocked.Increment(ref Calls);
-            return new TerrainColumn(new Section?[WorldColumn.SectionCount], 1);
+            return new TerrainColumn(new Section?[DimensionHeight.Overworld.SectionCount], 1);
         }
 
         public int SampleBaseBlock(int x, int y, int z) => 0;

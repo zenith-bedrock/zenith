@@ -39,6 +39,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     private readonly PendingMailbox<HeldAction> _heldActions = new(MaxPendingHeldActions);
     private readonly PendingValue<GameModeRequest> _gameMode = new();
     private readonly PendingSignal _respawn = new();
+    private readonly PendingSignal _dimensionChangeDone = new();
     private readonly PendingSignal _spawnReady = new();
     private readonly PendingSignal _worldEntry = new();
 
@@ -164,6 +165,11 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     }
 
     public bool TryConsumeRespawn() => _respawn.TryConsume();
+
+    /// <summary>PlayerAction DimensionChangeSuccess: the client finished loading the dimension it was sent to (ADR §303). One-shot.</summary>
+    public void SubmitDimensionChangeDone() => _dimensionChangeDone.Submit();
+
+    public bool TryConsumeDimensionChangeDone() => _dimensionChangeDone.TryConsume();
 
     /// <summary>
     /// Client confirmation after PLAYER_SPAWN. The network thread records only this one-shot; the gameplay owner performs the visible

@@ -106,7 +106,7 @@
         "seed": {
           "type": "integer",
           "default": 1,
-          "description": "Seed for noise terrain (heights, caves, trees, ruins); ignored for flat."
+          "description": "Seed for noise terrain (heights, caves, trees, ruins); ignored for flat. A 64-bit integer, as the BDS level seed (ADR §300); committed with the world on first start."
         }
       }
     },

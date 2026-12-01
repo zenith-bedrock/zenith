@@ -25,7 +25,7 @@ public sealed class EnvironmentClimateTests
             for (var z = 0; z < 16; z++)
             {
                 world.SetBlock(x, clearFromY - 1, z, Blocks.Stone);
-                for (var y = clearFromY; y <= WorldColumn.MaxY; y++)
+                for (var y = clearFromY; y <= DimensionHeight.Overworld.MaxY; y++)
                     world.SetBlock(x, y, z, Blocks.Air);
             }
 

@@ -162,6 +162,12 @@ interface IInventoryChannel
 interface IWorldChannel
 {
     void SendChunkPublisher(int blockX, int blockY, int blockZ, int radiusBlocks);
+
+    /// <summary>
+    /// The player moves to dimension <paramref name="dimensionId"/> (a <c>DimensionId</c>), standing at the feet position given: the client drops
+    /// its terrain and actors and loads the new dimension (ADR §303). <paramref name="respawn"/> when the move is a respawn.
+    /// </summary>
+    void SendChangeDimension(int dimensionId, float x, float y, float z, bool respawn);
     /// <summary>The player has no spawn point of their own (no bed or anchor); the world spawn travels in StartGame (ADR §209).</summary>
     void SendNoPlayerSpawnPoint();
     void SendSpawnComplete();

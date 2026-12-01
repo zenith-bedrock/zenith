@@ -342,7 +342,7 @@ sealed class GravitySystem : IGameSystem
     /// <summary>The lowest cell at or above <paramref name="fromY"/> that accepts a falling block, or null when none up to the world's top does.</summary>
     private int? FindRestingCell(int x, int fromY, int z, int fallingBlock)
     {
-        for (var y = Math.Max(fromY, Blocks.FlatMinY); y <= WorldColumn.MaxY; y++)
+        for (var y = Math.Max(fromY, _world.Height.MinY); y <= _world.Height.MaxY; y++)
             if (CanPass(x, y, z, fallingBlock))
                 return y;
         return null;

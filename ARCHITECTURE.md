@@ -302,9 +302,11 @@ Stack network ids follow the stack, per session and per slot. `StackId.Empty` is
 
 ## World and persistence
 
-- **`Level` vs `World`** (ADR §192). `Level` holds what is true for the whole save: game rules, difficulty, weather, and its
-  dimensions (only `Level.Overworld` today). `World` is one dimension: columns, block entities, residency, floor drops,
-  terrain. `Player.World` is the player's dimension; `Player.Level` and `ServerContext.Level` are the level.
+- **`Level` vs `World`** (ADR §192, §301). `Level` holds what is true for the whole save: game rules, difficulty, weather, and its
+  dimensions (`Overworld`, `Nether`, `End`). `World` is one dimension: columns of its own height, block entities, residency, floor
+  drops, terrain. `Player.World` is the player's dimension; `Player.Level` and `ServerContext.Level` are the level. A world system
+  is registered once per dimension and ticked with that dimension's players (`DimensionScopedSystem`); actors live in the
+  overworld. Portals move players between dimensions with ChangeDimension (ADR §303).
 - **Columns** (ADR §167). A resident `WorldColumn` (24 `Section`s, y −64..319) is the single source of truth; terrain is
   consulted only when a column has no stored copy. Block entities (chests, furnaces, campfires) live inside the column. There
   is no cap on edited cells. `LevelChunk` payloads are built from the live sections and cached by `EditVersion`;
@@ -313,7 +315,7 @@ Stack network ids follow the stack, per session and per slot. `StackId.Empty` is
   (FastNoiseLite under `World/Noise/`; see [`docs/world-generation.md`](docs/world-generation.md)). Seed and generator mode
   are committed once as world identity and never silently replaced by config (`WorldIdentity.Reconcile`, ADR §108).
 - **Storage** (ADR §168). `IChunkStorage` is `ValueTask`-first: `GetAsync`, `PutAsync`, `FlushAsync`, keyed by `RecordKey`
-  (a `RecordKind` byte plus payload; column keys sort in world order). Records: columns, inventory, armor, offhand, player
+  (a `RecordKind` byte plus payload; column keys sort in world order and carry the dimension as BDS's do, ADR §300). Records: columns, inventory, armor, offhand, player
   data, world metadata, game rules, module state. `WriteBehindStorage` coalesces puts and writes batches; reads see pending
   writes. Columns are written dirty-only, one `ColumnCodec` blob each.
 - **ZLDB** (`libs/leveldb`) is Zenith's own format, not Google LevelDB or a Mojang world; only the memtable, block indexes

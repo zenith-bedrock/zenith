@@ -16,7 +16,10 @@ enum EnvironmentCause
     Spread,
 
     /// <summary>A furnace lighting up while its fuel burns, or going out (ADR §188).</summary>
-    Smelting
+    Smelting,
+
+    /// <summary>A portal crossing building its destination: the nether portal frame or the End's platform (ADR §303).</summary>
+    Portal
 }
 
 /// <summary>One cell, one cause. The unit of decision is a cell; there is no batch form.</summary>

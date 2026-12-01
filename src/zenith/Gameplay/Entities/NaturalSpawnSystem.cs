@@ -136,7 +136,7 @@ sealed class NaturalSpawnSystem(World.World world, MobSpawner spawner, SpawnTabl
         for (var step = 0; step <= depth; step++)
             foreach (var feet in step == 0 ? [start] : depth == 3 ? new[] { start + step, start - step } : [start - step])
             {
-                if (feet <= WorldColumn.MinY || feet >= WorldColumn.MaxY - 2) continue;
+                if (feet <= world.Height.MinY || feet >= world.Height.MaxY - 2) continue;
                 if (!world.TryGetBlock(bx, feet - 1, bz, out var below) || !Blocks.CanSupportGroundActor(below)) continue;
                 if (!world.TryGetBlock(bx, feet, bz, out var body) || !Blocks.CanOccupy(body) || Blocks.IsFluid(body)) continue;
                 if (!world.TryGetBlock(bx, feet + 1, bz, out var head) || !Blocks.CanOccupy(head) || Blocks.IsFluid(head)) continue;

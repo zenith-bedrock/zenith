@@ -34,7 +34,7 @@ class ZenithServer
     private readonly ILogger _logger;
     private readonly GameSessionHost _sessionHost;
     private readonly IReadOnlyList<IGameTransport> _transports;
-    private readonly GravitySystem _gravity;
+    private readonly IReadOnlyList<GravitySystem> _gravities;
     private readonly RuntimeTelemetry _telemetry;
     private readonly AsyncLogSink _logSink;
     private readonly TextWriter? _logFileWriter;
@@ -119,8 +119,8 @@ class ZenithServer
             if (_chunkStorage is IDisposable storage) startupCleanup.Push(storage.Dispose);
             var worldIdentity = WorldIdentity.Reconcile(
                 _chunkStorage, new WorldMetadata(config.World.Terrain, config.World.Seed), serverLogger);
-            var terrain = TerrainProviders.Create(worldIdentity.Terrain, worldIdentity.Seed, diagnostics.Worldgen);
-            serverLogger.Info($"world.terrain={worldIdentity.Terrain} seed={worldIdentity.Seed}");
+            var terrain = TerrainProviders.Create(worldIdentity.Terrain, worldIdentity.Seed, worldIdentity.GeneratorVersion, diagnostics.Worldgen);
+            serverLogger.Info($"world.terrain={worldIdentity.Terrain} seed={worldIdentity.Seed} generator={worldIdentity.GeneratorVersion}");
             var world = new World.World(
                 _chunkStorage,
                 serverLogger,
@@ -128,6 +128,18 @@ class ZenithServer
                 diagnostics.Worldgen,
                 config.World.ChunkGenerationWorkers);
             startupCleanup.Push(() => world.StopGenerationAsync().AsTask().GetAwaiter().GetResult());
+            // The Nether and the End share the storage (their columns are keyed apart) and the generation workers (ADR §300–§302).
+            foreach (var (dimensionId, generator) in new[]
+                     {
+                         (Dimension.NetherWireId, TerrainProviders.CreateNether(worldIdentity.Seed, worldIdentity.GeneratorVersion)),
+                         (Dimension.EndWireId, TerrainProviders.CreateEnd(worldIdentity.Seed, worldIdentity.GeneratorVersion)),
+                     })
+            {
+                var dimension = new World.World(_chunkStorage, serverLogger, generator, diagnostics.Worldgen,
+                    config.World.ChunkGenerationWorkers, world.Level, dimensionId);
+                startupCleanup.Push(() => dimension.StopGenerationAsync().AsTask().GetAwaiter().GetResult());
+            }
+
             WorldStates.LoadAll(world);
 
             // One builder for the server, the tests and the benchmarks (ADR §184), then every gameplay system in tick order (ADR §182).
@@ -138,7 +150,7 @@ class ZenithServer
 
             Context = runtime.Context;
             GameLoop = runtime.Loop;
-            _gravity = worldModule.Gravity;
+            _gravities = worldModule.Gravities;
             var players = runtime.Players;
             var clock = runtime.Clock;
             var entities = runtime.Entities;
@@ -451,7 +463,7 @@ class ZenithServer
             // Settle in-flight sand/gravel into overlays before LevelDB flush (ADR §57).
             try
             {
-                _gravity.SettleAllPending();
+                foreach (var gravity in _gravities) gravity.SettleAllPending();
             }
             catch (Exception ex)
             {
@@ -462,7 +474,8 @@ class ZenithServer
             {
                 var flushStarted = Stopwatch.GetTimestamp();
                 using var flushCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                await Context.World.FlushPersistenceAsync(flushCts.Token).ConfigureAwait(false);
+                foreach (var dimension in Context.World.Level.Dimensions)
+                    await dimension.FlushPersistenceAsync(flushCts.Token).ConfigureAwait(false);
                 _telemetry.RecordFlush(Stopwatch.GetElapsedTime(flushStarted));
             }
             catch (OperationCanceledException)
@@ -474,7 +487,8 @@ class ZenithServer
                 _logger.Warning($"Persistence flush failed during shutdown: {ex.Message}");
             }
 
-            await Context.World.StopGenerationAsync().ConfigureAwait(false);
+            foreach (var dimension in Context.World.Level.Dimensions)
+                await dimension.StopGenerationAsync().ConfigureAwait(false);
 
             if (_chunkStorage is IDisposable disposable)
                 disposable.Dispose();

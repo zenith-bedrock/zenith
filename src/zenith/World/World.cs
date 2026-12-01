@@ -15,7 +15,7 @@ namespace Zenith.World;
 sealed class World
 {
     private readonly IChunkStorage _storage;
-    private readonly Dimension _overworld;
+    private readonly Dimension _dimension;
     private readonly ConcurrentDictionary<ChunkCoord, WorldColumn> _columns = new();
     private readonly WorldGenerationBroker _generationBroker;
     private readonly int _generationWorkers;
@@ -58,8 +58,11 @@ sealed class World
     /// <summary>Per-chunk viewer refcount driving eviction (ADR §114) — see <see cref="ChunkResidencyIndex"/>.</summary>
     public ChunkResidencyIndex ChunkResidency { get; } = new();
 
-    /// <summary>Default playable dimension (only one until Nether/End ADR).</summary>
-    public Dimension Overworld => _overworld;
+    /// <summary>Which dimension this world is: its wire id, its terrain generator, its height (ADR §301).</summary>
+    public Dimension Dimension => _dimension;
+
+    /// <summary>The vertical range of this dimension: where a block can be (ADR §301).</summary>
+    public DimensionHeight Height => _dimension.Height;
 
     /// <summary>Columns resident in RAM now.</summary>
     public int LoadedColumnCount => _columns.Count;
@@ -78,7 +81,7 @@ sealed class World
     public int SyncLoadCount => Volatile.Read(ref _syncLoads);
 
     /// <summary>Feet Y for join/respawn above generated terrain at (x,z) — ignores player edits.</summary>
-    public int SampleSpawnFeetY(int x, int z) => _overworld.Terrain.SampleSpawnFeetY(x, z);
+    public int SampleSpawnFeetY(int x, int z) => _dimension.Terrain.SampleSpawnFeetY(x, z);
 
     /// <summary>
     /// The world spawn block (ADR §219): the terrain surface at the origin. A first join and every respawn stand on its centre, and
@@ -89,7 +92,7 @@ sealed class World
     /// <summary>Where a player stands at the world spawn: the centre of <see cref="SpawnBlock"/>, as Falcon's getSpawnPositionForPlayer.</summary>
     public (float X, float Y, float Z) SpawnFeet => (SpawnBlock.X + 0.5f, SpawnBlock.Y, SpawnBlock.Z + 0.5f);
 
-    public OverworldBiomeKind SampleBiome(int x, int z) => _overworld.Terrain.SampleBiome(x, z);
+    public OverworldBiomeKind SampleBiome(int x, int z) => _dimension.Terrain.SampleBiome(x, z);
 
     public World(
         IChunkStorage storage,
@@ -97,20 +100,30 @@ sealed class World
         ITerrainProvider? terrain = null,
         WorldGenerationDiagnostics? generationDiagnostics = null,
         int generationWorkers = 1,
-        Level? level = null)
+        Level? level = null,
+        int dimensionId = Dimension.OverworldWireId)
     {
         if (generationWorkers is < 1 or > 64)
             throw new ArgumentOutOfRangeException(nameof(generationWorkers), generationWorkers, "Generation workers must be 1..64.");
 
         _storage = storage;
+        _dimension = dimensionId switch
+        {
+            Dimension.OverworldWireId => Dimension.CreateOverworld(terrain ?? FlatTerrainProvider.Instance),
+            Dimension.NetherWireId => Dimension.CreateNether(terrain ?? throw new ArgumentNullException(nameof(terrain), "The Nether needs its generator.")),
+            Dimension.EndWireId => Dimension.CreateEnd(terrain ?? throw new ArgumentNullException(nameof(terrain), "The End needs its generator.")),
+            _ => throw new ArgumentOutOfRangeException(nameof(dimensionId), dimensionId, "Not a dimension id."),
+        };
         // A dimension made without a level (a test, a tool) gets a level of its own, as its overworld.
         Level = level ?? new Level();
         Level.Adopt(this);
-        _overworld = Dimension.CreateOverworld(terrain ?? FlatTerrainProvider.Instance);
         _logger = logger;
         _writes = new WriteBehind(logger);
         Environment = new WorldEnvironment(this);
-        Persistence = new PlayerPersistence(storage, _writes) { Logger = logger };
+        // What a player keeps is the level's: every dimension shares the overworld's, so a player is saved once, with its dimension.
+        Persistence = ReferenceEquals(Level.Overworld, this)
+            ? new PlayerPersistence(storage, _writes) { Logger = logger }
+            : Level.Overworld.Persistence;
         _generationDiagnostics = generationDiagnostics;
         _generationWorkers = generationWorkers;
         _generationBroker = new WorldGenerationBroker(generationWorkers, GenerateColumnCoreAsync, generationDiagnostics);
@@ -208,7 +221,7 @@ sealed class World
         try
         {
             if (_columns.TryGetValue(coord, out var resident)) return resident;
-            var stored = await _storage.GetColumnAsync(coord, CancellationToken.None).ConfigureAwait(false);
+            var stored = await _storage.GetColumnAsync(coord, _dimension.WireId, CancellationToken.None).ConfigureAwait(false);
             var column = Publish(BuildColumn(coord, stored));
             _ = column.GetWire(); // serialise here, on the worker, so the tick that queues it for a client finds the bytes ready
             return column;
@@ -230,10 +243,10 @@ sealed class World
             var lost = new List<string>();
             try
             {
-                var column = ColumnCodec.Decode(stored, coord, _overworld.WireId, Blocks.Palette, lost);
+                var column = ColumnCodec.Decode(stored, coord, _dimension.WireId, Blocks.Palette, lost);
                 if (lost.Count > 0)
                 {
-                    RecordQuarantine.Keep(_storage, RecordKey.Column(coord), stored);
+                    RecordQuarantine.Keep(_storage, RecordKey.Column(coord, _dimension.WireId), stored);
                     _logger?.Warning(
                         $"Stored column {coord.X},{coord.Z} has what this build cannot read ({string.Join(", ", lost.Distinct().Take(5))}" +
                         $"{(lost.Count > 5 ? ", ..." : "")}); its original bytes are quarantined and the rest is loaded.");
@@ -244,15 +257,15 @@ sealed class World
             catch (Exception exception) when (exception is InvalidDataException or FormatException or EndOfStreamException
                                                   or ArgumentException or OverflowException or IOException)
             {
-                RecordQuarantine.Keep(_storage, RecordKey.Column(coord), stored);
+                RecordQuarantine.Keep(_storage, RecordKey.Column(coord, _dimension.WireId), stored);
                 _logger?.Warning(
                     $"Stored column {coord.X},{coord.Z} is unreadable ({exception.Message}); its bytes are quarantined and it is regenerated.");
             }
         }
 
         _generationDiagnostics?.RecordGenerated();
-        var terrain = _overworld.Terrain.GetBaseColumn(coord.X, coord.Z);
-        var generated = new WorldColumn(coord, _overworld.WireId, terrain.BiomeNetworkId);
+        var terrain = _dimension.Terrain.GetBaseColumn(coord.X, coord.Z);
+        var generated = new WorldColumn(coord, _dimension.WireId, terrain.BiomeNetworkId);
         for (var i = 0; i < terrain.Sections.Length; i++)
             if (terrain.Sections[i] is { } section) generated.SetSection(i, section);
         return generated;
@@ -288,7 +301,7 @@ sealed class World
         if (WorldThread.IsGameLoop) return null;
 
         Interlocked.Increment(ref _syncLoads);
-        var stored = _storage.GetColumnAsync(coord).AsTask().GetAwaiter().GetResult();
+        var stored = _storage.GetColumnAsync(coord, _dimension.WireId).AsTask().GetAwaiter().GetResult();
         return Publish(BuildColumn(coord, stored));
     }
 
@@ -376,7 +389,7 @@ sealed class World
     /// it reads as <see cref="UnknownEdgeRuntimeId"/> (ADR §183).
     /// </summary>
     public int GetBlock(int x, int y, int z) =>
-        !WorldColumn.InRange(y) ? Blocks.Air : ColumnAt(x, z) is { } column ? column.Get(x, y, z) : UnknownEdgeRuntimeId;
+        !Height.Contains(y) ? Blocks.Air : ColumnAt(x, z) is { } column ? column.Get(x, y, z) : UnknownEdgeRuntimeId;
 
     /// <summary>
     /// The block in one layer of a cell (ADR §189): <see cref="BlockLayer.Main"/> is <see cref="GetBlock(int, int, int)"/>;
@@ -384,7 +397,7 @@ sealed class World
     /// </summary>
     public int GetBlock(int x, int y, int z, BlockLayer layer) =>
         layer == BlockLayer.Main ? GetBlock(x, y, z)
-        : WorldColumn.InRange(y) && ColumnAt(x, z) is { } column ? column.Get(x, y, z, BlockLayer.Liquid) : Blocks.Air;
+        : Height.Contains(y) && ColumnAt(x, z) is { } column ? column.Get(x, y, z, BlockLayer.Liquid) : Blocks.Air;
 
     /// <summary>
     /// The fluid at a cell, whichever layer holds it: the main block's (water, lava) or the water a waterlogged block holds (ADR §189).
@@ -401,7 +414,7 @@ sealed class World
     public bool TryGetBlock(int x, int y, int z, out int runtimeId)
     {
         runtimeId = Blocks.Air;
-        if (!WorldColumn.InRange(y)) return true;
+        if (!Height.Contains(y)) return true;
         if (!_columns.TryGetValue(new ChunkCoord(ToChunk(x), ToChunk(z)), out var column)) return false;
         runtimeId = column.Get(x, y, z);
         return true;
@@ -417,7 +430,7 @@ sealed class World
     /// <summary>As above; <paramref name="flags"/> says what the write sets in motion (see <see cref="SetBlockFlags"/>).</summary>
     public bool TrySetBlock(int x, int y, int z, int blockRuntimeId, SetBlockFlags flags)
     {
-        if (!WorldColumn.InRange(y) || ColumnAt(x, z) is not { } column) return false;
+        if (!Height.Contains(y) || ColumnAt(x, z) is not { } column) return false;
         column.Set(x, y, z, blockRuntimeId);
         KeepLiquidLayer(column, x, y, z, blockRuntimeId);
         if ((flags & SetBlockFlags.NotifyNeighbors) != 0)
@@ -436,7 +449,7 @@ sealed class World
     /// </summary>
     public bool TrySetLiquid(int x, int y, int z, int liquidRuntimeId)
     {
-        if (!WorldColumn.InRange(y) || ColumnAt(x, z) is not { } column) return false;
+        if (!Height.Contains(y) || ColumnAt(x, z) is not { } column) return false;
         var isAir = Blocks.IsAir(liquidRuntimeId);
         if (!isAir && (Blocks.FluidOf(liquidRuntimeId) != FluidType.Water || !Blocks.CanHoldWater(column.Get(x, y, z)))) return false;
         column.Set(x, y, z, liquidRuntimeId, BlockLayer.Liquid);
@@ -463,7 +476,7 @@ sealed class World
     private void NoticeGravity(int x, int y, int z, int blockRuntimeId)
     {
         if (Blocks.IsGravity(blockRuntimeId)) _ = GravityPending.TryNotice(x, y, z);
-        if (y + 1 <= WorldColumn.MaxY && Blocks.IsGravity(GetBlock(x, y + 1, z))) _ = GravityPending.TryNotice(x, y + 1, z);
+        if (y + 1 <= Height.MaxY && Blocks.IsGravity(GetBlock(x, y + 1, z))) _ = GravityPending.TryNotice(x, y + 1, z);
     }
 
     /// <summary>
@@ -474,14 +487,14 @@ sealed class World
     {
         if (!TrySetBlock(x, y, z, blockRuntimeId))
             throw new InvalidOperationException(
-                $"Block {x},{y},{z} is outside the world's height ({WorldColumn.MinY}..{WorldColumn.MaxY}) or its column is not resident on the game loop.");
+                $"Block {x},{y},{z} is outside the world's height ({Height.MinY}..{Height.MaxY}) or its column is not resident on the game loop.");
     }
 
     // ---- block entities ----
 
     /// <summary>The block entity of a cell, or null. Off the game loop a missing column is loaded; on the loop it has no entity.</summary>
     public BlockEntity? GetBlockEntity(int x, int y, int z) =>
-        WorldColumn.InRange(y) && ColumnAt(x, z) is { } column && column.TryGetEntity(x, y, z, out var entity) ? entity : null;
+        Height.Contains(y) && ColumnAt(x, z) is { } column && column.TryGetEntity(x, y, z, out var entity) ? entity : null;
 
     public bool TryGetBlockEntity<T>(int x, int y, int z, out T entity) where T : BlockEntity
     {
@@ -530,7 +543,7 @@ sealed class World
         // Cleared before encoding: an edit that lands while the blob is being built marks it dirty again.
         column.ClearDirty();
         var blob = ColumnCodec.Encode(column, Blocks.Palette);
-        _writes.Observe(_storage.PutColumnAsync(column.Coord, blob), "PutColumn");
+        _writes.Observe(_storage.PutColumnAsync(column.Coord, _dimension.WireId, blob), "PutColumn");
     }
 
     /// <summary>

@@ -153,7 +153,7 @@ public sealed class EnvironmentPolicyTests
             for (var dy = blast.Min; dy <= blast.Max; dy++)
                 for (var dz = blast.Min; dz <= blast.Max; dz++)
                 {
-                    if (!WorldColumn.InRange(blast.Cy + dy)) continue;
+                    if (!DimensionHeight.Overworld.Contains(blast.Cy + dy)) continue;
                     var block = blast.Fx.World.GetBlock(blast.Cx + dx, blast.Cy + dy, blast.Cz + dz);
                     if (PastTheBlast(dx, dy, dz)) Assert.Equal(Blocks.Dirt, block);
                     else if (block == Blocks.Air) carved++;
@@ -176,7 +176,7 @@ public sealed class EnvironmentPolicyTests
             for (var dy = blast.Min; dy <= blast.Max; dy++)
                 for (var dz = blast.Min; dz <= blast.Max; dz++)
                 {
-                    if (!WorldColumn.InRange(blast.Cy + dy)) continue;
+                    if (!DimensionHeight.Overworld.Contains(blast.Cy + dy)) continue;
                     var block = blast.Fx.World.GetBlock(blast.Cx + dx, blast.Cy + dy, blast.Cz + dz);
                     var protectedCell = dx >= 0;
                     if (protectedCell) Assert.NotEqual(Blocks.Air, block); // nothing inside the region is touched
@@ -195,7 +195,7 @@ public sealed class EnvironmentPolicyTests
         for (var dx = blast.Min; dx <= blast.Max; dx++)
             for (var dy = blast.Min; dy <= blast.Max; dy++)
                 for (var dz = blast.Min; dz <= blast.Max; dz++)
-                    if (WorldColumn.InRange(blast.Cy + dy))
+                    if (DimensionHeight.Overworld.Contains(blast.Cy + dy))
                         Assert.Equal(Blocks.Dirt, blast.Fx.World.GetBlock(blast.Cx + dx, blast.Cy + dy, blast.Cz + dz));
     }
 }

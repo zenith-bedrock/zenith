@@ -62,6 +62,7 @@ public sealed class WorldWriterInventoryTests
         [("Zenith.Gameplay.WorldInteraction.BlockUpdateSystem", "Evaluate")] = new(Kind.EnvironmentPoliced, "SupportLoss (neighbour-driven reshape)"),
         [("Zenith.Gameplay.WorldInteraction.RandomTicks.RandomTickContext", "TrySet")] = new(Kind.EnvironmentPoliced, "per behaviour: see RandomTickWriters"),
         [("Zenith.Gameplay.Entities.LightningSystem", "TryIgniteCell")] = new(Kind.EnvironmentPoliced, "Fire (lightning bolt ground ignition)"),
+        [("Zenith.Gameplay.WorldInteraction.Portals.PortalSystem", "Write")] = new(Kind.EnvironmentPoliced, "Portal (a crossing's destination frame or End platform, every cell asked first; PortalTests)"),
         [("Zenith.Gameplay.Entities.PotionSplash", "TryExtinguishCell")] = new(Kind.EnvironmentPoliced, "FluidFlow (water bottle splash dousing fire)"),
         [("Zenith.Gameplay.Inventory.FurnaceSystem", "UpdateLit")] = new(Kind.EnvironmentPoliced, "Smelting (a furnace lighting up or going out)"),
 
