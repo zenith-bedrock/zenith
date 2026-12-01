@@ -58,11 +58,24 @@ static class BedrockCommandAdapter
         return new AvailableCommandParameter(argument.Name, type, argument.Optional);
     }
 
+    /// <summary>
+    /// The client keys enums by name, so two different enums must not share one (ADR §212): /effect's two "action" enums and
+    /// /diagnostics' used to. An enum with the same name and the same values is reused; a name already taken by other values gets a
+    /// numbered suffix.
+    /// </summary>
     private static int AddFixedEnum(AvailableCommandsPacket packet, string name, IEnumerable<string> values)
     {
-        var index = packet.Enums.Count;
-        packet.Enums.Add(AddEnum(packet, name, values));
-        return index;
+        var candidate = AddEnum(packet, name, values);
+        for (var suffix = 2; ; suffix++)
+        {
+            var existing = packet.Enums.FindIndex(e => e.Name == candidate.Name);
+            if (existing < 0) break;
+            if (packet.Enums[existing].ValueIndices.SequenceEqual(candidate.ValueIndices)) return existing;
+            candidate = candidate with { Name = $"{name}{suffix}" };
+        }
+
+        packet.Enums.Add(candidate);
+        return packet.Enums.Count - 1;
     }
 
     private static AvailableCommandEnum AddEnum(AvailableCommandsPacket packet, string name, IEnumerable<string> values)

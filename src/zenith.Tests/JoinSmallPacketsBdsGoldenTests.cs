@@ -61,6 +61,45 @@ public class JoinSmallPacketsBdsGoldenTests
     public void Command_string_parameters_use_the_bds_type() =>
         Assert.Equal(0x38u, Zenith.Session.BedrockCommandAdapter.String);
 
+    /// <summary>ADR §212: the spawn status is a big-endian int32, 3.</summary>
+    [Fact]
+    public void PlayStatus_player_spawn_matches_bds() =>
+        Assert.Equal(StartGameBdsGoldenTests.Fixture("054_play_status.bin"),
+            Body(new PlayStatusPacket { Status = PlayStatusPacket.PlayerSpawn }, (int)ProtocolInfo.PLAY_STATUS_PACKET));
+
+    /// <summary>
+    /// ADR §212: the three Respawn bodies BDS sent (searching twice, then ready). The position is BDS's world, so the test reads it from
+    /// the capture and checks that Zenith lays the same values out the same way.
+    /// </summary>
+    [Theory]
+    [InlineData("048_respawn.bin")]
+    [InlineData("049_respawn.bin")]
+    [InlineData("052_respawn.bin")]
+    public void Respawn_matches_bds(string fixture)
+    {
+        var body = StartGameBdsGoldenTests.Fixture(fixture);
+        var packet = new RespawnPacket
+        {
+            PositionX = BitConverter.ToSingle(body, 0),
+            PositionY = BitConverter.ToSingle(body, 4),
+            PositionZ = BitConverter.ToSingle(body, 8),
+            State = body[12],
+            EntityRuntimeId = body[13]
+        };
+        Assert.True(packet.State <= RespawnPacket.StateClientReadyToSpawn);
+        Assert.Equal(body, Body(packet, (int)ProtocolInfo.RESPAWN_PACKET));
+    }
+
+    /// <summary>ADR §212: BDS's 39 game rules decode, consume every byte and re-encode to the same bytes.</summary>
+    [Fact]
+    public void GameRulesChanged_round_trips_the_bds_rules()
+    {
+        var body = StartGameBdsGoldenTests.Fixture("030_game_rules_changed.bin");
+        var packet = StartGameBdsGoldenTests.DecodeBody<GameRulesChangedPacket>(body);
+        Assert.Equal(39, packet.Rules.Count);
+        Assert.Equal(body, StartGameBdsGoldenTests.EncodeBody(packet));
+    }
+
     [Fact]
     public void SetHealth_matches_bds() =>
         Assert.Equal(new byte[] { 0x28 }, Body(new SetHealthPacket { Health = 20 }, (int)ProtocolInfo.SET_HEALTH_PACKET));

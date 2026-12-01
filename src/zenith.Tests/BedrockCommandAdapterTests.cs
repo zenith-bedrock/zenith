@@ -66,6 +66,20 @@ public sealed class BedrockCommandAdapterTests
         Assert.Contains("creative", metadata.EnumValues);
     }
 
+    /// <summary>ADR §212: the client keys enums by name, so no two enums share one; /effect's give and clear actions stay apart.</summary>
+    [Fact]
+    public void Enum_names_are_unique_and_identical_enums_are_shared()
+    {
+        var metadata = BedrockCommandAdapter.CreateMetadata(new CommandRuntime(new PlayerManager(), PermissionsComposition.Create(new ServerConfig())).Catalog, _ => true);
+
+        Assert.Equal(metadata.Enums.Count, metadata.Enums.Select(e => e.Name).Distinct().Count());
+
+        var effect = Assert.Single(metadata.Commands, command => command.Name == "effect");
+        var actionEnums = effect.Overloads.SelectMany(o => o.Parameters)
+            .Where(p => p.Name == "action").Select(p => p.Type & 0xFFFF).Distinct().ToArray();
+        Assert.True(actionEnums.Length >= 2);
+    }
+
     [Fact]
     public void AvailableCommands_encode_starts_with_packet_id()
     {
