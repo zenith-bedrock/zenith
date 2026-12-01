@@ -79,6 +79,10 @@ static class ItemCapabilities
     public static bool IsGlassBottle(ItemPalette palette, StackId stackId) =>
         stackId.IsItem && palette.TryGetName(stackId.Value, out var name) && name == ItemNames.GlassBottle;
 
+    /// <summary>The rideable minecart's item, which puts a minecart on a rail (ADR §405).</summary>
+    public static bool IsMinecart(ItemPalette palette, StackId stackId) =>
+        stackId.IsItem && palette.TryGetName(stackId.Value, out var name) && name == ItemNames.Minecart;
+
     private sealed class FoodAndPotionConsumable : IConsumableItem
     {
         public bool TryPlanConsume(ItemPalette palette, StackId stackId, out ConsumableUsePlan plan)

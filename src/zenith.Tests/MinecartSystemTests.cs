@@ -53,13 +53,16 @@ public sealed class MinecartSystemTests
     }
 
     [Fact]
-    public void Interacting_mounts_the_rider_and_the_cart_creeps_forward()
+    public void Interacting_mounts_the_rider_and_walking_forward_starts_the_cart_on_its_rail()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("rider");
-        player.Yaw = 0f;
+        player.Yaw = 0f; // +Z
         var system = new MinecartSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
-        var id = system.SpawnMinecart(player.PositionX + 1, player.PositionY, player.PositionZ);
+        // ADR §405: a rider steers nothing; walking forward nudges a stopped minecart along its rail.
+        var (railX, railY) = ((int)MathF.Floor(player.PositionX + 1), (int)MathF.Floor(player.PositionY));
+        for (var z = -10; z <= 10; z++) fx.World.SetBlock(railX, railY, z, RailTests.Rail(direction: RailShape.NorthSouth));
+        var id = system.SpawnMinecart(railX + 0.5f, railY, player.PositionZ);
 
         player.Intents.SubmitInteractIntent(ActorUniqueId(system, id));
         system.Tick(fx.Clock, fx.Players.Online);
@@ -69,11 +72,15 @@ public sealed class MinecartSystemTests
         Assert.Equal(player.RuntimeId, Occupant(system, id));
 
         var start = Pos(system, id);
+        system.Tick(fx.Clock, fx.Players.Online);
+        Assert.Equal(start.Z, Pos(system, id).Z, 3); // no forward input: it stays
+
+        player.RiderForward = 1f;
         for (var i = 0; i < 10; i++)
             system.Tick(fx.Clock, fx.Players.Online);
 
         var moved = Pos(system, id);
-        Assert.True(moved.X != start.X || moved.Z != start.Z); // steered forward by the rider's Yaw
+        Assert.True(moved.Z > start.Z);
         Assert.Equal(moved.X, player.PositionX); // rider's authoritative position follows the cart
         Assert.Equal(moved.Z, player.PositionZ);
     }

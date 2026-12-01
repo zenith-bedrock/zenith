@@ -115,6 +115,8 @@ public class ArchitectureBoundaryTests
             ["Exhaustion"] = [Hunger, "Zenith.Gameplay.Survival.PlayerDamage", "Zenith.Gameplay.WorldInteraction.BlockEditSystem", PlayerType],
             // Cross-system signals with exactly one producer.
             ["RidingEntityId"] = [Minecart],
+            // A rider's forward input, read by the minecart it rides (ADR §405).
+            ["RiderForward"] = [Movement],
             ["LastVillagerAttack"] = [PlayerType, "Zenith.Gameplay.Entities.VillagerSystem"],
             // Hotbar selection (ADR §80) is applied on the loop once the client's claim about the slot is checked (ADR §183).
             ["SelectedHotbarSlot"] = ["Zenith.Gameplay.Inventory.HeldActionSystem"],

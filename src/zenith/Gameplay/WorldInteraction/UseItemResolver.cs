@@ -110,6 +110,16 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             return;
         }
 
+        // A minecart item on a rail puts a minecart there (ADR §405).
+        if (stack.Count > 0 && ItemCapabilities.IsMinecart(palette, stack.Id) && RailShape.IsRail(clicked))
+        {
+            if (!player.Intents.SubmitItemUse(ItemUseIntent.OnBlock(hotbarSlot, stack.Id, blockX, blockY, blockZ, blockFace)))
+                log?.Debug($"Dropped minecart use from {player.Username}: queue full.");
+            else
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Build);
+            return;
+        }
+
         // A campfire takes food to cook and is put out by a shovel (ADR §188); neither is a block a player places.
         if (stack.Count > 0 && Campfires.UseOf(clicked, stack.Id, FurnaceRecipes.Current) != Campfires.Use.None)
         {

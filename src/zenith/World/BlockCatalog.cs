@@ -58,7 +58,10 @@ enum BlockKind : byte
     SnowLayer,
 
     /// <summary>Its front faces the player who placed it (cardinal direction from the yaw): furnaces, blast furnaces, smokers.</summary>
-    Facing
+    Facing,
+
+    /// <summary>A rail (ADR §404): stands on a solid block, passable, and joins the rails beside it when placed.</summary>
+    Rail
 }
 
 /// <summary>
@@ -158,7 +161,7 @@ sealed class BlockCatalog
     public bool IsPassable(int runtimeId)
     {
         var kind = KindOf(runtimeId);
-        if (kind is BlockKind.Plant or BlockKind.Crop or BlockKind.Torch) return true;
+        if (kind is BlockKind.Plant or BlockKind.Crop or BlockKind.Torch or BlockKind.Rail) return true;
         if (kind == BlockKind.SnowLayer) return States.Int(runtimeId, StateKeys.SnowHeight) == 0;
         return kind is BlockKind.Door or BlockKind.Trapdoor or BlockKind.FenceGate && States.Bit(runtimeId, StateKeys.Open);
     }

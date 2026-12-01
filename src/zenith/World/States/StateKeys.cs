@@ -52,6 +52,10 @@ static class StateKeys
     public static readonly BitKey SnowCovered = new("covered_bit");
     /// <summary>A campfire that was put out (ADR §188).</summary>
     public static readonly BitKey Extinguished = new("extinguished");
+    /// <summary>A rail's shape, 0..9 (ADR §404): straight, ascending toward a side, or curved; the powered rails use 0..5.</summary>
+    public static readonly IntKey RailDirection = new("rail_direction", 10);
+    /// <summary>A powered, detector or activator rail's power (ADR §404).</summary>
+    public static readonly BitKey RailData = new("rail_data_bit");
     public static readonly BitKey BrewingStandSlotA = new("brewing_stand_slot_a_bit");
     public static readonly BitKey BrewingStandSlotB = new("brewing_stand_slot_b_bit");
     public static readonly BitKey BrewingStandSlotC = new("brewing_stand_slot_c_bit");

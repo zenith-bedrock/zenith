@@ -28,6 +28,7 @@ static class ItemNames
     public const string SplashPotion = "minecraft:splash_potion";
     public const string LingeringPotion = "minecraft:lingering_potion";
     public const string Arrow = "minecraft:arrow";
+    public const string Minecart = "minecraft:minecart";
     public const string BrewingStand = "minecraft:brewing_stand";
     public const string BlazePowder = "minecraft:blaze_powder";
     public const string NetherWart = "minecraft:nether_wart";

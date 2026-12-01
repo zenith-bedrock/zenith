@@ -114,6 +114,9 @@ class Player
     /// <summary>The bow being drawn or the crossbow being loaded (ADR §401). Only <c>RangedWeaponSystem</c> writes it.</summary>
     public RangedDrawState RangedDraw { get; } = new();
 
+    /// <summary>The forward input of the latest movement while riding (ADR §405): a minecart's rider nudges it with it. Written by MovementSystem.</summary>
+    public float RiderForward { get; set; }
+
     /// <summary>What peers were last told about this player (held item, pose, flags).</summary>
     public PlayerReplicatedState Replicated { get; } = new();
 

@@ -20,9 +20,6 @@ sealed class MinecartSystem : ISpecies
 {
     private const float SpawnDistance = 5f;
     private const float InteractDistance = 2.25f;
-    private const float RideForwardImpulse = 0.06f; // Constant creep while occupied — steering comes entirely from the rider's Yaw, not from analog input.
-    private const float FrictionPerTick = 0.9f; // Multiplicative decay — rolls further than a mob's knockback, less abrupt stop.
-    private const float VelocityNegligible = 0.001f;
     private const float AttackDamage = 4f;
     private const float DespawnRadius = 64f;
 
@@ -80,9 +77,7 @@ sealed class MinecartSystem : ISpecies
             if (!_stores.Entities.IsAlive(id)) continue;
             TryHandleMountInteraction(id, online);
             var occupant = ResolveOccupant(id);
-            if (occupant is not null)
-                ApplyRiderSteering(id, occupant);
-            ApplyRollingMotion(id);
+            Move(id, occupant);
             if (occupant is not null)
                 FollowOccupant(id, occupant);
             ReconcileViewers(id, online);
@@ -265,43 +260,20 @@ sealed class MinecartSystem : ISpecies
                 peer.Client.Entity.SendSetActorLink(riderRuntimeId, actorUniqueId, linkType);
     }
 
-    /// <summary>Steering: a constant forward creep along the rider's current look direction — no analog input is trusted while mounted (see MovementSystem's Phase XX carve-out).</summary>
-    private void ApplyRiderSteering(EntityId id, Player.Player rider)
+    /// <summary>
+    /// One tick of the minecart's movement (ADR §405, <see cref="MinecartRails"/>): along a rail or off it, as BDS moves it. A rider steers
+    /// nothing; walking forward only nudges a minecart that has nearly stopped on a rail.
+    /// </summary>
+    private void Move(EntityId id, Player.Player? rider)
     {
-        ref var vel = ref _stores.Velocities.GetRef(id);
-        var yawRad = rider.Yaw * (MathF.PI / 180f);
-        vel.X += -MathF.Sin(yawRad) * RideForwardImpulse;
-        vel.Z += MathF.Cos(yawRad) * RideForwardImpulse;
-    }
-
-    private void ApplyRollingMotion(EntityId id)
-    {
-        if (!_stores.Velocities.TryGet(id, out var vel)) return;
-        if (vel.X == 0f && vel.Z == 0f) return;
-        if (!_stores.Positions.TryGet(id, out var pos)) return;
-
-        var x = pos.X + vel.X;
-        var z = pos.Z + vel.Z;
-        if (GroundMobMovement.IsSupportedGroundCell(_world, x, pos.Y, z))
-        {
-            ref var p = ref _stores.Positions.GetRef(id);
-            p.X = x;
-            p.Z = z;
-            p.Yaw = MathF.Atan2(-vel.X, vel.Z) * (180f / MathF.PI);
-        }
-        else
-        {
-            ref var v0 = ref _stores.Velocities.GetRef(id);
-            v0.X = 0f;
-            v0.Z = 0f;
-            return;
-        }
-
-        ref var v = ref _stores.Velocities.GetRef(id);
-        v.X *= FrictionPerTick;
-        v.Z *= FrictionPerTick;
-        if (MathF.Abs(v.X) < VelocityNegligible) v.X = 0f;
-        if (MathF.Abs(v.Z) < VelocityNegligible) v.Z = 0f;
+        if (!_stores.Positions.TryGet(id, out _) || !_stores.Velocities.TryGet(id, out _)) return;
+        ref var position = ref _stores.Positions.GetRef(id);
+        ref var velocity = ref _stores.Velocities.GetRef(id);
+        ref var occupancy = ref _minecarts.GetRef(id);
+        var drive = rider is null
+            ? new MinecartRails.Drive(Ridden: false)
+            : new MinecartRails.Drive(Ridden: true, RiderForward: rider.RiderForward, RiderYaw: rider.Yaw);
+        MinecartRails.Step(_world, ref position, ref velocity, ref occupancy.OnGround, drive);
     }
 
     /// <summary>

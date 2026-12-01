@@ -29,7 +29,7 @@ sealed class WorldModule(EntityModuleOutputs entities)
         s.Register(new BucketSystem(s.World, s.Players, s.Buckets, s.BlockPolicies, s.Events, s.Durability, s.Spawner));
         s.Register(new ItemUseSystem(
             s.World, s.Players, s.ItemPalette, s.EnvironmentPolicies, s.Entities,
-            entities.Projectiles, entities.Transients, entities.Bodies));
+            entities.Projectiles, entities.Transients, entities.Bodies, s.Spawner));
         // After the held-action step that submits a bow's draw and release (ADR §401).
         s.Register(new RangedWeaponSystem(
             s.World, s.Players, s.ItemPalette, s.EnvironmentPolicies, entities.Projectiles, entities.Transients, entities.Bodies));

@@ -46,7 +46,8 @@ partial class InGameSessionHandler
             sprintStop: packet.InputStopSprinting,
             missedSwing: packet.InputMissedSwing,
             onGround: packet.InputOnGround,
-            inputTick: packet.InputTick);
+            inputTick: packet.InputTick,
+            forward: packet.MoveVectorY);
 
         if (!input.IsSecure())
         {
