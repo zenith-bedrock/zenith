@@ -37,7 +37,8 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
         string biomeName = "",
         IReadOnlyList<GameRule>? gameRules = null,
         int difficulty = StartGamePacket.DefaultDifficulty,
-        IReadOnlyList<StartGamePacket.BlockDefinition>? blocks = null)
+        IReadOnlyList<StartGamePacket.BlockDefinition>? blocks = null,
+        int dimension = DimensionId.Overworld)
     {
         _session.SendDataPacket(new StartGamePacket
         {
@@ -47,6 +48,7 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
                 ? AbilityBits.PlayerPermissionOperator
                 : AbilityBits.PlayerPermissionMember,
             LevelName = levelName,
+            Dimension = dimension,
             EntityId = entityRuntimeId,
             PositionX = x,
             PositionY = y,
@@ -165,6 +167,17 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
     }
 
     public void SendNoPlayerSpawnPoint() => _session.SendDataPacket(SetSpawnPositionPacket.NoPlayerSpawnPoint());
+
+    /// <summary>ChangeDimension with the feet position and no loading screen, as Falcon sends it (ADR §303).</summary>
+    public void SendChangeDimension(int dimensionId, float x, float y, float z, bool respawn) =>
+        _session.SendDataPacket(new ChangeDimensionPacket
+        {
+            Dimension = dimensionId,
+            PositionX = x,
+            PositionY = y,
+            PositionZ = z,
+            Respawn = respawn
+        });
 
     public void SendSpawnComplete()
     {

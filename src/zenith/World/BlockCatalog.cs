@@ -58,7 +58,10 @@ enum BlockKind : byte
     SnowLayer,
 
     /// <summary>Its front faces the player who placed it (cardinal direction from the yaw): furnaces, blast furnaces, smokers.</summary>
-    Facing
+    Facing,
+
+    /// <summary>A nether portal block: stands only while its frame does (ADR §303).</summary>
+    NetherPortal
 }
 
 /// <summary>

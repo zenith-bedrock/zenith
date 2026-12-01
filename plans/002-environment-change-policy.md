@@ -34,6 +34,7 @@ Found by searching `TrySetBlock`/`SetBlock` in `Gameplay` and `Server` (player e
 | Sapling growth | `SaplingGrowthBehavior` (via `tick.TrySet`) | age bit, then a whole tree (about 40 cells) | `Growth` |
 | Leaves decay | `LeavesDecayBehavior` (via `tick.TrySet`) | leaves removed | `Decay` |
 | Grass spread | `GrassSpreadBehavior` (via `tick.TrySet`) | dirt becomes grass | `Spread` |
+| Portal crossing | `PortalSystem.Write` (ADR §303) | builds the destination's nether portal frame or the End's obsidian platform; every cell asked before any is written | `Portal` |
 
 Properties that shape the design:
 

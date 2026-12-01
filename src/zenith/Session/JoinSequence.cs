@@ -81,7 +81,8 @@ static class JoinSequence
         var entity = session.Protocol.Entity;
         var inventory = session.Protocol.Inventory;
         // StartGame's spawn is the world's, not where this player stands (ADR §219): a returning player was told their own position.
-        var (spawnX, spawnY, spawnZ) = player.World.SpawnBlock;
+        // The world spawn is the overworld's, whichever dimension the player joins in (ADR §303).
+        var (spawnX, spawnY, spawnZ) = player.Level.Overworld.SpawnBlock;
 
         world.SendWorldClockState(context.Clock.WorldTime);
         world.SendJoinData(join.JigsawStructures);
@@ -105,7 +106,8 @@ static class JoinSequence
             biomeName: "",
             gameRules: context.Level.Rules.Snapshot,
             difficulty: (int)context.Level.Difficulty.Value,
-            blocks: context.JoinData.StartGameBlocks);
+            blocks: context.JoinData.StartGameBlocks,
+            dimension: player.World.Dimension.WireId);
         world.SendJoinData(join.EntityProperties);
         world.SendJoinData(join.ItemRegistry);
         world.SendNoPlayerSpawnPoint(); // as BDS does at join (capture 024); the world spawn is in StartGame

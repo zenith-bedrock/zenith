@@ -59,6 +59,7 @@ enum KnownBlock
     IronBars,
     EndPortal,
     EndPortalFrame,
+    Portal,
 }
 
 static class KnownBlocks

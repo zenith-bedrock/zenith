@@ -141,6 +141,14 @@ partial class InGameSessionHandler
             return;
         }
 
+        // The client finished loading a dimension (ADR §303); while it loads, action 13 means the same, as Falcon reads it.
+        if (packet.Action == PlayerActionPacket.ActionDimensionChangeSuccess ||
+            (packet.Action == PlayerActionPacket.ActionCreativeDestroy && player.AwaitingDimensionChange))
+        {
+            player.Intents.SubmitDimensionChangeDone();
+            return;
+        }
+
         if (packet.Action == PlayerActionPacket.ActionRespawn)
         {
             if (player.IsDead)

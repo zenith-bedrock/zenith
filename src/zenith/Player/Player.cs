@@ -51,7 +51,7 @@ class Player
     public void AttachClient(Zenith.Gameplay.Ports.IClientChannel client) => _client = client;
 
     private Zenith.Gameplay.Ports.IClientChannel? _client;
-    private readonly World.World? _level;
+    private volatile World.World? _level;
     private readonly ItemPalette? _itemPalette;
 
     /// <summary>The dimension this player is in (ADR §192); gameplay resolves positions and storage against it.</summary>
@@ -62,6 +62,31 @@ class Player
 
     /// <summary>Whether both players stand in the same dimension (ADR §301).</summary>
     public bool SharesDimensionWith(Player other) => ReferenceEquals(_level, other._level);
+
+    /// <summary>
+    /// GameLoop only (ADR §303): places the player in another dimension of its level, standing at the feet position given. The fall
+    /// peak is reset there, so the drop between two dimensions is never a fall. Login uses it to restore a saved dimension.
+    /// </summary>
+    internal void MoveToDimension(World.World destination, float x, float y, float z)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (_level is { } current && !ReferenceEquals(current.Level, destination.Level))
+            throw new InvalidOperationException("A player moves only between the dimensions of its own level.");
+        _level = destination;
+        PositionX = x;
+        PositionY = y;
+        PositionZ = z;
+        FallPeakY = y;
+    }
+
+    private volatile bool _awaitingDimensionChange;
+
+    /// <summary>The client was sent ChangeDimension and has not said it finished loading (ADR §303). Read by the network thread.</summary>
+    internal bool AwaitingDimensionChange => _awaitingDimensionChange;
+
+    internal void BeginDimensionChange() => _awaitingDimensionChange = true;
+
+    internal void CompleteDimensionChange() => _awaitingDimensionChange = false;
 
     /// <summary>The level the player plays in: its game rules, difficulty and weather (ADR §192).</summary>
     public World.Level Level => World.Level;

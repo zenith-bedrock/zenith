@@ -259,7 +259,7 @@ class LoginSessionHandler : ISessionHandler
         if (!world.Persistence.TryLoadPlayerData(
                 player.StorageId, out var px, out var py, out var pz, out var yaw, out var pitch, out var savedMode,
                 out var savedLevel, out var savedPoints,
-                out var savedHealth, out var savedHunger, out var savedSaturation, out var savedExhaustion))
+                out var savedHealth, out var savedHunger, out var savedSaturation, out var savedExhaustion, out var savedDimension))
         {
             // First join: the world spawn's centre (ADR §63, §219).
             (player.PositionX, player.PositionY, player.PositionZ) = world.SpawnFeet;
@@ -278,6 +278,12 @@ class LoginSessionHandler : ISessionHandler
         player.SetGameMode(savedMode);
         player.SetExperience(savedLevel, savedPoints);
         player.HydrateVitals(savedHealth, savedHunger, savedSaturation, savedExhaustion);
+        // A player saved in the Nether or the End comes back there (ADR §300, §303); a level without that dimension keeps the overworld.
+        if (savedDimension != Zenith.World.Dimension.OverworldWireId && world.Level.TryGetDimension(savedDimension, out var savedWorld))
+        {
+            player.MoveToDimension(savedWorld, px, py, pz);
+            world = savedWorld;
+        }
         logger.Info(
             $"Playerdata load hit for '{player.Username}' @ {px:F1},{py:F1},{pz:F1} mode={savedMode} xp={savedLevel}/{savedPoints} " +
             $"hp={savedHealth:F1} hunger={savedHunger:F1}");

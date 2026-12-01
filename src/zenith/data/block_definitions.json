@@ -797,6 +797,7 @@
   "minecraft:poplar_trapdoor":{"kind":"Trapdoor"},
   "minecraft:poplar_wood":{"kind":"Pillar","traits":["WallConnectable","Log"]},
   "minecraft:poppy":{"kind":"Plant","traits":["NeedsSoil"]},
+  "minecraft:portal":{"kind":"NetherPortal","drop":{"count":0}},
   "minecraft:powder_snow":{"kind":"Cube","drop":{"count":0}},
   "minecraft:prismarine":{"kind":"Cube","traits":["WallConnectable"]},
   "minecraft:prismarine_brick_double_slab":{"kind":"DoubleSlab","drop":{"block":"minecraft:prismarine_brick_slab","count":2}},

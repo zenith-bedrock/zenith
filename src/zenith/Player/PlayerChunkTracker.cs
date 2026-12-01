@@ -238,6 +238,27 @@ sealed class PlayerChunkTracker
         return added;
     }
 
+    /// <summary>
+    /// Forgets every column, in flight or sent, and every completed read not yet consumed, and forces a fresh publisher update: the player
+    /// changed dimension (ADR §303), so none of them is the client's terrain any more. Returns the columns forgotten, for the old dimension's
+    /// residency.
+    /// </summary>
+    public List<(int X, int Z)> ForgetAll()
+    {
+        List<(int X, int Z)> forgotten;
+        lock (_gate)
+        {
+            forgotten = [.. _known];
+            _known.Clear();
+            _epoch.Clear();
+            _completedStreams.Clear();
+            _version++;
+        }
+
+        ForcePublisherRefresh();
+        return forgotten;
+    }
+
     public bool PublisherCenterChanged(int chunkX, int chunkZ)
     {
         if (chunkX == LastPublisherChunkX && chunkZ == LastPublisherChunkZ)

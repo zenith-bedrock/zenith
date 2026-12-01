@@ -55,6 +55,8 @@ sealed class WorldModule(EntityModuleOutputs entities)
         // Inventory/blocks may change the selected held stack; replicate the final same-tick state.
         s.Register(new EquipmentSystem());
         s.Register(new JoinSystem());
+        // Before the chunk stream: a player who crosses this tick is streamed by its new dimension's instance (ADR §303).
+        s.Register(new Gameplay.WorldInteraction.Portals.PortalSystem(s.EnvironmentPolicies));
         s.RegisterPerDimension(world => new ChunkStreamSystem(world, s.Diagnostics.Worldgen));
         s.RegisterPerDimension(world => new ChunkResidencySystem(world, s.ChunkResidencySweepIntervalTicks));
         // Last: a departure is announced only after everything this tick that finishes a departed player's work has run.
