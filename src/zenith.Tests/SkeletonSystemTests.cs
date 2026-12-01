@@ -101,9 +101,12 @@ public sealed class SkeletonSystemTests
             slot => slot.Id == loot.Id && slot.Count == loot.Count);
     }
 
-    /// <summary>Phase XXIII — Skeleton previously never moved after spawn; this proves the spacing mechanism, not tuned distances.</summary>
+    /// <summary>
+    /// Phase XXIII gave the skeleton a hand-set 5-block retreat. ADR §229: its keep-distance is the pack's ranged_attack, whose
+    /// attack_range min is 0, so as Falcon's RangedAttackGoal it never backs away; a target seen for less than a second is followed.
+    /// </summary>
     [Fact]
-    public void A_player_closing_inside_the_retreat_range_pushes_the_skeleton_back()
+    public void A_player_close_by_is_not_backed_away_from_the_packs_minimum_radius_is_zero()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("closer");
@@ -112,7 +115,7 @@ public sealed class SkeletonSystemTests
         var projectileSystem = CreateProjectileSystem(fx, stores);
         // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
         var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans());
-        var id = system.SpawnSkeleton(player.PositionX + 3f, player.PositionY, player.PositionZ); // inside the 5-block retreat threshold
+        var id = system.SpawnSkeleton(player.PositionX + 3f, player.PositionY, player.PositionZ); // ADR §229: was inside the old 5-block retreat
 
         Assert.True(system.Stores.Positions.TryGet(id, out var before));
         var distanceBefore = MathF.Abs(before.X - player.PositionX);
@@ -122,11 +125,11 @@ public sealed class SkeletonSystemTests
 
         Assert.True(system.Stores.Positions.TryGet(id, out var after));
         var distanceAfter = MathF.Abs(after.X - player.PositionX);
-        Assert.True(distanceAfter > distanceBefore);
+        Assert.Equal(distanceBefore - MobDefinitions.Skeleton.Movement!.StepPerTick, distanceAfter, 4);
     }
 
     [Fact]
-    public void A_distant_player_within_detection_but_beyond_the_approach_threshold_pulls_the_skeleton_closer()
+    public void A_distant_player_beyond_the_attack_radius_pulls_the_skeleton_closer()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("far");
@@ -135,7 +138,8 @@ public sealed class SkeletonSystemTests
         var projectileSystem = CreateProjectileSystem(fx, stores);
         // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
         var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans());
-        var id = system.SpawnSkeleton(player.PositionX + 15f, player.PositionY, player.PositionZ); // beyond the 10-block approach threshold, within 20-block detection
+        // ADR §229: beyond the pack's attack_range 15, within the target range 16 (the old 10-block approach threshold is gone).
+        var id = system.SpawnSkeleton(player.PositionX + 15.5f, player.PositionY, player.PositionZ);
 
         Assert.True(system.Stores.Positions.TryGet(id, out var before));
         var distanceBefore = MathF.Abs(before.X - player.PositionX);
@@ -145,28 +149,41 @@ public sealed class SkeletonSystemTests
 
         Assert.True(system.Stores.Positions.TryGet(id, out var after));
         var distanceAfter = MathF.Abs(after.X - player.PositionX);
-        Assert.True(distanceAfter < distanceBefore);
+        Assert.Equal(distanceBefore - MobDefinitions.Skeleton.Movement!.StepPerTick, distanceAfter, 4);
     }
 
+    /// <summary>
+    /// ADR §229 (was: held at 7 blocks between the hand-set 5 and 10): as Falcon's RangedAttackGoal, a skeleton follows its target until
+    /// it has seen it for target_in_sight_time (20 ticks), then stands within its attack_range and only turns to face it.
+    /// </summary>
     [Fact]
-    public void A_player_within_the_preferred_band_is_held_at_range_not_approached_or_retreated_from()
+    public void A_player_within_the_attack_radius_is_followed_until_seen_for_a_second_then_held()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("banded");
         player.PositionY = Blocks.FlatSpawnY;
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores);
-        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette);
-        var id = system.SpawnSkeleton(player.PositionX + 7f, player.PositionY, player.PositionZ); // between the 5-block retreat and 10-block approach thresholds
+        // ADR §228: every scan happens here, so it finds its target on the first tick.
+        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans());
+        var id = system.SpawnSkeleton(player.PositionX + 7f, player.PositionY, player.PositionZ);
 
-        Assert.True(system.Stores.Positions.TryGet(id, out var before));
+        for (var tick = 1; tick < MobDefinitions.Skeleton.Ranged!.InSightTicks; tick++)
+        {
+            fx.Clock.Advance();
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
+        Assert.True(system.Stores.Positions.TryGet(id, out var followed));
+        Assert.Equal(7f - 19 * MobDefinitions.Skeleton.Movement!.StepPerTick, followed.X - player.PositionX, 3);
 
-        fx.Clock.Advance();
-        system.Tick(fx.Clock, fx.Players.Online);
-
-        Assert.True(system.Stores.Positions.TryGet(id, out var after));
-        Assert.Equal(before.X, after.X, 3);
-        Assert.Equal(before.Z, after.Z, 3);
+        for (var tick = 0; tick < 40; tick++)
+        {
+            fx.Clock.Advance();
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
+        Assert.True(system.Stores.Positions.TryGet(id, out var held));
+        Assert.Equal(followed.X, held.X, 4);
+        Assert.Equal(followed.Z, held.Z, 4);
     }
 
     /// <summary>

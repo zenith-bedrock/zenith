@@ -38,8 +38,6 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     /// creeper standing at exactly ~3 blocks flicker its Ignited flag on/off every tick.
     /// </summary>
     private const float DefuseDistance = 7f;
-    /// <summary>Damage a player's weapon deals per hit — unrelated to the blast.</summary>
-    private const float MovePerTick = 0.08f;
     private const int FuseDurationTicks = 30; // 1.5s @ 20 TPS, vanilla-parity.
     /// <summary>The pack's <c>minecraft:explode</c> power for a creeper; <c>minecraft:charged_exploding</c> doubles it to 6.</summary>
     private const float ExplosionPower = 3f;
@@ -49,6 +47,8 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     private readonly GroundMobBody _body;
     /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
     private readonly MobTargetSelector _targets;
+    /// <summary>The pack's movement and melee_attack chase (ADR §229).</summary>
+    private readonly MobChase _chase;
     /// <summary>The blast routine; its <see cref="Explosion.Mobs"/> is wired at composition so a creeper hurts other species too.</summary>
     internal Explosion Explosion { get; }
 
@@ -57,6 +57,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     {
         _body = new GroundMobBody(world, stores);
         _targets = _mob.CreateTargetSelector(_body);
+        _chase = _mob.CreateChase(_body);
         Explosion = new Explosion(world, players, stores, environment, random ?? new Random());
     }
 
@@ -92,7 +93,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         else if (DistanceSquared(id, target) > exitThreshold * exitThreshold)
         {
             Defuse(id, online);
-            AdvanceTowardTarget(id, target);
+            _chase.Melee(id, target);
         }
         else
         {
@@ -191,27 +192,6 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     {
         if (!_stores.Positions.TryGet(id, out var pos)) return float.MaxValue;
         return GroundMobBody.DistanceSquared(pos, target); // 3D (ADR §216)
-    }
-
-    /// <summary>Direct approach only (no side-step fallback) — a creeper stalling at an obstacle just re-tries next tick.</summary>
-    private void AdvanceTowardTarget(EntityId id, Player.Player target)
-    {
-        if (!_stores.Positions.TryGet(id, out var pos)) return;
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        var lengthSquared = dx * dx + dz * dz;
-        if (lengthSquared <= 0.0001f) return;
-
-        var length = MathF.Sqrt(lengthSquared);
-        var stepX = pos.X + dx / length * MovePerTick;
-        var stepZ = pos.Z + dz / length * MovePerTick;
-        if (!GroundMobMovement.TryMoveHorizontal(_world, pos.X, pos.Y, pos.Z, stepX, stepZ, out var resolvedY)) return;
-
-        ref var p = ref _stores.Positions.GetRef(id);
-        p.X = stepX;
-        p.Y = resolvedY;
-        p.Z = stepZ;
-        p.Yaw = LookMath.MoveYawTowards(p.Yaw, LookMath.YawTowards(dx, dz), LookMath.DefaultMaxTurnDegreesPerTick);
     }
 
 

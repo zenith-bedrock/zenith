@@ -18,18 +18,19 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("zombie")]
 sealed class ZombieSystem : MobSystem<ZombieState>
 {
-    private float AttackDistance => _mob.Definition.Melee!.Reach;
-    private const float MovePerTick = 0.08f;
 
     private readonly GroundMobBody _body;
     /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
     private readonly MobTargetSelector _targets;
+    /// <summary>The pack's movement and melee chase (ADR §229).</summary>
+    private readonly MobChase _chase;
 
     public ZombieSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
         : base(MobDefinitions.Zombie, world, players, stores, itemPalette, random: random)
     {
         _body = new GroundMobBody(world, stores);
         _targets = _mob.CreateTargetSelector(_body);
+        _chase = _mob.CreateChase(_body);
     }
 
     internal IReadOnlyList<EntityId> Zombies => Entities;
@@ -40,7 +41,7 @@ sealed class ZombieSystem : MobSystem<ZombieState>
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
         if (target is not null)
-            _body.ChaseTarget(id, target, _targets.Profile.MaxRange, AttackDistance, MovePerTick);
+            _chase.Melee(id, target);
         TryAttackPlayer(id, target, clock, online);
         _body.ApplyGravity(id);
     }

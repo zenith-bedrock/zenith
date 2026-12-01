@@ -34,9 +34,12 @@ namespace Zenith.Gameplay.Entities;
 sealed class GolemSystem : MobSystem<GolemState>
 {
     private const float SpawnDistance = 6f;
-    private const float DetectionDistance = 20f;
-    private float AttackDistance => _mob.Definition.Melee!.Reach;
-    private const float MovePerTick = 0.07f;
+    /// <summary>
+    /// How near a villager attack must happen for a golem to take it as its own (ADR §229). BDS's golem defends the village whose
+    /// aggressors it hears about (<c>defend_village_target</c>); Zenith has no villages, so this stands in for the village, and the
+    /// pack has no number for it.
+    /// </summary>
+    private const float ProvokeRadius = 20f;
     private const float EnrageHealthFraction = 0.5f;
     private const int SlamCooldownTicks = 100; // 5s @ 20 TPS.
     private const float SlamRadius = 4f;
@@ -52,12 +55,15 @@ sealed class GolemSystem : MobSystem<GolemState>
     private const int ProvokeWindowTicks = 200; // 10s @ 20 TPS.
 
     private readonly GroundMobBody _body;
+    /// <summary>The pack's movement and melee_box_attack chase (ADR §229).</summary>
+    private readonly MobChase _chase;
     private ulong _currentTick;
 
     public GolemSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette)
         : base(MobDefinitions.Golem, world, players, stores, itemPalette)
     {
         _body = new GroundMobBody(world, stores);
+        _chase = _mob.CreateChase(_body);
     }
 
     internal IReadOnlyList<EntityId> Golems => Entities;
@@ -76,7 +82,7 @@ sealed class GolemSystem : MobSystem<GolemState>
         var target = FindProvokedTarget(id, online);
         if (target is not null)
         {
-            AdvanceTowardTarget(id, target);
+            _chase.Melee(id, target);
             TryAttackPlayer(id, target, clock, online);
         }
         if (state.IsEnraged)
@@ -113,7 +119,8 @@ sealed class GolemSystem : MobSystem<GolemState>
         if (state.TargetPlayerRuntimeId is { } retainedId)
         {
             var retained = _players.GetByRuntimeId(retainedId);
-            if (retained is not null && IsTargetValid(pos, retained))
+            // Falcon's DefendVillageTargetGoal keeps its target within the follow range (ADR §229).
+            if (retained is not null && GroundMobBody.IsTargetValid(pos, retained, _chase.Movement.FollowRange, out _))
                 return retained;
             state.TargetPlayerRuntimeId = null;
         }
@@ -126,40 +133,13 @@ sealed class GolemSystem : MobSystem<GolemState>
 
             var dx = attack.X - pos.X;
             var dz = attack.Z - pos.Z;
-            if (dx * dx + dz * dz > DetectionDistance * DetectionDistance) continue;
+            if (dx * dx + dz * dz > ProvokeRadius * ProvokeRadius) continue;
 
             state.TargetPlayerRuntimeId = player.RuntimeId;
             return player;
         }
 
         return null;
-    }
-
-    private static bool IsTargetValid(Position pos, Player.Player target)
-    {
-        if (!target.IsInGame || target.IsDead) return false;
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        return dx * dx + dz * dz <= DetectionDistance * DetectionDistance;
-    }
-
-    private void AdvanceTowardTarget(EntityId id, Player.Player target)
-    {
-        if (!_stores.Positions.TryGet(id, out var pos)) return;
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        var distanceSquared = dx * dx + dz * dz;
-        if (distanceSquared <= AttackDistance * AttackDistance || distanceSquared <= 0.0001f) return;
-
-        var length = MathF.Sqrt(distanceSquared);
-        var dxn = dx / length;
-        var dzn = dz / length;
-        var distance = MathF.Min(MovePerTick, length - AttackDistance);
-        if (_body.TryMove(id, pos.X + dxn * distance, pos.Z + dzn * distance))
-        {
-            ref var p = ref _stores.Positions.GetRef(id);
-            p.Yaw = LookMath.MoveYawTowards(p.Yaw, LookMath.YawTowards(dxn, dzn), LookMath.DefaultMaxTurnDegreesPerTick);
-        }
     }
 
     private void TryAttackPlayer(EntityId id, Player.Player target, GameClock clock, IReadOnlyList<Player.Player> online) =>

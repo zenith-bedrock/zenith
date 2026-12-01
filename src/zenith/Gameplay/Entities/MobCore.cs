@@ -47,6 +47,13 @@ sealed class MobCore
         Definition.Targeting ?? throw new InvalidDataException($"{MobDefinitions.ResourceName}: '{Definition.Name}' has no targeting."),
         EyeHeight, _random);
 
+    /// <summary>The species' walking from its <c>movement</c> row (ADR §229); a species that walks and has no row is a data error.</summary>
+    public MovementProfile Movement => Definition.Movement
+        ?? throw new InvalidDataException($"{MobDefinitions.ResourceName}: '{Definition.Name}' has no movement.");
+
+    /// <summary>The species' chase toward a player (ADR §229), stopping where its body touches the player's.</summary>
+    public MobChase CreateChase(GroundMobBody body) => new(body, Movement, (Definition.CollisionBox.Width + PlayerWidth) * 0.5f);
+
     public ActorReplication Replication { get; }
 
     /// <summary>Invoked when a matching <c>damage_sensor</c> trigger names an <c>on_damage.event</c> (for example <c>minecraft:become_charged</c>).</summary>

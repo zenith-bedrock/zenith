@@ -108,7 +108,10 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(minecraft:behavior.ranged_attack, ADR 224; hardGroup is Zenith's), targeting (minecraft:behavior.nearest_attackable_target, ADR 228; " +
         "which species have it and the group it lives in are Zenith's: range is within_radius, else minecraft:follow_range, 16 without one; " +
         "playerRange and mustSee are the player entry's max_dist and must_see; forgetTicks is must_see_forget_duration in ticks; reselect is " +
-        "reselect_targets; scanInterval is scan_interval), damageSensor (minecraft:damage_sensor triggers whose event " +
+        "reselect_targets; scanInterval is scan_interval), movement (ADR 229; which species have it, the goal that moves them and the group it " +
+        "lives in are Zenith's: speed is minecraft:movement, speedMultiplier is that goal's speed_multiplier, 1 by default, followRange is " +
+        "minecraft:follow_range, 16 without one), rangedAttack rangeMin and inSightTicks (attack_range min, else attack_radius_min; " +
+        "target_in_sight_time in ticks, 1 s by default; ADR 229), damageSensor (minecraft:damage_sensor triggers whose event " +
         "the server handles, or that have none). The minecart has no BDS entity row: its collisionBox is the vanilla pack's minecart entity's.";
 
     private static (List<JsonObject> Rows, Dictionary<string, string?> TableSources) Mobs(
@@ -191,6 +194,9 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             if (old["targeting"] is JsonObject targeting)
                 row["targeting"] = Targeting(Require(entities, entityName + ".json"), groups, entityName, components, targeting, report);
 
+            if (old["movement"] is JsonObject movement)
+                row["movement"] = Movement(Require(entities, entityName + ".json"), groups, entityName, components, movement);
+
             if (components["minecraft:damage_sensor"]?["triggers"] is { } triggers)
             {
                 var copied = new JsonArray();
@@ -235,6 +241,10 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         var normal = components["minecraft:behavior.ranged_attack"]
             ?? throw new InvalidDataException($"{entityName} has a ranged attack row but no minecraft:behavior.ranged_attack.");
         var hard = Components(entity, [.. groups, hardGroup], entityName)["minecraft:behavior.ranged_attack"]!;
+        // Falcon's rangedSettings: attack_range [min, max] when present, else attack_radius_min and attack_radius (ADR 229).
+        var (rangeMin, range) = normal["attack_range"] is { } attackRange
+            ? ((double)(attackRange["min"] ?? 0), (double)(attackRange["max"] ?? 0))
+            : ((double)(normal["attack_radius_min"] ?? 0), (double)(normal["attack_radius"] ?? 0));
         return new JsonObject
         {
             ["hardGroup"] = hardGroup,
@@ -242,7 +252,10 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             ["intervalMaxTicks"] = Ticks(normal["attack_interval"]?["max"] ?? normal["attack_interval"]?["min"]),
             ["hardIntervalMinTicks"] = Ticks(hard["attack_interval"]?["min"]),
             ["hardIntervalMaxTicks"] = Ticks(hard["attack_interval"]?["max"] ?? hard["attack_interval"]?["min"]),
-            ["range"] = (double)(normal["attack_range"]?["max"] ?? 0),
+            ["range"] = range,
+            ["rangeMin"] = rangeMin,
+            // target_in_sight_time (1 s by default), truncated to ticks as Falcon's truncatedTicks does.
+            ["inSightTicks"] = (int)((double)(normal["target_in_sight_time"] ?? 1.0) * 20),
         };
 
         static int Ticks(JsonNode? seconds) => (int)Math.Round((double)(seconds ?? 0) * 20);
@@ -298,14 +311,42 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         return row;
 
         static double Number(JsonNode? value, double fallback) => value is null ? fallback : (double)value;
+    }
 
-        // Falcon's MobActor::getFollowRange: the component's value, 16 when the entity has none.
-        static double FollowRange(JsonNode? followRange) => followRange switch
+    /// <summary>Falcon's <c>MobActor::getFollowRange</c>: the <c>minecraft:follow_range</c> value, 16 when the entity has none.</summary>
+    private static double FollowRange(JsonNode? followRange) => followRange switch
+    {
+        null => 16,
+        JsonObject o => o["value"] is { } value ? (double)value : 16,
+        _ => (double)followRange,
+    };
+
+    /// <summary>
+    /// How the species walks (ADR 229), from its merged components, or with the row's <c>group</c> merged over them when its goal lives only
+    /// in a group (the spider's <c>minecraft:spider_angry</c>). The row names the goal that moves it (<c>goal</c>, Zenith's choice: the chase
+    /// of a hostile species, the stroll of a passive one). speed is <c>minecraft:movement</c>; speedMultiplier is the goal's
+    /// <c>speed_multiplier</c> (1 by default, as Falcon's <c>BehaviorGoals::_create</c> reads it); followRange is
+    /// <c>minecraft:follow_range</c> (16 without one). A missing movement or goal, or a speed given as a range, fails the run.
+    /// </summary>
+    private static JsonObject Movement(JsonObject entity, string[] groups, string entityName, JsonObject components, JsonObject old)
+    {
+        var goalName = (string?)old["goal"] ?? throw new InvalidDataException($"{entityName}: the movement row names no goal.");
+        var group = (string?)old["group"];
+        var merged = group is null ? components : Components(entity, [.. groups, group], entityName);
+        var goal = merged[goalName] ?? throw new InvalidDataException($"{entityName} has a movement row but no {goalName}.");
+        var speed = merged["minecraft:movement"] switch
         {
-            null => 16,
-            JsonObject o => o["value"] is { } value ? (double)value : 16,
-            _ => (double)followRange,
+            null => throw new InvalidDataException($"{entityName} has a movement row but no minecraft:movement."),
+            JsonObject o when o["value"] is JsonValue value => (double)value,
+            var other => throw new InvalidDataException($"{entityName}: minecraft:movement {other.ToJsonString()} is not a single value."),
         };
+
+        var row = new JsonObject { ["goal"] = goalName };
+        if (group is not null) row["group"] = group;
+        row["speed"] = speed;
+        row["speedMultiplier"] = (double)(goal["speed_multiplier"] ?? 1.0);
+        row["followRange"] = FollowRange(merged["minecraft:follow_range"]);
+        return row;
     }
 
     private static readonly string[] FilterGroups = ["any_of", "all_of", "AND", "OR"];

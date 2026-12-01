@@ -22,8 +22,8 @@ sealed record DamageSensorTrigger(string? Cause, bool DealsDamage, Filter Filter
 /// <summary>
 /// What distinguishes one ECS actor species from another as plain data: its name (used in logs and loot messages; also the
 /// <see cref="MobKind"/> clients are told it is), its
-/// health, the loot table it rolls and the experience a kill gives. Target choice is pack data (ADR §228); the rest of behaviour (movement, attacks) is not yet data and
-/// stays in each species' system.
+/// health, the loot table it rolls and the experience a kill gives. Target choice (ADR §228) and movement (ADR §229) are pack data; the
+/// attacks are not yet data and stay in each species' system.
 /// </summary>
 sealed record MobDefinition(
     string Name, MobKind Kind, float MaxHealth, string LootTable, int KillExperience,
@@ -36,7 +36,8 @@ sealed record MobDefinition(
     (float Width, float Height) CollisionBox = default,
     BreathProfile? Breathable = null,
     RangedAttackProfile? Ranged = null,
-    TargetingProfile? Targeting = null)
+    TargetingProfile? Targeting = null,
+    MovementProfile? Movement = null)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -60,10 +61,17 @@ sealed record MobDefinition(
 
 /// <summary>
 /// The pack's <c>minecraft:behavior.ranged_attack</c> (ADR §224): ticks between shots, chosen within [min, max] by the target's distance
-/// over the attack range, the same on the species' Hard form, and the range in blocks.
+/// over the attack range, the same on the species' Hard form, and the range in blocks. The goal's movement (ADR §229): it backs away
+/// from a target nearer than <see cref="RangeMin"/>, and holds its ground only with the target within <see cref="Range"/> and in sight
+/// for at least <see cref="InSightTicks"/> ticks.
 /// </summary>
-sealed record RangedAttackProfile(int IntervalMinTicks, int IntervalMaxTicks, int HardIntervalMinTicks, int HardIntervalMaxTicks, float Range)
+sealed record RangedAttackProfile(
+    int IntervalMinTicks, int IntervalMaxTicks, int HardIntervalMinTicks, int HardIntervalMaxTicks, float Range,
+    float RangeMin = 0f, int InSightTicks = RangedAttackProfile.DefaultInSightTicks)
 {
+    /// <summary><c>target_in_sight_time</c>'s default, 1 s.</summary>
+    public const int DefaultInSightTicks = 20;
+
     /// <summary>The interval for a target <paramref name="distance"/> away, as Falcon's RangedAttackGoal: lerped over the range, floored.</summary>
     public int IntervalTicks(float distance, bool hard)
     {
@@ -88,6 +96,17 @@ sealed record TargetingProfile(float Range, float PlayerRange, bool MustSee, int
 {
     /// <summary>The farthest a target can be: a chosen one is within <see cref="PlayerRange"/>, a kept one within <see cref="Range"/>.</summary>
     public float MaxRange => MathF.Max(Range, PlayerRange);
+}
+
+/// <summary>
+/// How a species walks (ADR §229): the pack's <c>minecraft:movement</c> (<see cref="Speed"/>), the <c>speed_multiplier</c> of the goal
+/// that moves it (its chase, or a passive species' stroll), and <c>minecraft:follow_range</c> (how far a melee chaser follows its target,
+/// as Falcon's <c>MeleeAttackGoal::canUse</c>).
+/// </summary>
+sealed record MovementProfile(float Speed, float SpeedMultiplier, float FollowRange)
+{
+    /// <summary>Blocks a tick on level ground: the goal's speed walked as Falcon's controls walk it (<see cref="GroundMobMovement.WalkStepPerTick"/>).</summary>
+    public float StepPerTick => GroundMobMovement.WalkStepPerTick(Speed * SpeedMultiplier);
 }
 
 /// <summary>
@@ -194,7 +213,8 @@ static class MobDefinitions
             var breath = ParseBreathable(name, entry);
             var ranged = entry.TryGetProperty("rangedAttack", out var rangedElement) ? ParseRanged(name, rangedElement) : null;
             var targeting = entry.TryGetProperty("targeting", out var targetingElement) ? ParseTargeting(name, targetingElement) : null;
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath, ranged, targeting)))
+            var movement = entry.TryGetProperty("movement", out var movementElement) ? ParseMovement(name, movementElement) : null;
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath, ranged, targeting, movement)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -214,10 +234,21 @@ static class MobDefinitions
     {
         int Ticks(string field) => element.GetProperty(field).GetInt32();
         var profile = new RangedAttackProfile(Ticks("intervalMinTicks"), Ticks("intervalMaxTicks"), Ticks("hardIntervalMinTicks"),
-            Ticks("hardIntervalMaxTicks"), element.GetProperty("range").GetSingle());
+            Ticks("hardIntervalMaxTicks"), element.GetProperty("range").GetSingle(), element.GetProperty("rangeMin").GetSingle(), Ticks("inSightTicks"));
         if (profile.IntervalMinTicks <= 0 || profile.IntervalMaxTicks < profile.IntervalMinTicks || profile.HardIntervalMinTicks <= 0 ||
-            profile.HardIntervalMaxTicks < profile.HardIntervalMinTicks || !(profile.Range > 0f))
+            profile.HardIntervalMaxTicks < profile.HardIntervalMinTicks || !(profile.Range > 0f) || !(profile.RangeMin >= 0f) ||
+            profile.RangeMin > profile.Range || profile.InSightTicks < 0)
             throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible rangedAttack {profile}.");
+        return profile;
+    }
+
+    private static MovementProfile ParseMovement(string name, JsonElement element)
+    {
+        var profile = new MovementProfile(element.GetProperty("speed").GetSingle(), element.GetProperty("speedMultiplier").GetSingle(),
+            element.GetProperty("followRange").GetSingle());
+        if (!(profile.Speed > 0f) || !float.IsFinite(profile.Speed) || !(profile.SpeedMultiplier > 0f) || !float.IsFinite(profile.SpeedMultiplier) ||
+            !(profile.FollowRange > 0f) || !float.IsFinite(profile.FollowRange))
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible movement {profile}.");
         return profile;
     }
 

@@ -5,9 +5,8 @@ namespace Zenith.Gameplay.Entities;
 
 /// <summary>
 /// How a walking actor moves through the world: one step if the terrain allows it, falling and landing, and the plain
-/// "walk toward a player, sliding around obstacles" chase. Target choice is <see cref="MobTargetSelector"/> (ADR §228). These were copied
-/// verbatim into Zombie, Spider, Golem, Skeleton, Creeper and Cow; a species keeps only its decisions (when to chase,
-/// how far, how fast) and passes them in. Terrain validity itself stays in <see cref="GroundMobMovement"/>.
+/// "walk toward a player, sliding around obstacles" chase. Target choice is <see cref="MobTargetSelector"/> (ADR §228); when to chase,
+/// how far and how fast is <see cref="MobChase"/>, from the pack (ADR §229). Terrain validity itself stays in <see cref="GroundMobMovement"/>.
 /// </summary>
 sealed class GroundMobBody(World.World world, EntityRuntime stores)
 {
@@ -79,20 +78,46 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores)
     }
 
     /// <summary>
-    /// One step toward <paramref name="target"/>, stopping at <paramref name="stopDistance"/>: straight first, then sliding to either
-    /// side when blocked; turns the actor toward the way it moved.
+    /// One step of <paramref name="step"/> blocks toward <paramref name="target"/> while it is within <paramref name="maxRange"/> in 3D,
+    /// stopping when it is <paramref name="stopDistance"/> away horizontally: straight first, then sliding to either side when blocked;
+    /// turns the actor toward the way it moved.
     /// </summary>
-    public void ChaseTarget(EntityId id, Player.Player target, float detectionDistance, float stopDistance, float movePerTick)
+    public void ChaseTarget(EntityId id, Player.Player target, float maxRange, float stopDistance, float step)
     {
         if (!stores.Positions.TryGet(id, out var pos)) return;
-        if (!IsTargetValid(pos, target, detectionDistance, out var best) ||
-            best <= stopDistance * stopDistance || best <= 0.0001f)
-            return;
+        if (!IsTargetValid(pos, target, maxRange, out _)) return;
 
-        var length = MathF.Sqrt(best);
-        var dxn = (target.PositionX - pos.X) / length;
-        var dzn = (target.PositionZ - pos.Z) / length;
-        var distance = MathF.Min(movePerTick, length - stopDistance);
+        var dx = target.PositionX - pos.X;
+        var dz = target.PositionZ - pos.Z;
+        var length = MathF.Sqrt(dx * dx + dz * dz);
+        if (length <= stopDistance || length <= 0.01f) return;
+        StepAlong(id, pos, dx / length, dz / length, MathF.Min(step, length - stopDistance));
+    }
+
+    /// <summary>One step of at most <paramref name="step"/> blocks straight away from <paramref name="target"/>, until <paramref name="distance"/> blocks are covered.</summary>
+    public void MoveAway(EntityId id, Player.Player target, float distance, float step)
+    {
+        if (!stores.Positions.TryGet(id, out var pos)) return;
+        var dx = pos.X - target.PositionX;
+        var dz = pos.Z - target.PositionZ;
+        var length = MathF.Sqrt(dx * dx + dz * dz);
+        if (length <= 0.01f || distance <= 0f) return;
+        StepAlong(id, pos, dx / length, dz / length, MathF.Min(step, distance));
+    }
+
+    /// <summary>Turns the actor toward <paramref name="target"/> without moving it.</summary>
+    public void Face(EntityId id, Player.Player target)
+    {
+        if (!stores.Positions.TryGet(id, out var pos)) return;
+        var dx = target.PositionX - pos.X;
+        var dz = target.PositionZ - pos.Z;
+        if (dx * dx + dz * dz <= 0.0001f) return;
+        ref var p = ref stores.Positions.GetRef(id);
+        p.Yaw = LookMath.MoveYawTowards(p.Yaw, LookMath.YawTowards(dx, dz), LookMath.DefaultMaxTurnDegreesPerTick);
+    }
+
+    private void StepAlong(EntityId id, Position pos, float dxn, float dzn, float distance)
+    {
         var desiredX = pos.X + dxn * distance;
         var desiredZ = pos.Z + dzn * distance;
         var sideX = -dzn * distance;

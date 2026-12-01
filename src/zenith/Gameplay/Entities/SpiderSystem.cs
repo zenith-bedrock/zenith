@@ -23,18 +23,19 @@ namespace Zenith.Gameplay.Entities;
 sealed class SpiderSystem : MobSystem<SpiderState>
 {
     private const float SpawnDistance = 6f;
-    private float AttackDistance => _mob.Definition.Melee!.Reach;
-    private const float MovePerTick = 0.11f; // Faster than Zombie's 0.08 — a real behavioral difference, not just renaming.
 
     private readonly GroundMobBody _body;
     /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
     private readonly MobTargetSelector _targets;
+    /// <summary>The pack's movement and melee chase (ADR §229).</summary>
+    private readonly MobChase _chase;
 
     public SpiderSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
         : base(MobDefinitions.Spider, world, players, stores, itemPalette, random: random)
     {
         _body = new GroundMobBody(world, stores);
         _targets = _mob.CreateTargetSelector(_body);
+        _chase = _mob.CreateChase(_body);
     }
 
     internal IReadOnlyList<EntityId> Spiders => Entities;
@@ -45,7 +46,7 @@ sealed class SpiderSystem : MobSystem<SpiderState>
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
         if (target is not null)
-            _body.ChaseTarget(id, target, _targets.Profile.MaxRange, AttackDistance, MovePerTick);
+            _chase.Melee(id, target);
         TryAttackPlayer(id, target, clock, online);
         _body.ApplyGravity(id);
     }

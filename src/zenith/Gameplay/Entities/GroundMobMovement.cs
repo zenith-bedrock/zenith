@@ -63,6 +63,45 @@ static class GroundMobMovement
         return false;
     }
 
+    /// <summary>
+    /// Falcon's <c>MoveControl</c> (ADR §229): each tick a walking mob whose horizontal motion is at most
+    /// √<see cref="SaturatedSpeedRatio"/> of its speed adds <see cref="WalkAcceleration"/> × speed toward where it is going.
+    /// </summary>
+    public const float WalkAcceleration = 0.33f;
+
+    /// <inheritdoc cref="WalkAcceleration"/>
+    public const float SaturatedSpeedRatio = 0.4756f;
+
+    /// <summary>
+    /// Falcon's <c>PreMoveTravelVelocitySystem</c> before the move, for a mob with no friction components standing on a block of the
+    /// default friction 0.6: the ground keeps 0.6^0.5574929506502402 of the motion, and the air 0.95 of what is left (ADR §229).
+    /// </summary>
+    public static readonly float GroundMotionKept = MathF.Pow(0.6f, 0.5574929506502402f) * 0.95f;
+
+    /// <summary>
+    /// Blocks a tick a mob walking at <paramref name="speed"/> (<c>minecraft:movement</c> × its goal's <c>speed_multiplier</c>) covers on
+    /// level ground of the default friction, as Falcon's controls move it (ADR §229). From rest, the motion follows
+    /// <c>m' = (m + 0.33·s)·k</c> while <c>m² ≤ 0.4756·s²</c>, else <c>m' = m·k</c>, with k = <see cref="GroundMotionKept"/>; it settles
+    /// into a four-tick cycle whose mean is 0.6196 × speed. Zenith moves a mob kinematically, so it walks that mean every tick.
+    /// </summary>
+    public static float WalkStepPerTick(float speed) => speed * WalkStepPerSpeed;
+
+    /// <summary>The mean of <see cref="WalkStepPerTick"/>'s cycle for a speed of 1 (about 0.6196).</summary>
+    public static readonly float WalkStepPerSpeed = SettledWalkStep();
+
+    private static float SettledWalkStep()
+    {
+        // The cycle repeats every four ticks from about the twentieth; 400 warm-up ticks, then the mean of 400 (whole cycles).
+        float motion = 0f, sum = 0f;
+        for (var tick = 0; tick < 800; tick++)
+        {
+            if (motion * motion <= SaturatedSpeedRatio) motion += WalkAcceleration;
+            motion *= GroundMotionKept;
+            if (tick >= 400) sum += motion;
+        }
+        return sum / 400f;
+    }
+
     /// <summary>Maximum downward sink rate while inside powder snow, blocks/tick.</summary>
     public const float PowderSnowSinkSpeed = 0.08f;
 

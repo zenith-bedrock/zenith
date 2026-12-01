@@ -16,7 +16,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("villager")]
 sealed class VillagerSystem : MobSystem<VillagerState>
 {
-    private const float MovePerTick = 0.04f;
     private const int MinWanderTicks = 60;
     private const int MaxWanderTicks = 140;
     private const float AttackDamage = 4f;
@@ -121,7 +120,9 @@ sealed class VillagerSystem : MobSystem<VillagerState>
 
         var state = States.GetRef(id);
         if (!_stores.Positions.TryGet(id, out var pos)) return;
-        if (!_body.TryMove(id, pos.X + state.WanderDirectionX * MovePerTick, pos.Z + state.WanderDirectionZ * MovePerTick))
+        // The pack's movement × random_stroll's speed_multiplier, walked as Falcon walks it (ADR §229).
+        var step = _mob.Movement.StepPerTick;
+        if (!_body.TryMove(id, pos.X + state.WanderDirectionX * step, pos.Z + state.WanderDirectionZ * step))
         {
             States.GetRef(id).WanderChangeAtTick = clock.CurrentTick; // blocked: choose a fresh heading next tick
             return;

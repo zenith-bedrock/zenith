@@ -23,7 +23,6 @@ namespace Zenith.Gameplay.Entities;
 sealed class CowSystem : MobSystem<CowState>
 {
     private const float SpawnDistance = 4f;
-    private const float MovePerTick = 0.05f;
     private const int MinWanderTicks = 40;
     private const int MaxWanderTicks = 100;
     private const float AttackDamage = 4f;
@@ -184,8 +183,10 @@ sealed class CowSystem : MobSystem<CowState>
         if (!States.TryGet(id, out state)) return;
 
         if (!_stores.Positions.TryGet(id, out var pos)) return;
-        var desiredX = pos.X + state.WanderDirectionX * MovePerTick;
-        var desiredZ = pos.Z + state.WanderDirectionZ * MovePerTick;
+        // The pack's movement × random_stroll's speed_multiplier, walked as Falcon walks it (ADR §229).
+        var step = _mob.Movement.StepPerTick;
+        var desiredX = pos.X + state.WanderDirectionX * step;
+        var desiredZ = pos.Z + state.WanderDirectionZ * step;
         if (!_body.TryMove(id, desiredX, desiredZ))
         {
             ref var retryState = ref States.GetRef(id);

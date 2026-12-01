@@ -22,17 +22,6 @@ namespace Zenith.Gameplay.Entities;
 sealed class SkeletonSystem : ISpecies
 {
     private const float SpawnDistance = 10f;
-    private const float MinimumRange = 5f;
-    /// <summary>
-    /// Phase XXIII — spacing-maintenance thresholds. Skeleton previously never moved at all after
-    /// spawn (identified as a real gap: "Skeleton should not behave like Zombie that fires
-    /// projectiles" — spacing is part of its identity). No live-client measurement backs these exact
-    /// distances (MEDIUM/LOW confidence, see docs/entity-fidelity.md) — they establish the mechanism
-    /// (retreat when too close, approach when too far, hold and track otherwise), not a tuned value.
-    /// </summary>
-    private const float RetreatBelowRange = MinimumRange;
-    private const float ApproachAboveRange = MinimumRange * 2f;
-    private const float MovePerTick = 0.07f; // Slower than Zombie's chase (0.08) — repositioning, not pursuit.
     private const float AttackDamage = 4f;
 
     /// <summary>The pack's <c>behavior.ranged_attack</c>, from <c>mobs.json</c> (ADR §221, §224).</summary>
@@ -49,6 +38,8 @@ sealed class SkeletonSystem : ISpecies
     private readonly GroundMobBody _body;
     /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
     private readonly MobTargetSelector _targets;
+    /// <summary>The pack's movement and ranged_attack keep-distance (ADR §229).</summary>
+    private readonly MobChase _chase;
     private readonly ActorReplication _replication;
     private readonly List<EntityId> _tickScratch = []; // Reused per tick — see ZombieSystem's identical field for why.
     private readonly Random _random;
@@ -63,6 +54,7 @@ sealed class SkeletonSystem : ISpecies
         _replication = _mob.Replication;
         _body = new GroundMobBody(world, stores);
         _targets = _mob.CreateTargetSelector(_body);
+        _chase = _mob.CreateChase(_body);
         _skeletons = new ComponentStore<SkeletonState>(stores.Entities);
         _projectiles = projectiles;
     }
@@ -107,37 +99,22 @@ sealed class SkeletonSystem : ISpecies
     }
 
     /// <summary>
-    /// Phase XXIII — spacing-maintenance: always tracks the target's direction with the head/body
-    /// yaw (even when holding position), retreats if the target closes inside
-    /// <see cref="RetreatBelowRange"/>, approaches if it's beyond <see cref="ApproachAboveRange"/>,
-    /// otherwise holds. This is what makes Skeleton a ranged mob rather than "a Zombie that fires
-    /// projectiles" — see the type doc comment.
+    /// The pack's <c>ranged_attack</c> movement, as Falcon's <c>RangedAttackGoal</c> moves (ADR §229): count the ticks the target has
+    /// been in sight (sight resets the count, and so does losing the target), then back away, follow or stand facing it
+    /// (<see cref="MobChase.Ranged"/>). The skeleton's attack_range min is 0, so it never backs away; it follows a target beyond 15 blocks
+    /// or seen for less than a second, and stands otherwise.
     /// </summary>
     private void MaintainRange(EntityId id, Player.Player? target)
     {
-        if (target is null) return;
-        if (!_stores.Positions.TryGet(id, out var pos)) return;
-
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        var distanceSquared = dx * dx + dz * dz;
-        if (distanceSquared <= 0.0001f) return;
-        var distance = MathF.Sqrt(distanceSquared);
-
-        var desiredYaw = LookMath.YawTowards(dx, dz);
-        ref var p = ref _stores.Positions.GetRef(id);
-        p.Yaw = LookMath.MoveYawTowards(p.Yaw, desiredYaw, LookMath.DefaultMaxTurnDegreesPerTick);
-
-        if (distance < RetreatBelowRange)
+        ref var state = ref _skeletons.GetRef(id);
+        if (target is null || !_stores.Positions.TryGet(id, out var pos))
         {
-            var step = MathF.Min(MovePerTick, RetreatBelowRange - distance);
-            _body.TryMove(id, pos.X - dx / distance * step, pos.Z - dz / distance * step);
+            state.SeenTicks = 0;
+            return;
         }
-        else if (distance > ApproachAboveRange)
-        {
-            var step = MathF.Min(MovePerTick, distance - ApproachAboveRange);
-            _body.TryMove(id, pos.X + dx / distance * step, pos.Z + dz / distance * step);
-        }
+
+        state.SeenTicks = _body.CanSee(pos, _mob.EyeHeight, target) ? state.SeenTicks + 1 : 0;
+        _chase.Ranged(id, pos, target, Ranged, state.SeenTicks);
     }
 
     /// <summary>
@@ -166,7 +143,8 @@ sealed class SkeletonSystem : ISpecies
         var dy = target.PositionY + MobCore.PlayerHeight * 0.5f - originY;
         var dz = target.PositionZ - pos.Z;
         var horizontal = MathF.Sqrt(dx * dx + dz * dz);
-        if (horizontal < MinimumRange || horizontal < 0.001f) return;
+        // Falcon's _tickBurst shoots only beyond the attack's minimum radius (0 for the skeleton, ADR §229).
+        if (distanceSquared < Ranged.RangeMin * Ranged.RangeMin || horizontal < 0.001f) return;
 
         var pitch = SkeletonAim.Pitch(horizontal, dy, config.Power, config.Gravity);
         var yaw = MathF.Atan2(dz, dx) * (180f / MathF.PI) - 90f;
