@@ -139,9 +139,9 @@ public sealed class EffectRulesTests
     {
         var fx = new IntentTestFixture();
         var op = fx.AddOperator("op");
-        var commands = new Zenith.Gameplay.Commands.CommandRuntime(fx.Players, fx.Context.Permissions);
 
-        commands.Execute(op, "/effect give haste 60 1");
+        fx.Context.Commands.Execute(op, "/effect give haste 60 1");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
         fx.CreateEffectSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.Equal(2, op.Effects.LevelOf(EffectType.Haste));

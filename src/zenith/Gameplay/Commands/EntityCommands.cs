@@ -19,8 +19,8 @@ readonly record struct EntityAction(
     };
 }
 
-/// <summary>One command waiting for the loop: who ran it, from where, which entities it names, and what to do to them.</summary>
-sealed record EntityCommand(Principal Caller, SelectorOrigin Origin, TargetSelector Selector, EntityAction Action);
+/// <summary>One command waiting for the loop: who ran it, from where, which entities it names, what to do to them, and whom to answer (ADR §213).</summary>
+sealed record EntityCommand(Principal Caller, SelectorOrigin Origin, TargetSelector Selector, EntityAction Action, CommandReply Reply);
 
 /// <summary>
 /// The handoff from the session thread (where commands run) to the game loop (which owns the entities). A selector is resolved on the loop,

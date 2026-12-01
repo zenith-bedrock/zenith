@@ -87,6 +87,18 @@ internal sealed class IntentTestFixture
     public Zenith.Gameplay.Survival.EffectSystem CreateEffectSystem() =>
         new(new Zenith.Gameplay.Survival.LivingBodies(Players, new Zenith.Ecs.EntityRuntime(), new Zenith.Gameplay.Entities.DamageDispatch()), Context.Gate);
 
+    /// <summary>
+    /// The system that carries out a command on the players it names and answers it (ADR §213), reading the queue this fixture's
+    /// <see cref="Context"/>.Commands writes to. No mob lives in it.
+    /// </summary>
+    public Zenith.Gameplay.Entities.EntityCommandSystem CreateEntityCommandSystem()
+    {
+        var stores = new Zenith.Ecs.EntityRuntime();
+        var damage = new Zenith.Gameplay.Entities.DamageDispatch(stores);
+        return new(stores, Players, damage, new Zenith.Gameplay.Survival.LivingBodies(Players, stores, damage),
+            new Zenith.Gameplay.Entities.MobDirectory(), Runtime.Spawner.Targeted, Context.Gate);
+    }
+
     /// <summary>The hazard system for players only: no mob lives in this fixture's own runtime (ADR §191).</summary>
     public Zenith.Gameplay.Survival.HazardSystem CreateHazardSystem() =>
         new(new Zenith.Gameplay.Survival.LivingBodies(Players, new Zenith.Ecs.EntityRuntime(), new Zenith.Gameplay.Entities.DamageDispatch()), World, Context.ItemPalette);

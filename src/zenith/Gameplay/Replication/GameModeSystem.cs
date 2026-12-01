@@ -43,9 +43,9 @@ sealed class GameModeSystem(AuthorityGate gate) : IGameSystem
 
             player.World.Persistence.PersistPlayerData(player);
 
-            player.Client.Ui.SendToast(
-                "Game mode",
-                mode == GameMode.Creative ? "Creative" : "Survival");
+            // The command's issuer was answered when it was accepted (ADR §213). Someone else's change is also told to the target.
+            if (request.Issuer is { } issuer && issuer.Principal.SessionId != player.RuntimeId)
+                player.Client.Chat.SendSystem($"Your game mode has been updated to {(mode == GameMode.Creative ? "Creative" : "Survival")}");
         }
     }
 }

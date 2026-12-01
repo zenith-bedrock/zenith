@@ -35,7 +35,7 @@ sealed class MobDirectory
 /// the one place a selector meets the world. It gathers the players and mobs that exist this tick, lets <see cref="SelectorResolver"/> pick,
 /// re-checks the caller's authority for each pick (acting on yourself and on others are separate grants), and acts through each target's own
 /// owner: a player's effects and game mode through their intents, a mob's effects through <see cref="EffectSystem"/>, a death through the
-/// species' damage path so loot and consequences are kept. The caller is told how many it reached.
+/// species' damage path so loot and consequences are kept. The caller is answered once, with how many it reached (ADR §213).
 /// </summary>
 [GameSystem("entity-command")]
 sealed class EntityCommandSystem(
@@ -76,7 +76,8 @@ sealed class EntityCommandSystem(
             : applied == 0 ? "Nothing to change."
             : $"{Describe(action)}: {applied} target{(applied == 1 ? "" : "s")}.";
         if (applied > 0 && denied > 0) message += $" Not allowed on {denied}.";
-        caller.Client.Ui.SendToast(action.Title, message);
+        // The one answer to the request (ADR §213): a failure when nothing was reached.
+        CommandAnswers.Send(caller, command.Reply.Origin, applied > 0, message);
     }
 
     private Player.Player? Find(long sessionId, Guid id) =>

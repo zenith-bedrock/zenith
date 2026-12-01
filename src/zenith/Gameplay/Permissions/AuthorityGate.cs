@@ -15,6 +15,9 @@ sealed class AuthorityGate(PermissionAuthority authority, Player.PlayerManager p
 {
     public PermissionAuthority Authority => authority;
 
+    /// <summary>How an owner answers the command it applies or refuses on a later tick (ADR §213).</summary>
+    public Commands.CommandAnswers Answers { get; } = new(players);
+
     /// <summary>
     /// True while the issuer still holds the node <i>and</i> is still the same online login: a later login that reused the same
     /// identity does not inherit work its predecessor queued.

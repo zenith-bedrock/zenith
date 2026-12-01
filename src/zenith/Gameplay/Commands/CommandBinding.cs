@@ -5,6 +5,8 @@ namespace Zenith.Gameplay.Commands;
 /// <summary>
 /// What a command line achieved, kept honest about when the world actually changed. <see cref="Accepted"/> is not
 /// <see cref="Applied"/>: an accepted command queued work that the owner runs (and may still refuse) on a later tick.
+/// An accepted command is answered once, by that owner, with the real outcome (ADR §213), so the work it queues must carry
+/// <see cref="CommandInvocation.Reply"/>. Every other outcome is answered at once, with <see cref="CommandFeedback.Message"/>.
 /// </summary>
 enum CommandOutcome
 {
@@ -34,7 +36,8 @@ readonly record struct CommandInvocation(
     float X,
     float Y,
     float Z,
-    IReadOnlyDictionary<string, object> Arguments);
+    IReadOnlyDictionary<string, object> Arguments,
+    CommandReply Reply);
 
 delegate CommandFeedback CommandHandler(in CommandInvocation invocation);
 
