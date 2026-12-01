@@ -100,3 +100,4 @@ After phase 10, phase 9 resumes at 9d (minecart rails, then the bow), on the new
   - The damage stages are one ordered list for players and mobs (§225); behaviour and breakdowns unchanged.
   - A player's melee on a mob goes through the stages, so a mob's Resistance applies to it (§226).
   - The shield is a stage (§227), with the metadata FLAGS_2 field, the item cooldown packet and the attacker's push. Built by a subagent from a full brief and reviewed here.
+- **10d-1 — done (ADR §228).** Target choice for the zombie, spider, skeleton and creeper comes from the pack's `nearest_attackable_target`, run by one `MobTargetSelector` as Falcon does; the four `DetectionDistance` constants and the duplicated target code are gone. Built by a subagent from a full brief and reviewed here. Next: 10d-2 (chase and movement), 10d-3 (the attacks).
