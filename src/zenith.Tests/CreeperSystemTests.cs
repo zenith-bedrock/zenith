@@ -99,9 +99,10 @@ public sealed class CreeperSystemTests
         Assert.False(system.Stores.Entities.IsAlive(id));
         Assert.Empty(system.Creepers);
         Assert.Equal(1, system.ExplosionCount);
-        LootAssert.OnlyWhatTheTableAwards(fx.World, fx.Context.ItemPalette, "creeper");
+        // Spent, not killed (ADR §219): no loot and no experience orbs, as BDS despawns it.
+        Assert.Empty(fx.World.FloorDrops.Snapshot());
+        Assert.Empty(fx.World.ExperienceOrbs.Active);
         Assert.InRange(player.Health, 1f, 5f); // 2.9 blocks from a power-3 blast: 17 damage, as in vanilla
-        // Self-explosion has no attacker to attribute XP to — DamageSource.Generic carries no owner.
         Assert.Equal(0, player.ExperiencePoints);
     }
 

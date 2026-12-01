@@ -424,9 +424,8 @@ sealed class MovementSystem : IGameSystem
         global::Zenith.Player.Player player,
         IReadOnlyList<global::Zenith.Player.Player> online)
     {
-        player.PositionX = 0f;
-        player.PositionY = player.World.SampleSpawnFeetY(0, 0);
-        player.PositionZ = 0f;
+        // The world spawn's centre (ADR §219); beds and respawn anchors do not exist yet.
+        (player.PositionX, player.PositionY, player.PositionZ) = player.World.SpawnFeet;
         player.Pitch = 0f;
         player.CompleteRespawn();
         player.BeginTeleport();

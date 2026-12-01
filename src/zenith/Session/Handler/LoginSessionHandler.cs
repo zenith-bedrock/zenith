@@ -261,10 +261,8 @@ class LoginSessionHandler : ISessionHandler
                 out var savedLevel, out var savedPoints,
                 out var savedHealth, out var savedHunger, out var savedSaturation, out var savedExhaustion))
         {
-            // First join: stand on base terrain at world origin (noise-aware; ADR §63).
-            player.PositionX = 0f;
-            player.PositionY = world.SampleSpawnFeetY(0, 0);
-            player.PositionZ = 0f;
+            // First join: the world spawn's centre (ADR §63, §219).
+            (player.PositionX, player.PositionY, player.PositionZ) = world.SpawnFeet;
             logger.Info(
                 $"Playerdata load miss for '{player.Username}' uuid={player.Uuid:D} " +
                 $"(terrain spawn Y={player.PositionY:F0} / config mode)");

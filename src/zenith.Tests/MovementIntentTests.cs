@@ -107,9 +107,9 @@ public class MovementIntentTests
 
         Assert.False(player.IsDead);
         Assert.Equal(20f, player.Health);
-        Assert.Equal(0f, player.PositionX);
+        Assert.Equal(fx.World.SpawnFeet.X, player.PositionX); // the world spawn's centre (ADR §219)
         Assert.Equal(Blocks.FlatSpawnY, player.PositionY);
-        Assert.Equal(0f, player.PositionZ);
+        Assert.Equal(fx.World.SpawnFeet.Z, player.PositionZ);
         Assert.Equal(0f, player.Pitch);
         Assert.True(player.Inventory.Get(0).IsEmpty);
         Assert.True(fx.World.FloorDrops.Count >= 1);

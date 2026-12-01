@@ -48,10 +48,28 @@ internal readonly record struct PlayerDamageResult(
         var world = Player.World;
         // Whatever window was open closes with the death (a chest lid among them); the client closes its own UI (ADR §188).
         ContainerWindows.Close(Player, online, tellClient: false);
-        // keepInventory: the player dies but the items stay where they are (Creative already keeps everything).
-        if (Player.GameMode != GameMode.Creative && !world.Level.Rules.KeepInventory)
+        // keepInventory: the player dies but the items and the experience stay (Creative already keeps every item).
+        if (world.Level.Rules.KeepInventory) return;
+        if (Player.GameMode != GameMode.Creative)
             _ = FloorDropFanout.TryDropDeathLoot(world, Players, online, Player);
+        DropDeathExperience(world, online);
     }
+
+    /// <summary>
+    /// The experience a death leaves (ADR §219), as BDS and Falcon do: min(100, 7 × level) points as orbs where the player fell (none in
+    /// Creative), then the player's experience is gone. Points the orb store has no room for are lost, as with any unowned orbs.
+    /// </summary>
+    private void DropDeathExperience(World.World world, IReadOnlyList<Player.Player> online)
+    {
+        var amount = Player.GameMode == GameMode.Creative ? 0 : DeathExperience(Player.ExperienceLevel);
+        _ = Gameplay.Entities.MobKillReward.Scatter(amount, online, world, Players, Random.Shared,
+            Player.PositionX, Player.PositionY + 0.5f, Player.PositionZ);
+        Player.SetExperience(0, 0);
+        Player.Client.Entity.SendPlayerAttributes(Player);
+    }
+
+    /// <summary>The points a death drops: seven a level, at most 100.</summary>
+    public static int DeathExperience(int level) => Math.Min(100, 7 * Math.Max(0, level));
 }
 
 /// <summary>One authoritative Player damage transition shared by concrete gameplay causes.</summary>
@@ -144,10 +162,7 @@ static class PlayerDamage
             player.Effects.ClearEffects();
         }
         if (!player.TryFinalizeDeath()) throw new InvalidOperationException("A newly lethal HealthState did not finalize its death transition.");
-        // Phase XXV — vanilla resets experience to zero on death regardless of gamemode (a Creative
-        // death only ever happens via the deliberate Void exception above). Previously nothing
-        // touched XP on death at all — a real, documented gap from the earlier cross-reference audit.
-        player.SetExperience(0, 0);
+        // The experience is dropped or kept with the inventory, when the death concludes (ADR §219).
         entity.SendPlayerAttributes(player);
         entity.SendDeathInfo(player.DeathCause);
         entity.SendRespawnSearching(player.PositionX, player.PositionY + Blocks.PlayerEyeHeight, player.PositionZ, rid);

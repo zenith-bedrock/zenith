@@ -67,7 +67,7 @@ public class TeleportAcknowledgementTests
         Assert.False(player.IsDead); Assert.True(player.AwaitingTeleport);
         player.Intents.SubmitMovementInput(MovementInputState.From(40, player.PositionY, 0, 0, 0));
         movement.Tick(fx.Clock, fx.Players.Online);
-        Assert.Equal(0f, player.PositionX);
+        Assert.Equal(fx.World.SpawnFeet.X, player.PositionX); // the world spawn's centre (ADR §219)
     }
 
     [Fact]

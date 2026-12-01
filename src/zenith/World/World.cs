@@ -80,6 +80,15 @@ sealed class World
     /// <summary>Feet Y for join/respawn above generated terrain at (x,z) — ignores player edits.</summary>
     public int SampleSpawnFeetY(int x, int z) => _overworld.Terrain.SampleSpawnFeetY(x, z);
 
+    /// <summary>
+    /// The world spawn block (ADR §219): the terrain surface at the origin. A first join and every respawn stand on its centre, and
+    /// StartGame tells the client it, as BDS does. It is derived from the seed, so nothing needs saving until something can move it.
+    /// </summary>
+    public (int X, int Y, int Z) SpawnBlock => (0, SampleSpawnFeetY(0, 0), 0);
+
+    /// <summary>Where a player stands at the world spawn: the centre of <see cref="SpawnBlock"/>, as Falcon's getSpawnPositionForPlayer.</summary>
+    public (float X, float Y, float Z) SpawnFeet => (SpawnBlock.X + 0.5f, SpawnBlock.Y, SpawnBlock.Z + 0.5f);
+
     public OverworldBiomeKind SampleBiome(int x, int z) => _overworld.Terrain.SampleBiome(x, z);
 
     public World(

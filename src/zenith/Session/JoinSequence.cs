@@ -80,9 +80,8 @@ static class JoinSequence
         var world = session.Protocol.World;
         var entity = session.Protocol.Entity;
         var inventory = session.Protocol.Inventory;
-        var spawnX = (int)MathF.Floor(player.PositionX);
-        var spawnY = (int)MathF.Floor(player.PositionY);
-        var spawnZ = (int)MathF.Floor(player.PositionZ);
+        // StartGame's spawn is the world's, not where this player stands (ADR §219): a returning player was told their own position.
+        var (spawnX, spawnY, spawnZ) = player.World.SpawnBlock;
 
         world.SendWorldClockState(context.Clock.WorldTime);
         world.SendJoinData(join.JigsawStructures);

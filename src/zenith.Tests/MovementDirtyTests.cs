@@ -91,7 +91,7 @@ public class MovementDirtyTests
         system.Tick(fx.Clock, fx.Players.Online);
         Flush(fx);
         Assert.False(mover.IsDead);
-        Assert.Equal(0f, mover.PositionX);
+        Assert.Equal(fx.World.SpawnFeet.X, mover.PositionX); // the world spawn's centre (ADR §219)
         Assert.Equal(Blocks.FlatSpawnY, mover.PositionY);
         Assert.True(fx.Transport.Captured.Count >= 1,
             "respawn must Absolute peers to world spawn");

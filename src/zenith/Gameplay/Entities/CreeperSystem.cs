@@ -155,10 +155,8 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     }
 
     /// <summary>
-    /// Self-kill reuses DamageableActorCombat's death/loot/XP/removal bookkeeping (an explosion is
-    /// still exactly that transition, just self-inflicted with no attacker to attribute XP to).
-    /// Area damage to nearby players is a distinct, Creeper-only concept — the combat helper never
-    /// touches player health.
+    /// The blast, then the creeper is removed without a death (ADR §219): no loot, no experience, no death animation, as BDS despawns
+    /// it. Area damage to nearby players is a distinct, Creeper-only concept: the combat helper never touches player health.
     /// </summary>
     private void Explode(EntityId id, IReadOnlyList<Player.Player> online, ulong currentTick)
     {
@@ -166,18 +164,14 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         var explosionX = pos.X;
         var explosionY = pos.Y;
         var explosionZ = pos.Z;
-        if (!_stores.Health.TryGet(id, out var healthComponent)) return;
-        var maxHealth = healthComponent.State.Maximum;
         var power = States.TryGet(id, out var state) && state.IsCharged ? ChargedExplosionPower : ExplosionPower;
-
-        if (!_mob.TryApplyDamage(id, DamageSource.Generic, maxHealth, online, currentTick))
-        {
-            return; // Floor-drop capacity is full this tick — retry next tick, no area damage yet.
-        }
 
         ExplosionCount++;
 
         Explosion.Detonate(explosionX, explosionY, explosionZ, power, online, currentTick, excluding: id);
+        // The creeper is spent, not killed: BDS (and Falcon's MobExplode) despawn it, so it drops no loot, gives no experience and
+        // plays no death (ADR §219).
+        _replication.RemoveNow(id, online);
 
         var blockUpdates = Explosion.Destroyed;
         foreach (var peer in online)

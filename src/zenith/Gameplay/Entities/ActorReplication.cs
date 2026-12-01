@@ -158,6 +158,18 @@ sealed class ActorReplication(EntityRuntime stores, ActorAnnouncer announce, boo
         return true;
     }
 
+    /// <summary>
+    /// Removes the actor at once, without a death: every viewer is told it is gone and its components are destroyed. What a creeper's
+    /// explosion does (ADR §219): no loot, no experience, no death animation. Returns false when it was already gone.
+    /// </summary>
+    public bool RemoveNow(EntityId id, IReadOnlyList<Player.Player> online)
+    {
+        if (!stores.Identities.TryGet(id, out var identity)) return false;
+        Retire(id, online);
+        stores.DestroyActor(identity.ActorRuntimeId, id);
+        return true;
+    }
+
     /// <summary>Forgets viewer pairs whose actor is gone or whose peer left. One pass over the live actors, not one per pair.</summary>
     public void Prune(IReadOnlyList<EntityId> alive, IReadOnlyList<Player.Player> online)
     {
