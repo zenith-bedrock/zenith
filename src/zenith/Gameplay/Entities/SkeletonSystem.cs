@@ -36,10 +36,9 @@ sealed class SkeletonSystem : ISpecies
     private const float MovePerTick = 0.07f; // Slower than Zombie's chase (0.08) — repositioning, not pursuit.
     private const float AttackDamage = 4f;
 
-    /// <summary>The pack's <c>behavior.ranged_attack</c> (ADR §221): a shot every 3 seconds, 2 on Hard, at targets within 15 blocks.</summary>
-    internal const int ShotIntervalTicks = 60;
-    internal const int HardShotIntervalTicks = 40;
-    internal const float AttackRange = 15f;
+    /// <summary>The pack's <c>behavior.ranged_attack</c>, from <c>mobs.json</c> (ADR §221, §224).</summary>
+    private RangedAttackProfile Ranged => _mob.Definition.Ranged
+        ?? throw new InvalidDataException("The skeleton's mobs.json row has no rangedAttack.");
     private const float DespawnRadius = 64f;
 
     private readonly World.World _world;
@@ -151,7 +150,8 @@ sealed class SkeletonSystem : ISpecies
         if (!_skeletons.TryGet(id, out var state) || state.NextShotTick > clock.CurrentTick) return;
 
         if (!_stores.Identities.TryGet(id, out var identity)) return;
-        if (GroundMobBody.DistanceSquared(pos, target) > AttackRange * AttackRange) return;
+        var distanceSquared = GroundMobBody.DistanceSquared(pos, target);
+        if (distanceSquared > Ranged.Range * Ranged.Range) return;
 
         // Falcon's MobShooter.shootAt with the pack's mob arrow (ADR §221): from the eyes (the anchor) less 0.1 (the offset), at the
         // target's middle, at the pitch that carries a 1.6 shot there under gravity, spread by the difficulty, and spawned a block ahead.
@@ -176,8 +176,8 @@ sealed class SkeletonSystem : ISpecies
                 vx * config.Power, vy * config.Power, vz * config.Power, online))
         {
             ref var trackedState = ref _skeletons.GetRef(id);
-            trackedState.NextShotTick = clock.CurrentTick +
-                (ulong)(_world.Level.Difficulty.Value == Zenith.Rulebook.Difficulty.Hard ? HardShotIntervalTicks : ShotIntervalTicks);
+            var hard = _world.Level.Difficulty.Value == Zenith.Rulebook.Difficulty.Hard;
+            trackedState.NextShotTick = clock.CurrentTick + (ulong)Ranged.IntervalTicks(MathF.Sqrt(distanceSquared), hard);
         }
     }
 

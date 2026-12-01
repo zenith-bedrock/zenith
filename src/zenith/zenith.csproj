@@ -63,6 +63,9 @@
     <EmbeddedResource Include="data\mobs.json">
       <LogicalName>mobs.json</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="data\projectiles.json">
+      <LogicalName>projectiles.json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="data\block_definitions.json">
       <LogicalName>block_definitions.json</LogicalName>
     </EmbeddedResource>

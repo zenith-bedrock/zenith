@@ -53,7 +53,7 @@ readonly record struct ProjectileConfig
     public float Power { get; init; }
     public float Gravity { get; init; }
 
-    /// <summary>Speed lost a tick: 1 − the pack's <c>inertia</c>, 0.99 by default (Falcon's ProjectileComponent), so 0.01.</summary>
+    /// <summary>Speed lost a tick: 1 − the pack's <c>inertia</c> (ADR §224).</summary>
     public float Drag { get; init; }
 
     /// <summary>Degrees added to the thrower's pitch (the pack's <c>angle_offset</c>): a thrown potion leaves 20 degrees higher.</summary>
@@ -63,8 +63,6 @@ readonly record struct ProjectileConfig
     public float UncertaintyBase { get; init; }
     public float UncertaintyMultiplier { get; init; }
 
-    /// <summary>The pack's default inertia (0.99), as a drag.</summary>
-    public const float DefaultDrag = 0.01f;
     public int MaxLifetimeTicks { get; init; }
     public ImpactDamageRange? ImpactDamage { get; init; }
     public SoundCue? HitSound { get; init; }
@@ -79,28 +77,26 @@ readonly record struct ProjectileConfig
     /// <summary>Ticks a body this projectile hits while burning is set alight for (vanilla: five seconds).</summary>
     public const int HitIgniteTicks = 100;
 
-    /// <summary>A mob's arrow: the pack's <c>minecraft:mob_arrow</c> group (power 1.6, gravity 0.05, uncertainty 16 − 4 a difficulty level, ADR §221).</summary>
-    public static ProjectileConfig Arrow => new()
+    /// <summary>The flight fields of <paramref name="kind"/>, from the pack's <c>minecraft:projectile</c> (ADR §221, §224).</summary>
+    private static ProjectileConfig Flying(ProjectileKind kind, ProjectileFlight flight) => new()
     {
-        Kind = ProjectileKind.Arrow,
-        Power = 1.6f,
-        Gravity = ProjectileSystem.GravityPerTick,
-        Drag = DefaultDrag,
-        UncertaintyBase = 16f,
-        UncertaintyMultiplier = 4f,
+        Kind = kind,
+        Power = flight.Power,
+        Gravity = flight.Gravity,
+        Drag = 1f - flight.Inertia,
+        AngleOffset = flight.AngleOffset,
+        UncertaintyBase = flight.UncertaintyBase,
+        UncertaintyMultiplier = flight.UncertaintyMultiplier,
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
+    };
+
+    /// <summary>A mob's arrow: the pack's <c>minecraft:mob_arrow</c> form (ADR §221).</summary>
+    public static ProjectileConfig Arrow => Flying(ProjectileKind.Arrow, ProjectileFlights.Arrow) with
+    {
         ImpactDamage = ImpactDamageRange.Arrow,
     };
 
-    /// <summary>The pack's snowball: power 1.5, gravity 0.03 (ADR §221).</summary>
-    public static ProjectileConfig Snowball => new()
-    {
-        Kind = ProjectileKind.Snowball,
-        Power = 1.5f,
-        Gravity = 0.03f,
-        Drag = DefaultDrag,
-        MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
-    };
+    public static ProjectileConfig Snowball => Flying(ProjectileKind.Snowball, ProjectileFlights.Snowball);
 
     /// <summary>An arrow tipped with <paramref name="potion"/>; <paramref name="onHit"/> is the one shared handler that applies it (<see cref="PotionImpact"/>).</summary>
     public static ProjectileConfig TippedArrow(PotionDefinition potion, Action<ProjectileHit> onHit) =>
@@ -108,31 +104,13 @@ readonly record struct ProjectileConfig
 
     public static ProjectileConfig SplashPotion(PotionDefinition potion, Action<ProjectileHit> onHit) => SplashPotion(onHit) with { Potion = potion };
 
-    public static ProjectileConfig SplashPotion(Action<ProjectileHit> onHit) => new()
-    {
-        Kind = ProjectileKind.SplashPotion,
-        Power = 0.5f,
-        Gravity = 0.05f,
-        Drag = DefaultDrag,
-        AngleOffset = -20f, // the pack's angle_offset (ADR §221)
-        MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
-        HitSound = SoundCue.GlassBreak,
-        OnHit = onHit,
-    };
+    public static ProjectileConfig SplashPotion(Action<ProjectileHit> onHit) =>
+        Flying(ProjectileKind.SplashPotion, ProjectileFlights.SplashPotion) with { HitSound = SoundCue.GlassBreak, OnHit = onHit };
 
     public static ProjectileConfig LingeringPotion(PotionDefinition potion, Action<ProjectileHit> onHit) => LingeringPotion(onHit) with { Potion = potion };
 
-    public static ProjectileConfig LingeringPotion(Action<ProjectileHit> onHit) => new()
-    {
-        Kind = ProjectileKind.LingeringPotion,
-        Power = 0.5f,
-        Gravity = 0.05f,
-        Drag = DefaultDrag,
-        AngleOffset = -20f, // the pack's angle_offset (ADR §221)
-        MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
-        HitSound = SoundCue.GlassBreak,
-        OnHit = onHit,
-    };
+    public static ProjectileConfig LingeringPotion(Action<ProjectileHit> onHit) =>
+        Flying(ProjectileKind.LingeringPotion, ProjectileFlights.LingeringPotion) with { HitSound = SoundCue.GlassBreak, OnHit = onHit };
 }
 
 /// <summary>

@@ -26,21 +26,6 @@ namespace Zenith.Gameplay.Entities;
 sealed class ProjectileSystem : IGameSystem
 {
 
-    /// <summary>
-    /// Internal (not private) so ranged shooters — currently only <see cref="SkeletonSystem"/> — can
-    /// compute a launch arc that actually reaches the target instead of guessing a fixed vertical
-    /// velocity. Phase XXIII-B fix: Skeleton previously launched with a flat +0.08 vertical velocity
-    /// regardless of range; against this same per-tick gravity, the accumulated drop over the many
-    /// ticks a real shot distance takes (e.g. ~22 ticks at 10 blocks) is several blocks — the arrow
-    /// was hitting the ground and despawning well short of the player, read by a real client as "the
-    /// snowball disappears before hitting me".
-    ///
-    /// Value corrected in the same pass's cross-reference review: was 0.03, but PocketMine's
-    /// <c>Arrow::getInitialGravity()</c> (D:\Development\bedrock\pocketmine\src\entity\projectile\
-    /// Arrow.php) returns 0.05 — matching vanilla. Symbolic (not hand-tuned) throughout this file and
-    /// in SkeletonSystem's ballistic-arc formula, so this single constant fix keeps both consistent.
-    /// </summary>
-    internal const float GravityPerTick = 0.05f;
     private const float HitRadius = 0.55f;
     /// <summary>The arrow in the BDS pack hurts for 1 to 4, rolled per hit (plan 004 item 18); its <c>hard_arrow</c> group makes it 1 to 5 on Hard.</summary>
     internal const int MinDamage = 1;

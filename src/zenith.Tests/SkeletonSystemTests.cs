@@ -48,7 +48,7 @@ public sealed class SkeletonSystemTests
         Assert.Single(projectileSystem.Projectiles);
 
         // The pack's attack_interval: 3 seconds (ADR §221).
-        for (var i = 0; i < SkeletonSystem.ShotIntervalTicks - 1; i++)
+        for (var i = 0; i < MobDefinitions.Skeleton.Ranged!.IntervalMinTicks - 1; i++)
         {
             fx.Clock.Advance();
             system.Tick(fx.Clock, fx.Players.Online);

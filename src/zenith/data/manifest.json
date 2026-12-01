@@ -200,10 +200,16 @@
    "bedrock_version": "1.26.63.1",
    "protocol": 2225
   },
+  "projectiles.json": {
+   "sha256": "da469fb5d5ce6864096105e661107259fa938b7ca741e451d7cf93c0d5e73be2",
+   "bytes": 1367,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: minecraft:projectile of each projectile Zenith launches, with the definition loader's defaults; ADR 224).",
+   "bedrock_version": "1.26.63.1"
+  },
   "mobs.json": {
-   "sha256": "3cc2ed388d20ebc705160f8b60285b2210f733d24b7d460737fa5b73c1fc6486",
-   "bytes": 5046,
-   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor of the entity and component groups each species names); reach, cooldown, knockback push and death animation are Zenith rules (ADR 187).",
+   "sha256": "0c1df62c30c633a2510bbaaa261a464959fe732800c770553801581af6f6947c",
+   "bytes": 5213,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor, collision_box, breathable and behavior.ranged_attack of the entity and component groups each species names); reach, cooldown, knockback push and death animation are Zenith rules (ADR 187, 193, 220, 224).",
    "bedrock_version": "1.26.63.1",
    "protocol": 2225
   },

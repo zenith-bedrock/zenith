@@ -238,5 +238,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 221 | [Projectiles and the skeleton's shot take the pack's values](0221-projectiles-and-the-skeleton-shot-take-the-packs-values.md) |
 | 222 | [A totem of undying takes a fatal hit](0222-a-totem-of-undying-takes-a-fatal-hit.md) |
 | 223 | [One check command, and a test world that is a world](0223-one-check-command-and-a-test-world-that-is-a-world.md) |
+| 224 | [Projectile and ranged-attack numbers are pack data](0224-projectile-and-ranged-attack-numbers-are-pack-data.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

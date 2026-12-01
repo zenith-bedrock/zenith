@@ -34,7 +34,8 @@ sealed record MobDefinition(
     IReadOnlySet<string>? Families = null,
     IReadOnlyList<DamageSensorTrigger>? DamageSensors = null,
     (float Width, float Height) CollisionBox = default,
-    BreathProfile? Breathable = null)
+    BreathProfile? Breathable = null,
+    RangedAttackProfile? Ranged = null)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -54,6 +55,21 @@ sealed record MobDefinition(
     /// such component, which means it does not breathe and never drowns (the iron golem).
     /// </summary>
     public BreathProfile? Breath => Breathable;
+}
+
+/// <summary>
+/// The pack's <c>minecraft:behavior.ranged_attack</c> (ADR §224): ticks between shots, chosen within [min, max] by the target's distance
+/// over the attack range, the same on the species' Hard form, and the range in blocks.
+/// </summary>
+sealed record RangedAttackProfile(int IntervalMinTicks, int IntervalMaxTicks, int HardIntervalMinTicks, int HardIntervalMaxTicks, float Range)
+{
+    /// <summary>The interval for a target <paramref name="distance"/> away, as Falcon's RangedAttackGoal: lerped over the range, floored.</summary>
+    public int IntervalTicks(float distance, bool hard)
+    {
+        var (min, max) = hard ? (HardIntervalMinTicks, HardIntervalMaxTicks) : (IntervalMinTicks, IntervalMaxTicks);
+        var scale = Range > 0f ? distance / Range : 0f;
+        return (int)MathF.Floor(min + (max - min) * scale);
+    }
 }
 
 /// <summary>
@@ -158,7 +174,8 @@ static class MobDefinitions
             var sensors = entry.TryGetProperty("damageSensor", out var sensorElement) ? ParseDamageSensors(name, sensorElement, filterParser) : null;
             var box = ParseCollisionBox(name, entry);
             var breath = ParseBreathable(name, entry);
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath)))
+            var ranged = entry.TryGetProperty("rangedAttack", out var rangedElement) ? ParseRanged(name, rangedElement) : null;
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath, ranged)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -172,6 +189,17 @@ static class MobDefinitions
         var height = box.GetProperty("height").GetSingle();
         if (!(width > 0f) || !(height > 0f)) throw new InvalidDataException($"{ResourceName}: '{name}' collisionBox must be positive.");
         return (width, height);
+    }
+
+    private static RangedAttackProfile ParseRanged(string name, JsonElement element)
+    {
+        int Ticks(string field) => element.GetProperty(field).GetInt32();
+        var profile = new RangedAttackProfile(Ticks("intervalMinTicks"), Ticks("intervalMaxTicks"), Ticks("hardIntervalMinTicks"),
+            Ticks("hardIntervalMaxTicks"), element.GetProperty("range").GetSingle());
+        if (profile.IntervalMinTicks <= 0 || profile.IntervalMaxTicks < profile.IntervalMinTicks || profile.HardIntervalMinTicks <= 0 ||
+            profile.HardIntervalMaxTicks < profile.HardIntervalMinTicks || !(profile.Range > 0f))
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible rangedAttack {profile}.");
+        return profile;
     }
 
     private static BreathProfile? ParseBreathable(string name, JsonElement entry)

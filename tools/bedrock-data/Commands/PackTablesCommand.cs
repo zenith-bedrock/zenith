@@ -50,17 +50,19 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
 
         var biomes = Biomes(Read(s.Data, BiomesFile), biomeFiles);
         var (mobs, tableSources) = Mobs(Read(s.Data, MobsFile), entities, report);
+        var projectiles = Projectiles(Read(s.Data, ProjectilesFile), entities);
         var tables = LootTables(Read(s.Data, LootFile), tableSources, loot, report);
         var spawns = Spawns(Read(s.Data, SpawnsFile), spawnRules, biomes, report);
 
         WriteRows(Path.Combine(s.Data, BiomesFile), BiomesNote, "biomes", biomes, null);
         WriteRows(Path.Combine(s.Data, MobsFile), MobsNote, "mobs", mobs, null);
+        WriteRows(Path.Combine(s.Data, ProjectilesFile), ProjectilesNote, "projectiles", projectiles, null);
         WriteLoot(Path.Combine(s.Data, LootFile), tables);
         WriteRows(Path.Combine(s.Data, SpawnsFile), SpawnsNote, "spawns", spawns.Rows, ("categories", spawns.Categories));
 
         foreach (var line in report) AnsiConsole.MarkupLineInterpolated(CultureInfo.InvariantCulture, $"  {line}");
         AnsiConsole.MarkupLineInterpolated(CultureInfo.InvariantCulture,
-            $"{mobs.Count} species, {tables.Count} loot tables, {spawns.Rows.Count} spawn rows, {biomes.Count} biomes. Run `bedrock-data manifest` next.");
+            $"{mobs.Count} species, {projectiles.Count} projectiles, {tables.Count} loot tables, {spawns.Rows.Count} spawn rows, {biomes.Count} biomes. Run `bedrock-data manifest` next.");
         return 0;
     }
 
@@ -179,6 +181,9 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
                     ["resistance"] = (double?)components["minecraft:knockback_resistance"]?["value"] ?? 0,
                 };
 
+            if (old["rangedAttack"] is JsonObject ranged)
+                row["rangedAttack"] = RangedAttack(Require(entities, entityName + ".json"), groups, entityName, components, ranged);
+
             if (components["minecraft:damage_sensor"]?["triggers"] is { } triggers)
             {
                 var copied = new JsonArray();
@@ -211,6 +216,67 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             foreach (var (key, value) in components) merged[key] = value!.DeepClone();
         }
         return merged;
+    }
+
+    /// <summary>
+    /// <c>minecraft:behavior.ranged_attack</c> of the species' default form, and of its Hard form (the row's <c>hardGroup</c>, merged over
+    /// it), as ticks and blocks (ADR 224).
+    /// </summary>
+    private static JsonObject RangedAttack(JsonObject entity, string[] groups, string entityName, JsonObject components, JsonObject old)
+    {
+        var hardGroup = (string)old["hardGroup"]!;
+        var normal = components["minecraft:behavior.ranged_attack"]
+            ?? throw new InvalidDataException($"{entityName} has a ranged attack row but no minecraft:behavior.ranged_attack.");
+        var hard = Components(entity, [.. groups, hardGroup], entityName)["minecraft:behavior.ranged_attack"]!;
+        return new JsonObject
+        {
+            ["hardGroup"] = hardGroup,
+            ["intervalMinTicks"] = Ticks(normal["attack_interval"]?["min"]),
+            ["intervalMaxTicks"] = Ticks(normal["attack_interval"]?["max"] ?? normal["attack_interval"]?["min"]),
+            ["hardIntervalMinTicks"] = Ticks(hard["attack_interval"]?["min"]),
+            ["hardIntervalMaxTicks"] = Ticks(hard["attack_interval"]?["max"] ?? hard["attack_interval"]?["min"]),
+            ["range"] = (double)(normal["attack_range"]?["max"] ?? 0),
+        };
+
+        static int Ticks(JsonNode? seconds) => (int)Math.Round((double)(seconds ?? 0) * 20);
+    }
+
+    // ---- projectiles ---------------------------------------------------------------------------------------------------------------
+
+    private const string ProjectilesFile = "projectiles.json";
+
+    private const string ProjectilesNote =
+        "Projectile flight from the BDS behaviour packs (ADR 224). Zenith's choices: name, entity and the component group that is the form " +
+        "Zenith launches (the arrow is the mob arrow, minecraft:mob_arrow). From minecraft:projectile: power (blocks a tick), gravity, " +
+        "inertia and liquidInertia (speed kept a tick in air and in water), angleOffset (degrees added to the pitch) and the launch spread " +
+        "uncertaintyBase and uncertaintyMultiplier, with the definition loader's defaults when a field is absent (power 1.3, gravity 0.05, " +
+        "inertia 0.99, liquidInertia 0.6, the rest 0). Built by `bedrock-data pack-tables`.";
+
+    private static List<JsonObject> Projectiles(JsonObject current, Dictionary<string, JsonObject> entities)
+    {
+        var rows = new List<JsonObject>();
+        foreach (var old in current["projectiles"]!.AsArray().Select(r => r!.AsObject()))
+        {
+            var name = (string)old["name"]!;
+            var entityName = (string)old["entity"]!;
+            var group = (string?)old["group"];
+            var components = Components(Require(entities, entityName + ".json"), group is null ? [] : [group], entityName);
+            var projectile = components["minecraft:projectile"]
+                ?? throw new InvalidDataException($"{entityName} has no minecraft:projectile.");
+            var row = new JsonObject { ["name"] = name, ["entity"] = entityName };
+            if (group is not null) row["group"] = group;
+            row["power"] = Number(projectile["power"], 1.3);
+            row["gravity"] = Number(projectile["gravity"], 0.05);
+            row["inertia"] = Number(projectile["inertia"], 0.99);
+            row["liquidInertia"] = Number(projectile["liquid_inertia"], 0.6);
+            row["angleOffset"] = Number(projectile["angle_offset"], 0);
+            row["uncertaintyBase"] = Number(projectile["uncertainty_base"], 0);
+            row["uncertaintyMultiplier"] = Number(projectile["uncertainty_multiplier"], 0);
+            rows.Add(row);
+        }
+        return rows;
+
+        static double Number(JsonNode? value, double fallback) => value is null ? fallback : (double)value;
     }
 
     private static JsonObject Sensor(JsonNode trigger)
