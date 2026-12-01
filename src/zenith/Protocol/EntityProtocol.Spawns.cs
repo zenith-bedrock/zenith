@@ -177,7 +177,7 @@ sealed partial class EntityProtocol
     };
 
     /// <summary>Introduces a mob to this client. Spawn visuals only: behaviour lives in the species' system.</summary>
-    public void SendAddMob(MobKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float yaw)
+    public void SendAddMob(MobKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float yaw, MobForm form = default)
     {
         if (!MobWires.TryGetValue(kind, out var wire))
             throw new ArgumentOutOfRangeException(nameof(kind), kind, "No wire actor type for this mob kind.");
@@ -195,7 +195,10 @@ sealed partial class EntityProtocol
             BodyYaw = yaw,
             ZombieMetadata = wire.Zombie,
             BatMetadata = wire.Bat,
-            Dimensions = wire.Dimensions
+            // A baby is shown with the BABY flag, its scale and its own box (ADR §233).
+            Dimensions = form.Baby ? (form.Width, form.Height) : wire.Dimensions,
+            Baby = form.Baby,
+            Scale = form.Baby ? form.Scale : 1f
         });
     }
 }

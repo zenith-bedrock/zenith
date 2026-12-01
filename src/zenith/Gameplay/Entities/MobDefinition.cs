@@ -41,7 +41,8 @@ sealed record MobDefinition(
     HitKnockback? KnockbackRules = null,
     SwellProfile? Swell = null,
     NavigationProfile? Navigation = null,
-    string Id = "")
+    string Id = "",
+    BabyForm? Baby = null)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -155,6 +156,24 @@ sealed record HitKnockback(float HorizontalPower, float VerticalPower, float Ver
 sealed record SwellProfile(float StartDistance, float StopDistance, int FuseTicks, float Power, float ChargedPower);
 
 /// <summary>
+/// A species' baby form (ADR §233), from the component groups its spawn event adds: how often a new mob is one
+/// (<see cref="Chance"/>, from <c>minecraft:entity_spawned</c>'s weights), its <c>minecraft:movement</c>, its collision box (already
+/// scaled), its <c>minecraft:scale</c>, the experience its death gives, whether it drops the species' loot, and the ticks until it grows
+/// up (<c>minecraft:ageable</c>; -1 when it never does).
+/// </summary>
+sealed record BabyForm(
+    float Chance, float Speed, (float Width, float Height) CollisionBox, float Scale, int KillExperience, int KillExperienceMax, bool Drops,
+    int GrowTicks)
+{
+    /// <summary>Whether the baby grows up into the adult.</summary>
+    public bool GrowsUp => GrowTicks > 0;
+
+    /// <summary>Points its death gives: fixed, or a roll in [KillExperience, KillExperienceMax].</summary>
+    public int RollKillExperience(Random random) =>
+        KillExperienceMax > KillExperience ? random.Next(KillExperience, KillExperienceMax + 1) : KillExperience;
+}
+
+/// <summary>
 /// How a walking species finds its way (ADR §231), the pack's navigation component as Falcon's <c>PathOptions</c> reads it: whether it
 /// climbs walls (<c>navigation.climb</c>), what it keeps away from (water, the sun, damaging blocks), whether it paths over water or
 /// swims, what it may do with doors, whether it may step up, the deepest drop it takes, and its <c>preferred_path</c> costs.
@@ -266,8 +285,9 @@ static class MobDefinitions
             if (string.IsNullOrWhiteSpace(id) || id != id.ToLowerInvariant())
                 throw new InvalidDataException($"{ResourceName}: '{name}' needs a lower-case id (the name /summon uses).");
             if (byName.Values.Any(other => other.Id == id)) throw new InvalidDataException($"{ResourceName}: the id '{id}' is used twice.");
+            var baby = entry.TryGetProperty("baby", out var babyElement) ? ParseBaby(name, babyElement) : null;
             if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath,
-                    ranged, targeting, movement, rules, swell, navigation, id)))
+                    ranged, targeting, movement, rules, swell, navigation, id, baby)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -397,6 +417,20 @@ static class MobDefinitions
             !float.IsFinite(rules.HorizontalPower + rules.VerticalPower + rules.VerticalCap))
             throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible knockbackRules {rules}.");
         return rules;
+    }
+
+    private static BabyForm ParseBaby(string name, JsonElement element)
+    {
+        var box = element.GetProperty("collisionBox");
+        var baby = new BabyForm(element.GetProperty("chance").GetSingle(), element.GetProperty("speed").GetSingle(),
+            (box.GetProperty("width").GetSingle(), box.GetProperty("height").GetSingle()), element.GetProperty("scale").GetSingle(),
+            element.GetProperty("killExperience").GetInt32(),
+            element.TryGetProperty("killExperienceMax", out var max) ? max.GetInt32() : -1,
+            element.GetProperty("drops").GetBoolean(), element.GetProperty("growTicks").GetInt32());
+        if (!(baby.Chance is > 0f and <= 1f) || !(baby.Speed > 0f) || !(baby.CollisionBox.Width > 0f) || !(baby.CollisionBox.Height > 0f) ||
+            !(baby.Scale > 0f) || baby.KillExperience < 0 || baby.GrowTicks < -1 || baby.GrowTicks == 0)
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible baby {baby}.");
+        return baby;
     }
 
     private static NavigationProfile ParseNavigation(string name, JsonElement element)

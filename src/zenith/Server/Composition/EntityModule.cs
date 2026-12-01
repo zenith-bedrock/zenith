@@ -84,7 +84,8 @@ static class EntityModule
             s.Register(one);
             species.Add(one);
             directory.Register(one.Definition.Id, one.Owns);
-            spawner.Register(one.Definition.Id, (x, y, z) => one.Spawn(x, y, z), () => one.Count);
+            // A new mob is a baby by its species' pack spawn chance, for /summon and natural spawning alike (ADR §233).
+            spawner.Register(one.Definition.Id, (x, y, z) => one.Spawn(x, y, z, species.RollsBaby(one)), () => one.Count);
         }
     }
 }

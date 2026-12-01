@@ -45,6 +45,7 @@ static class EntityFlag
     public const int Powered = 9;
     /// <summary>Creeper fuse-lit state — drives the vanilla swell/flash animation. Same sources as <see cref="Powered"/>.</summary>
     public const int Ignited = 10;
+    public const int Baby = 11;
     public const int ShowName = 14;
     public const int AlwaysShowName = 15;
     public const int CanClimb = 19;
@@ -301,10 +302,10 @@ static class EntityMetadataWriter
             .WriteTo(ref writer);
 
     /// <summary>Minimal metadata required for a client-rendered zombie actor. Height corrected to the Bedrock-specific 1.9 (was Java's 1.95) — Phase XXIII-B hitbox pass.</summary>
-    public static void WriteZombieMetadata(ref BinaryStream writer, float width, float height) =>
+    public static void WriteZombieMetadata(ref BinaryStream writer, float width, float height, bool baby = false, float scale = 1f) =>
         new EntityMetadataBuilder()
-            .Flags(BuildSpawnFlags())
-            .Scale()
+            .Flags(BuildSpawnFlags() | (baby ? EntityFlag.Bit(EntityFlag.Baby) : 0))
+            .Scale(scale)
             .Dimensions(width, height)
             .WriteTo(ref writer);
 
@@ -341,10 +342,10 @@ static class EntityMetadataWriter
     /// against the Minecraft Wiki's entity hitbox table (Bedrock Edition column where it differs
     /// from Java).
     /// </summary>
-    public static void WriteMobDimensionMetadata(ref BinaryStream writer, float width, float height) =>
+    public static void WriteMobDimensionMetadata(ref BinaryStream writer, float width, float height, bool baby = false, float scale = 1f) =>
         new EntityMetadataBuilder()
-            .Flags(BuildMobFlags())
-            .Scale()
+            .Flags(BuildMobFlags() | (baby ? EntityFlag.Bit(EntityFlag.Baby) : 0))
+            .Scale(scale)
             .Dimensions(width, height)
             .WriteTo(ref writer);
 }

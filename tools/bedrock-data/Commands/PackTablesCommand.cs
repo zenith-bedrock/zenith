@@ -106,6 +106,9 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(behavior.melee_box_attack cooldown_time in ticks, 1 s by default, horizontal_reach, 0.8 by default, melee_fov, 90 by default; ADR 230), " +
         "knockbackRules (the first minecraft:apply_knockback_rules preset: horizontal and vertical power, vertical cap; ADR 230), swell " +
         "(behavior.swell start and stop distances, and the minecraft:explode of the exploding and charged_exploding groups: fuse in ticks, power; ADR 230), " +
+        "baby (ADR 233; which species have one, the groups that make it and the group that marks it are Zenith's: chance from " +
+        "minecraft:entity_spawned's weights, speed, collision box times scale, scale, experience, whether it drops the loot, growTicks from " +
+        "minecraft:ageable's duration, -1 when it never grows up), " +
         "navigation (ADR 231; which species path is Zenith's: the first of navigation.walk, generic and climb, its flags with their defaults, " +
         "the open-door and break-door annotations, behavior.flee_sun as avoidSun, and minecraft:preferred_path's costs and fall limit, 3 by default), knockback resistance (minecraft:knockback_resistance), lootTable " +
         "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
@@ -185,6 +188,9 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
 
             if (old["navigation"] is not null)
                 row["navigation"] = Navigation(components, entityName);
+
+            if (old["baby"] is JsonObject baby)
+                row["baby"] = Baby(Require(entities, entityName + ".json"), entityName, components, baby, name);
 
             if (old["knockback"] is JsonObject knockback)
                 row["knockback"] = new JsonObject
@@ -494,6 +500,84 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         }
 
         return row;
+    }
+
+    /// <summary>
+    /// The species' baby form (ADR 233). The row names the groups that make it (<c>groups</c>, Zenith's choice, as the spawn event adds
+    /// them) and the group that marks a baby (<c>group</c>). From the pack: chance, the share of <c>minecraft:entity_spawned</c>'s weights
+    /// that add that group (directly or through a triggered event, through nested randomize lists); speed, <c>minecraft:movement</c> of the
+    /// baby form; collisionBox, its <c>minecraft:collision_box</c> times <c>minecraft:scale</c>; scale; killExperience, its
+    /// <c>experience_reward</c> on death (none: 0); drops, whether the form has the adult's <c>minecraft:loot</c> (a different table fails the
+    /// run); growTicks, <c>minecraft:ageable</c>'s duration in ticks, -1 for a baby that never grows up.
+    /// </summary>
+    private static JsonObject Baby(JsonObject entity, string entityName, JsonObject adult, JsonObject old, string species)
+    {
+        var groups = old["groups"]?.AsArray().Select(g => (string)g!).ToArray() ?? throw new InvalidDataException($"{species}: the baby row names no groups.");
+        var group = (string?)old["group"] ?? throw new InvalidDataException($"{species}: the baby row names no marking group.");
+        if (!groups.Contains(group)) throw new InvalidDataException($"{species}: the baby's marking group {group} is not among its groups.");
+        var form = Components(entity, groups, entityName);
+        if (form["minecraft:is_baby"] is null) throw new InvalidDataException($"{species}: the baby form has no minecraft:is_baby.");
+
+        var events = entity["minecraft:entity"]!["events"] as JsonObject ?? new JsonObject();
+        var spawned = events["minecraft:entity_spawned"] ?? throw new InvalidDataException($"{entityName} has no minecraft:entity_spawned event.");
+        var chance = BabyChance(spawned, events, group, 0);
+        if (!(chance > 0)) throw new InvalidDataException($"{species}: minecraft:entity_spawned never adds {group}.");
+
+        var speed = form["minecraft:movement"]?["value"] ?? throw new InvalidDataException($"{species}: the baby form has no minecraft:movement.");
+        var box = form["minecraft:collision_box"]!;
+        var scale = (double)(form["minecraft:scale"]?["value"] ?? 1.0);
+        var (xp, xpMax) = Experience(form["minecraft:experience_reward"]?["on_death"], species);
+        var adultLoot = (string?)adult["minecraft:loot"]?["table"];
+        var babyLoot = (string?)form["minecraft:loot"]?["table"];
+        if (babyLoot is not null && babyLoot != adultLoot) throw new InvalidDataException($"{species}: the baby has its own loot table {babyLoot}.");
+        var ageable = form["minecraft:ageable"];
+
+        var row = new JsonObject
+        {
+            ["groups"] = new JsonArray(groups.Select(g => (JsonNode)g).ToArray()),
+            ["group"] = group,
+            ["chance"] = Math.Round(chance, 6),
+            ["speed"] = (double)speed,
+            ["collisionBox"] = new JsonObject
+            {
+                ["width"] = Math.Round((double)box["width"]! * scale, 6),
+                ["height"] = Math.Round((double)box["height"]! * scale, 6),
+            },
+            ["scale"] = scale,
+            ["killExperience"] = xp,
+        };
+        if (xpMax is { } max) row["killExperienceMax"] = max;
+        row["drops"] = babyLoot is not null;
+        row["growTicks"] = ageable is null ? -1 : (int)Math.Round((double)(ageable["duration"] ?? 1200) * 20);
+        return row;
+    }
+
+    /// <summary>The chance that an event node adds <paramref name="group"/>: directly, through the event it triggers, or by its randomize weights.</summary>
+    private static double BabyChance(JsonNode node, JsonObject events, string group, int depth)
+    {
+        if (depth > 16) throw new InvalidDataException("minecraft:entity_spawned nests events too deeply.");
+        if (node["add"]?["component_groups"] is JsonArray added && added.Any(g => (string?)g == group)) return 1;
+        if (node["trigger"] is { } trigger)
+        {
+            var name = (string)trigger!;
+            var triggered = events[name] ?? events["minecraft:" + name];
+            if (triggered is not null && BabyChance(triggered, events, group, depth + 1) is var viaTrigger && viaTrigger > 0) return viaTrigger;
+        }
+        if (node["randomize"] is JsonArray choices)
+        {
+            double total = 0, baby = 0;
+            foreach (var choice in choices)
+            {
+                var weight = (double)(choice!["weight"] ?? 1);
+                total += weight;
+                baby += weight * BabyChance(choice, events, group, depth + 1);
+            }
+            return total > 0 ? baby / total : 0;
+        }
+        if (node["sequence"] is JsonArray steps)
+            foreach (var step in steps)
+                if (BabyChance(step!, events, group, depth + 1) is var viaStep && viaStep > 0) return viaStep;
+        return 0;
     }
 
     private static readonly string[] FilterGroups = ["any_of", "all_of", "AND", "OR"];

@@ -61,11 +61,27 @@ sealed partial class EntityProtocol
     public void SendShieldDisabled(int durationTicks) =>
         _session.SendDataPacket(new PlayerStartItemCooldownPacket { ItemCategory = ShieldSystem.CooldownCategory, DurationTicks = durationTicks });
 
+    /// <summary>A mob changed form (a baby grew up, ADR §233): the flags with or without BABY, its scale and its box.</summary>
+    public void SendMobForm(ulong actorRuntimeId, MobForm form)
+    {
+        var flags = EntityMetadataWriter.BuildMobFlags();
+        if (form.Baby) flags |= EntityFlag.Bit(EntityFlag.Baby);
+        _session.SendDataPacket(new SetActorDataPacket
+        {
+            ActorRuntimeId = actorRuntimeId,
+            RawFlags = flags,
+            FormScale = form.Baby ? form.Scale : 1f,
+            FormDimensions = (form.Width, form.Height),
+            Tick = 0
+        });
+    }
+
     /// <summary>A non-player actor catches fire or is put out (the flame the client draws on it).</summary>
-    public void SendActorBurning(ulong actorRuntimeId, bool burning)
+    public void SendActorBurning(ulong actorRuntimeId, bool burning, bool baby = false)
     {
         var flags = EntityMetadataWriter.BuildMobFlags();
         if (burning) flags |= EntityFlag.Bit(EntityFlag.OnFire);
+        if (baby) flags |= EntityFlag.Bit(EntityFlag.Baby); // the flags are rewritten whole: a baby stays one (ADR §233)
         _session.SendDataPacket(new SetActorDataPacket { ActorRuntimeId = actorRuntimeId, FlagsOnly = true, RawFlags = flags, Tick = 0 });
     }
 

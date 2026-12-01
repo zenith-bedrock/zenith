@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Ports;
 using Zenith.Ecs;
 using Zenith.Gameplay.Filters;
 using Zenith.Gameplay.Loot;
@@ -20,6 +21,9 @@ sealed class MobCore
     private readonly LootTable _loot;
     private readonly Random _random;
     private readonly bool _withVelocity;
+    /// <summary>The definition as a baby sees it (its box), and the loot a baby drops (ADR §233); null for a species with no baby.</summary>
+    private readonly MobDefinition? _babyDefinition;
+    private readonly LootTable? _babyLoot;
 
     public MobCore(
         MobDefinition definition, World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette,
@@ -33,7 +37,12 @@ sealed class MobCore
         _loot = LootTables.Get(definition.LootTable);
         _random = random ?? Random.Shared;
         _withVelocity = withVelocity;
-        Replication = ActorReplication.ForMob(stores, definition.Kind, trackPoses);
+        if (definition.Baby is { } baby)
+        {
+            _babyDefinition = definition with { CollisionBox = baby.CollisionBox };
+            _babyLoot = baby.Drops ? _loot : new LootTable(definition.LootTable + "_baby", []);
+        }
+        Replication = ActorReplication.ForMob(stores, definition.Kind, trackPoses, FormOf);
     }
 
     public MobDefinition Definition { get; }
@@ -69,7 +78,7 @@ sealed class MobCore
         // The re-path timer draws from its own random, so the species' seeded draws (a shot's spread) stay as they were.
         var navigator = new MobNavigator(_world, _stores, body, paths ?? new PathFinder(_world), navigation, body.BodyCells, Movement.FollowRange,
             Random.Shared);
-        return new(body, Movement, (Definition.CollisionBox.Width + PlayerWidth) * 0.5f, navigator);
+        return new(body, this, navigator);
     }
 
     public ActorReplication Replication { get; }
@@ -77,8 +86,46 @@ sealed class MobCore
     /// <summary>Invoked when a matching <c>damage_sensor</c> trigger names an <c>on_damage.event</c> (for example <c>minecraft:become_charged</c>).</summary>
     public Action<EntityId, string, IReadOnlyList<Player.Player>>? OnSensorEvent { get; set; }
 
+    /// <summary>Whether the mob is in its species' baby form (ADR §233).</summary>
+    public bool IsBaby(EntityId id) => _stores.Babies.Has(id);
+
+    /// <summary>The definition that applies to the mob: the baby's box for a baby (ADR §233), the species' otherwise.</summary>
+    public MobDefinition DefinitionOf(EntityId id) => _babyDefinition is { } baby && IsBaby(id) ? baby : Definition;
+
+    /// <summary>How clients are shown the mob (ADR §233): a baby with its scale and box, or the adult.</summary>
+    public MobForm FormOf(EntityId id) => Definition.Baby is { } baby && IsBaby(id)
+        ? new MobForm(true, baby.Scale, baby.CollisionBox.Width, baby.CollisionBox.Height)
+        : default;
+
+    /// <summary>
+    /// Whether a new mob of the species is a baby: a draw against the pack's spawn chance (ADR §233). Spawning by <c>/summon</c> and by
+    /// the natural spawner asks this, as BDS runs <c>minecraft:entity_spawned</c> for both.
+    /// </summary>
+    public bool RollsBaby(Random random) => Definition.Baby is { } baby && random.NextSingle() < baby.Chance;
+
+    /// <summary>The mob's walking step a tick: the baby's own <c>minecraft:movement</c> for a baby, with the goal's multiplier (ADR §233).</summary>
+    public float StepPerTick(EntityId id, MovementProfile movement) => Definition.Baby is { } baby && IsBaby(id)
+        ? GroundMobMovement.WalkStepPerTick(baby.Speed * movement.SpeedMultiplier)
+        : movement.StepPerTick;
+
+    /// <summary>
+    /// One tick of a baby's growing up (ADR §233): when its ticks run out it becomes the adult, and every peer that sees it is told.
+    /// Nothing for an adult or a baby that never grows up.
+    /// </summary>
+    public void GrowUp(EntityId id, IReadOnlyList<Player.Player> online)
+    {
+        if (!_stores.Babies.Has(id)) return;
+        ref var baby = ref _stores.Babies.GetRef(id);
+        if (baby.GrowTicksLeft < 0 || --baby.GrowTicksLeft > 0) return;
+        _stores.Babies.Remove(id);
+        if (!_stores.Identities.TryGet(id, out var identity)) return;
+        foreach (var peer in online)
+            if (Replication.Viewers.Contains((identity.ActorUniqueId, peer.RuntimeId)))
+                peer.Client.Entity.SendMobForm(identity.ActorRuntimeId, new MobForm(false, 1f, Definition.CollisionBox.Width, Definition.CollisionBox.Height));
+    }
+
     /// <summary>Creates the actor with the components every species has; the caller adds its own state component.</summary>
-    public EntityId Spawn(float x, float y, float z)
+    public EntityId Spawn(float x, float y, float z, bool baby = false)
     {
         var actorUniqueId = _players.AllocateRuntimeId();
         // CreateActor only returns null if AllocateRuntimeId ever produced a runtime id already in use, which it never
@@ -91,6 +138,7 @@ sealed class MobCore
         // Falcon's MeleeBoxAttackGoal starts with its whole cooldown to count down (ADR §230).
         if (Definition.Melee is { } melee) _stores.MeleeCooldowns.Set(id, new MeleeCooldown { TicksLeft = melee.CooldownTicks });
         if (Definition.Knockback is { } knockback) _stores.Knockbacks.Set(id, new Knockback { DecayPerTick = knockback.DecayPerTick });
+        if (baby && Definition.Baby is { } form) _stores.Babies.Set(id, new Baby { GrowTicksLeft = form.GrowTicks });
         return id;
     }
 
@@ -101,7 +149,7 @@ sealed class MobCore
     public void ApplyPlayerAttacks(
         EntityId id, IReadOnlyList<Player.Player> online, ulong currentTick,
         Func<EntityId, DamageSource, float, IReadOnlyList<Player.Player>, ulong, bool> tryApplyDamage) =>
-        DamageableActorCombat.ApplyPlayerMeleeAttacks(id, _stores, online, Definition, ItemPalette, currentTick,
+        DamageableActorCombat.ApplyPlayerMeleeAttacks(id, _stores, online, DefinitionOf(id), ItemPalette, currentTick,
             (target, source, amount, peers, tick) => DamageDispatch.Staged(_stores, target, source, amount, peers, tick, tryApplyDamage));
 
     /// <summary>
@@ -143,6 +191,9 @@ sealed class MobCore
     /// <summary>Where the species' eyes are above its feet: 0.85 of its pack collision box height (ADR §216).</summary>
     public float EyeHeight => Definition.CollisionBox.Height * EyeHeightFraction;
 
+    /// <summary>Where the mob's eyes are above its feet: the baby's box for a baby (ADR §233).</summary>
+    public float EyeHeightOf(EntityId id) => DefinitionOf(id).CollisionBox.Height * EyeHeightFraction;
+
     /// <summary>The usual eye height of a body, as a fraction of its height.</summary>
     public const float EyeHeightFraction = 0.85f;
 
@@ -167,11 +218,11 @@ sealed class MobCore
     {
         if (Definition.Melee is not { } melee || !_stores.MeleeCooldowns.Has(id)) return false;
         if (!_stores.Positions.TryGet(id, out var pos) || !_stores.Identities.TryGet(id, out var identity)) return false;
-        var inReach = InMeleeReach(pos, target);
+        var inReach = InMeleeReach(pos, target, id);
         ref var cooldown = ref _stores.MeleeCooldowns.GetRef(id);
         var ready = true;
         if (cooldown.TicksLeft > 0) ready = --cooldown.TicksLeft == 0;
-        if (!inReach || !ready || !CanHit(pos, target, melee.FieldOfView)) return false;
+        if (!inReach || !ready || !CanHit(pos, target, melee.FieldOfView, EyeHeightOf(id))) return false;
         cooldown.TicksLeft = melee.CooldownTicks;
 
         var dx = target.PositionX - pos.X;
@@ -203,10 +254,10 @@ sealed class MobCore
     /// upward) by the pack's <c>horizontal_reach</c> overlaps the player's 0.6 × 1.8 body, strictly on every face. A player on a pillar
     /// above the attacker's head is out of reach (ADR §216).
     /// </summary>
-    public bool InMeleeReach(Position pos, Player.Player target)
+    public bool InMeleeReach(Position pos, Player.Player target, EntityId? id = null)
     {
         if (Definition.Melee is not { } melee) return false;
-        var (width, height) = Definition.CollisionBox;
+        var (width, height) = (id is { } mob ? DefinitionOf(mob) : Definition).CollisionBox;
         var reach = Geometry.Aabb.FromCenterSize(pos.X, pos.Y, pos.Z, width, height).Expand(melee.HorizontalReach, 0f, melee.HorizontalReach);
         return reach.Intersects(PlayerBody(target));
     }
@@ -216,9 +267,9 @@ sealed class MobCore
     /// player must be in sight (ADR §216) and the centre of its body within <paramref name="fieldOfView"/> degrees of where the attacker
     /// looks. Zenith's mobs turn only by yaw, and their look control keeps the head level with the target, so the angle is the yaw's.
     /// </summary>
-    private bool CanHit(Position pos, Player.Player target, float fieldOfView)
+    private bool CanHit(Position pos, Player.Player target, float fieldOfView, float eyeHeight)
     {
-        var eyeY = pos.Y + EyeHeight;
+        var eyeY = pos.Y + eyeHeight;
         if (PlayerBody(target).Contains(pos.X, eyeY, pos.Z)) return true;
         if (!LineOfSight.IsClear(_world, pos.X, eyeY, pos.Z, target.PositionX, target.PositionY + World.Blocks.PlayerEyeHeight, target.PositionZ))
             return false;
@@ -261,8 +312,11 @@ sealed class MobCore
         // Read before combat destroys the actor: the pose cache is cleared by unique id even after the identity is gone.
         var hasIdentity = _stores.Identities.TryGet(id, out var identity);
         long? actorUniqueId = hasIdentity ? identity.ActorUniqueId : null;
+        // A baby drops its form's loot and experience (ADR §233); read before combat destroys the actor.
+        var isBaby = Definition.Baby is not null && IsBaby(id);
+        var experience = isBaby ? Definition.Baby!.RollKillExperience(_random) : Definition.RollKillExperience(_random);
         var applied = DamageableActorCombat.TryApplyDamage(
-            id, _stores, source, amount, online, _world, _players, Replication.Viewers, _loot, _random, Definition.RollKillExperience(_random), ItemPalette,
+            id, _stores, source, amount, online, _world, _players, Replication.Viewers, isBaby ? _babyLoot! : _loot, _random, experience, ItemPalette,
             Definition.Name, currentTick,
             destroyActor: killed =>
             {

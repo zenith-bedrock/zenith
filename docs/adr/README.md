@@ -247,5 +247,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 230 | [Melee, the creeper's swell and the golem's throw are the pack's](0230-melee-swell-and-the-golems-throw-are-the-packs.md) |
 | 231 | [Mobs walk a path from their pack's navigation](0231-mobs-walk-a-path-from-their-packs-navigation.md) |
 | 232 | [One species registry answers by capability](0232-one-species-registry-answers-by-capability.md) |
+| 233 | [A baby is its pack's baby component groups](0233-a-baby-is-its-packs-baby-component-groups.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

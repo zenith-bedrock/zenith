@@ -80,10 +80,13 @@ public sealed class ZombieSystemTests
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("stationary-target");
         player.Chunks.Radius = -1;
-        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
-        var id = system.SpawnZombie(1, player.PositionY, 0);
+        // ADR §228: every scan happens, so the zombie has its target on the first tick whatever the draw; before, a 1 in 10 scan made the
+        // test pass or fail by chance.
+        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
+        // Within the 0.6 where the bodies touch, so the chase does not move it (ADR §229).
+        var id = system.SpawnZombie(player.PositionX + 0.5f, player.PositionY, player.PositionZ);
         // ADR §230: the attack goal looks at its target every tick; facing it already, the look changes nothing to project.
-        system.Stores.Positions.GetRef(id).Yaw = LookMath.YawTowards(player.PositionX - 1, player.PositionZ);
+        system.Stores.Positions.GetRef(id).Yaw = LookMath.YawTowards(-0.5f, 0f);
 
         system.Tick(fx.Clock, fx.Players.Online); // spawn and initial projection state
         system.Tick(fx.Clock, fx.Players.Online); // attack range: no movement to project

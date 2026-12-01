@@ -107,7 +107,7 @@ public sealed class SpeciesRegistryTests
         public IReadOnlySet<string> HandledEvents => inner.HandledEvents;
         public int Count => inner.Count;
         public bool Owns(EntityId id) => inner.Owns(id);
-        public EntityId Spawn(float x, float y, float z) => inner.Spawn(x, y, z);
+        public EntityId Spawn(float x, float y, float z, bool baby = false) => inner.Spawn(x, y, z, baby);
         public void Tick(GameClock clock, IReadOnlyList<Player.Player> online) => inner.Tick(clock, online);
 
         public bool TryApplyDamage(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick) =>

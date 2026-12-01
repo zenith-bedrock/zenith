@@ -16,8 +16,11 @@ namespace Zenith.Gameplay.Entities;
 /// The one piece of state it needs (how long a ranged mob has seen its target) lives in the species' own state component; the path
 /// lives in the navigator's.
 /// </summary>
-sealed class MobChase(GroundMobBody body, MovementProfile movement, float stopDistance, MobNavigator navigator)
+sealed class MobChase(GroundMobBody body, MobCore mob, MobNavigator navigator)
 {
+    private readonly MovementProfile movement = mob.Movement;
+    private readonly float stopDistance = StopDistanceFor(mob.Definition.CollisionBox.Width);
+
     /// <summary>Falcon's <c>BACK_AWAY_MARGIN</c>: a ranged mob backs away to half a block beyond its minimum radius.</summary>
     public const float BackAwayMargin = 0.5f;
 
@@ -27,6 +30,14 @@ sealed class MobChase(GroundMobBody body, MovementProfile movement, float stopDi
 
     /// <summary>Horizontal distance between the centres at which the mob's body touches the player's: half of both widths.</summary>
     public float StopDistance => stopDistance;
+
+    /// <summary>Where a body <paramref name="width"/> wide touches the player's.</summary>
+    public static float StopDistanceFor(float width) => (width + MobCore.PlayerWidth) * 0.5f;
+
+    /// <summary>The mob's own stop distance and step: a baby's are its form's (ADR §233).</summary>
+    private float StopOf(EntityId id) => mob.IsBaby(id) ? StopDistanceFor(mob.DefinitionOf(id).CollisionBox.Width) : stopDistance;
+
+    private float StepOf(EntityId id) => mob.StepPerTick(id, movement);
 
     /// <summary>
     /// One tick of a melee attack goal's movement: false when <paramref name="target"/> is beyond the follow range in 3D (the goal does not
@@ -42,7 +53,7 @@ sealed class MobChase(GroundMobBody body, MovementProfile movement, float stopDi
             return false;
         }
 
-        navigator.MoveToward(id, target.PositionX, target.PositionY, target.PositionZ, movement.StepPerTick, stopDistance, clock);
+        navigator.MoveToward(id, target.PositionX, target.PositionY, target.PositionZ, StepOf(id), StopOf(id), clock);
         body.Face(id, target);
         return true;
     }
@@ -57,10 +68,10 @@ sealed class MobChase(GroundMobBody body, MovementProfile movement, float stopDi
         if (distanceSquared < ranged.RangeMin * ranged.RangeMin)
         {
             navigator.Stop(id);
-            body.MoveAway(id, target, ranged.RangeMin - MathF.Sqrt(distanceSquared) + BackAwayMargin, movement.StepPerTick);
+            body.MoveAway(id, target, ranged.RangeMin - MathF.Sqrt(distanceSquared) + BackAwayMargin, StepOf(id));
         }
         else if (distanceSquared > ranged.Range * ranged.Range || seenTicks < ranged.InSightTicks)
-            navigator.MoveToward(id, target.PositionX, target.PositionY, target.PositionZ, movement.StepPerTick, stopDistance, clock);
+            navigator.MoveToward(id, target.PositionX, target.PositionY, target.PositionZ, StepOf(id), StopOf(id), clock);
         else
             navigator.Stop(id);
         body.Face(id, target);

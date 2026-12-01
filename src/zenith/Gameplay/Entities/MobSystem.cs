@@ -25,8 +25,11 @@ interface ISpecies : IDamageableSpecies, Zenith.Gameplay.Runtime.IGameSystem
     /// <summary>The damage-sensor events (BDS event names) the species reacts to.</summary>
     IReadOnlySet<string> HandledEvents { get; }
 
-    /// <summary>Puts a new mob of the species into the world at the given feet position (<c>/summon</c>, natural spawning; ADR §232).</summary>
-    EntityId Spawn(float x, float y, float z);
+    /// <summary>
+    /// Puts a new mob of the species into the world at the given feet position (<c>/summon</c>, natural spawning; ADR §232), in its baby
+    /// form when <paramref name="baby"/> and the species has one (ADR §233).
+    /// </summary>
+    EntityId Spawn(float x, float y, float z, bool baby = false);
 
     /// <summary>How many of the species are alive: the natural spawner's population count (ADR §232).</summary>
     int Count { get; }
@@ -110,7 +113,7 @@ abstract class MobSystem<TState> : ISpecies where TState : struct
     public int Count => States.Count;
 
     /// <summary>A new mob with the species' default state; a species whose new mobs need more overrides this (ADR §232).</summary>
-    public virtual EntityId Spawn(float x, float y, float z) => SpawnWith(x, y, z);
+    public virtual EntityId Spawn(float x, float y, float z, bool baby = false) => SpawnWith(x, y, z, baby: baby);
     internal EntityRuntime Stores => _stores;
     internal ComponentStore<TState> StateStore => States;
 
@@ -149,6 +152,7 @@ abstract class MobSystem<TState> : ISpecies where TState : struct
             ApplyPlayerAttacks(id, online, clock.CurrentTick);
             if (!_stores.Entities.IsAlive(id)) continue;
 
+            _mob.GrowUp(id, online); // a baby that grows up becomes the adult (ADR §233)
             Think(id, clock, online);
             if (_stores.Entities.IsAlive(id)) ReconcileViewers(id, online);
         }
@@ -162,9 +166,9 @@ abstract class MobSystem<TState> : ISpecies where TState : struct
     protected virtual void ReconcileViewers(EntityId id, IReadOnlyList<Player.Player> online) => _replication.Reconcile(id, online);
 
     /// <summary>The composition step on top of <see cref="MobCore.Spawn"/>: attaches the species' state component.</summary>
-    protected EntityId SpawnWith(float x, float y, float z, TState state = default)
+    protected EntityId SpawnWith(float x, float y, float z, TState state = default, bool baby = false)
     {
-        var id = _mob.Spawn(x, y, z);
+        var id = _mob.Spawn(x, y, z, baby);
         States.Set(id, state);
         return id;
     }

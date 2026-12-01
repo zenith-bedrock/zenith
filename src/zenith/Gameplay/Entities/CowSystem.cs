@@ -73,7 +73,7 @@ sealed class CowSystem : MobSystem<CowState>
     internal EntityId SpawnCow(float x, float y, float z) => SpawnWith(x, y, z);
 
     /// <summary>
-    /// Proximity-only auto-breeding (Phase XVI): no growth-to-adult stage. At most one birth per
+    /// Proximity-only auto-breeding (Phase XVI): the calf is a baby that grows up (ADR §233). At most one birth per
     /// tick keeps this bounded and simple to reason about.
     /// </summary>
     private void TryBreed(GameClock clock)
@@ -109,7 +109,7 @@ sealed class CowSystem : MobSystem<CowState>
         var x = (parentA.X + parentB.X) / 2f;
         var z = (parentA.Z + parentB.Z) / 2f;
         var y = _world.SampleSpawnFeetY((int)MathF.Floor(x), (int)MathF.Floor(z));
-        var id = SpawnCow(x, y, z);
+        var id = Spawn(x, y, z, baby: true); // a calf, which grows up after the pack's ageable duration (ADR §233)
         ref var state = ref States.GetRef(id);
         state.BreedCooldownUntilTick = clock.CurrentTick + BreedCooldownTicks;
         BirthCount++;

@@ -34,6 +34,11 @@ sealed class AddActorPacket : DataPacket, IEncodable
     /// <summary>Phase XXIII-B — real per-species Bedrock hitbox (width, height), replacing the Scale-only placeholder metadata most mobs used.</summary>
     public (float Width, float Height)? Dimensions { get; set; }
 
+    /// <summary>A mob in its baby form (ADR §233): the BABY flag and its scale, with <see cref="Dimensions"/> its box.</summary>
+    public bool Baby { get; set; }
+
+    public float Scale { get; set; } = 1f;
+
     public Span<byte> Encode()
     {
         var writer = new BinaryStream();
@@ -53,7 +58,7 @@ sealed class AddActorPacket : DataPacket, IEncodable
         writer.WriteFloat(BodyYaw, BinaryStream.Endianess.Little);
         writer.WriteUnsignedVarInt(0); // Attributes — emitted separately by UpdateAttributesPacket.
         if (ZombieMetadata)
-            EntityMetadataWriter.WriteZombieMetadata(ref writer, Dimensions!.Value.Width, Dimensions.Value.Height);
+            EntityMetadataWriter.WriteZombieMetadata(ref writer, Dimensions!.Value.Width, Dimensions.Value.Height, Baby, Scale);
         else if (BatMetadata)
             EntityMetadataWriter.WriteBatMetadata(ref writer, Dimensions!.Value.Width, Dimensions.Value.Height);
         else if (ExperiencePoints is { } points)
@@ -61,7 +66,7 @@ sealed class AddActorPacket : DataPacket, IEncodable
         else if (Variant is { } variant)
             EntityMetadataWriter.WriteFallingBlockMetadata(ref writer, variant);
         else if (Dimensions is { } dimensions)
-            EntityMetadataWriter.WriteMobDimensionMetadata(ref writer, dimensions.Width, dimensions.Height);
+            EntityMetadataWriter.WriteMobDimensionMetadata(ref writer, dimensions.Width, dimensions.Height, Baby, Scale);
         else
             EntityMetadataWriter.WriteScaleMetadata(ref writer);
         writer.WriteUnsignedVarInt(0); // EntityProperties.int list — empty

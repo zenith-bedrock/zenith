@@ -39,6 +39,11 @@ sealed class SetActorDataPacket : DataPacket, IEncodable
     /// <summary>When set, the packet carries only the second flags field (<see cref="EntityMetaKey.Flags2"/>, ADR §227).</summary>
     public long? Flags2 { get; set; }
 
+    /// <summary>When set, a mob's form (ADR §233): <see cref="RawFlags"/>, this scale and the box.</summary>
+    public float? FormScale { get; set; }
+
+    public (float Width, float Height) FormDimensions { get; set; }
+
     public Span<byte> Encode()
     {
         var writer = new BinaryStream();
@@ -47,6 +52,9 @@ sealed class SetActorDataPacket : DataPacket, IEncodable
 
         if (Flags2 is { } flags2)
             EntityMetadataWriter.WriteFlags2Only(ref writer, flags2);
+        else if (FormScale is { } scale)
+            new EntityMetadataBuilder().Flags(RawFlags ?? EntityMetadataWriter.BuildMobFlags()).Scale(scale)
+                .Dimensions(FormDimensions.Width, FormDimensions.Height).WriteTo(ref writer);
         else if (AirSupply is { } air)
             EntityMetadataWriter.WriteAirSupply(ref writer, air, AirSupplyMax);
         else if (FreezingStrength is { } freezing)

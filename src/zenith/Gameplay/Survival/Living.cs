@@ -159,7 +159,7 @@ readonly struct Living
         if (!Stores.Identities.TryGet(_mob, out var identity)) return;
         var burning = BurnTicks > 0;
         foreach (var peer in online)
-            if (peer.IsInGame) peer.Client.Entity.SendActorBurning(identity.ActorRuntimeId, burning);
+            if (peer.IsInGame) peer.Client.Entity.SendActorBurning(identity.ActorRuntimeId, burning, Stores.Babies.Has(_mob)); // ADR §233
     }
 
     /// <summary>The body's chill changed: every in-game peer sees the frost.</summary>

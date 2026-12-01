@@ -114,6 +114,15 @@ struct BodyComponent
     public Zenith.Gameplay.Survival.Body Body;
 }
 
+/// <summary>
+/// Marks a mob in its species' baby form (ADR §233): smaller, at the baby's speed, with the baby's experience and drops. A baby that grows
+/// up counts its ticks down here and loses the component when they run out; one that never grows up holds -1.
+/// </summary>
+struct Baby
+{
+    public int GrowTicksLeft;
+}
+
 /// <summary>Marks a mob that wears something on its head (a helmet or a pumpkin): the sun does not set it alight.</summary>
 struct Headgear
 {

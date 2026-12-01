@@ -1,5 +1,14 @@
 namespace Zenith.Gameplay.Ports;
 
+/// <summary>
+/// How a mob looks to clients beyond its kind (ADR §233): whether it is a baby, its scale and its box. The default is the adult, shown at
+/// its kind's own box.
+/// </summary>
+readonly record struct MobForm(bool Baby, float Scale, float Width, float Height)
+{
+    public bool IsAdult => !Baby;
+}
+
 /// <summary>How an actor is attached to a vehicle. The wire value is the Protocol layer's business.</summary>
 enum ActorLinkKind : byte
 {

@@ -62,6 +62,14 @@ sealed class SpeciesRegistry
     /// <summary>What the mob's species breathes (ADR §220), or null when it does not breathe or is not a mob.</summary>
     public BreathProfile? BreathOf(EntityId id) => SpeciesOf(id)?.Definition.Breath;
 
+    /// <summary>
+    /// Whether a new mob of <paramref name="species"/> spawned by <c>/summon</c> or the natural spawner is a baby: a draw against its
+    /// pack spawn chance (ADR §233), from the registry's own random.
+    /// </summary>
+    public bool RollsBaby(ISpecies species) => species.Definition.Baby is { } baby && _random.NextSingle() < baby.Chance;
+
+    private readonly Random _random = new();
+
     /// <summary>Whether the mob's species has a ranged attack (ADR §224).</summary>
     public bool IsRanged(EntityId id) => SpeciesOf(id)?.Definition.Ranged is not null;
 }
