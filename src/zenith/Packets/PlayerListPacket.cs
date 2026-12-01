@@ -81,7 +81,7 @@ class PlayerListPacket : DataPacket, IEncodable, IDecodable
 
         // trusted_skin_flag (name-coded enum) + profile_hash — same two fields §91 added locally
         // to PlayerSkinPacket; the old trailing per-packet "trusted skins" bool array is gone.
-        writer.WriteVarString(entry.TrustedSkinFlag ?? (entry.Verified ? "True" : "False"));
+        writer.WriteVarString(entry.TrustedSkinFlag ?? (entry.Verified ? "true" : "false")); // lowercase as BDS (capture 005)
         writer.WriteVarString(entry.ProfileHash ?? "");
     }
 

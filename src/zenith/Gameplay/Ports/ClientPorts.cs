@@ -154,7 +154,8 @@ interface IInventoryChannel
 interface IWorldChannel
 {
     void SendChunkPublisher(int blockX, int blockY, int blockZ, int radiusBlocks);
-    void SendWorldSpawnPosition(int x, int y, int z);
+    /// <summary>The player has no spawn point of their own (no bed or anchor); the world spawn travels in StartGame (ADR §209).</summary>
+    void SendNoPlayerSpawnPoint();
     void SendSpawnComplete();
     void SendTime(int worldTime);
     void SendGameRules(IReadOnlyList<GameRule> rules);

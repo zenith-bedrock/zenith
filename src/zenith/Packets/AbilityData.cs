@@ -12,15 +12,17 @@ static class AbilityData
     public const float DefaultVerticalFlySpeed = 1.0f;
     public const float DefaultWalkSpeed = 0.1f;
 
-    /// <summary>Golden Survival mask — byte-identity with pre-§37 WriteMinimalAbilities.</summary>
+    /// <summary>
+    /// The survival values BDS sends (0x3F; captures 029 and 032, ADR §209). The speed abilities are marked set but carry no value
+    /// bit: their values travel in the float fields.
+    /// </summary>
     public static uint ValuesForSurvival() =>
         AbilityBits.Bit(AbilityBits.Build) |
         AbilityBits.Bit(AbilityBits.Mine) |
         AbilityBits.Bit(AbilityBits.DoorsAndSwitches) |
         AbilityBits.Bit(AbilityBits.OpenContainers) |
         AbilityBits.Bit(AbilityBits.AttackPlayers) |
-        AbilityBits.Bit(AbilityBits.AttackMobs) |
-        AbilityBits.Bit(AbilityBits.WalkSpeed);
+        AbilityBits.Bit(AbilityBits.AttackMobs);
 
     /// <summary>Creative: Survival base + MayFly + InstantBuild + optional Flying (Zenith join seed).</summary>
     public static uint ValuesForCreative(bool flying = true)

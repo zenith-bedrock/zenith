@@ -160,19 +160,7 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
         });
     }
 
-    public void SendSpawnPosition(int spawnType, int x, int y, int z)
-    {
-        _session.SendDataPacket(new SetSpawnPositionPacket
-        {
-            SpawnType = spawnType,
-            X = x,
-            Y = y,
-            Z = z
-        });
-    }
-
-    public void SendWorldSpawnPosition(int x, int y, int z) =>
-        SendSpawnPosition(SetSpawnPositionPacket.TYPE_WORLD_SPAWN, x, y, z);
+    public void SendNoPlayerSpawnPoint() => _session.SendDataPacket(SetSpawnPositionPacket.NoPlayerSpawnPoint());
 
     public void SendSpawnComplete()
     {

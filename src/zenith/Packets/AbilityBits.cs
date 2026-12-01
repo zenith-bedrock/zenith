@@ -15,9 +15,10 @@ static class AbilityBits
     public const int InstantBuild = 11;
     public const int FlySpeed = 13;
     public const int WalkSpeed = 14;
-    // VerticalFlySpeed = 19 — documented only; Count stays 19 (mask bits 0–18).
+    public const int VerticalFlySpeed = 19;
 
-    public const int Count = 19;
+    /// <summary>BDS marks all 20 abilities as set (mask 0xFFFFF; captures 029 and 032, ADR §209).</summary>
+    public const int Count = 20;
     public const ushort LayerBase = 1;
     /// <summary>Number of ability layers written — distinct from <see cref="LayerBase"/> (layer type id).</summary>
     public const byte LayerCount = 1;

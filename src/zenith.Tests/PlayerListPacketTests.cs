@@ -59,7 +59,7 @@ public class PlayerListPacketTests
         var skin = SerializedSkin.Read(ref stream); // placeholder skin — byte-compatible with SkinWire.Write
         Assert.NotEqual("", skin.Id);
 
-        Assert.Equal("True", stream.ReadVarString()); // trusted_skin_flag — inside the skin write, not trailing
+        Assert.Equal("true", stream.ReadVarString()); // trusted_skin_flag, lowercase as BDS (ADR §209) — inside the skin write, not trailing
         Assert.Equal("", stream.ReadVarString()); // profile_hash
 
         Assert.False(stream.ReadBool()); // is_teacher

@@ -107,7 +107,9 @@ public class CraftingDataPacketTests
         Assert.NotEqual(Guid.Empty, stream.ReadUuid());
         Assert.Equal("crafting_table", stream.ReadVarString());
         Assert.Equal(0, stream.ReadVarInt()); // priority
-        Assert.False(stream.ReadBool()); // UnlockingRequirement
+        Assert.True(stream.ReadBool()); // UnlockingRequirement present, as BDS always sends it (ADR §209)
+        Assert.Equal(ShapedCraftingRecipe.UnlockContextAlwaysUnlocked, stream.ReadVarInt());
+        Assert.False(stream.ReadBool()); // no unlocking ingredients
         Assert.Equal(7, stream.ReadUnsignedVarInt()); // net id
         Assert.True(stream.IsEndOfFile);
     }
@@ -147,7 +149,9 @@ public class CraftingDataPacketTests
         Assert.Equal("crafting_table", stream.ReadVarString());
         Assert.Equal(0, stream.ReadVarInt()); // priority
         Assert.True(stream.ReadBool()); // assume_symmetry
-        Assert.False(stream.ReadBool()); // UnlockingRequirement
+        Assert.True(stream.ReadBool()); // UnlockingRequirement present, as BDS always sends it (ADR §209)
+        Assert.Equal(ShapedCraftingRecipe.UnlockContextAlwaysUnlocked, stream.ReadVarInt());
+        Assert.False(stream.ReadBool()); // no unlocking ingredients
         Assert.Equal(9, stream.ReadUnsignedVarInt());
         Assert.True(stream.IsEndOfFile);
     }

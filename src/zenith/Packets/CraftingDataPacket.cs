@@ -67,6 +67,19 @@ abstract class CraftingRecipeEntry
         writer.WriteVarInt(Priority);
     }
 
+    /// <summary>
+    /// The unlocking requirement, which BDS always sends (capture 046, ADR §209): present, context AlwaysUnlocked (1), no ingredients.
+    /// That is Falcon's default too.
+    /// </summary>
+    protected static void WriteAlwaysUnlocked(ref BinaryStream writer)
+    {
+        writer.WriteBool(true);
+        writer.WriteVarInt(UnlockContextAlwaysUnlocked);
+        writer.WriteBool(false);
+    }
+
+    public const int UnlockContextAlwaysUnlocked = 1;
+
     /// <summary>The client keys recipes by uuid as well as net id, so each recipe gets a deterministic, distinct one.</summary>
     private static Guid StableUuid(string recipeId) =>
         new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(recipeId)));
@@ -79,7 +92,7 @@ sealed class ShapelessCraftingRecipe : CraftingRecipeEntry
         writer.WriteVarString(RecipeId);
         WriteInputs(ref writer);
         WriteTail(ref writer);
-        writer.WriteBool(false); // UnlockingRequirement — none (always craftable)
+        WriteAlwaysUnlocked(ref writer);
         writer.WriteUnsignedVarInt((int)RecipeNetworkId);
     }
 }
@@ -98,7 +111,7 @@ sealed class ShapedCraftingRecipe : CraftingRecipeEntry
         WriteInputs(ref writer); // row-major, count == Width * Height
         WriteTail(ref writer);
         writer.WriteBool(AssumeSymmetry);
-        writer.WriteBool(false); // UnlockingRequirement — none (always craftable)
+        WriteAlwaysUnlocked(ref writer);
         writer.WriteUnsignedVarInt((int)RecipeNetworkId);
     }
 }

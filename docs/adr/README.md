@@ -223,5 +223,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 206 | [NetherNet LAN drops a bad datagram on its own and checks who continues a negotiation](0206-nethernet-lan-drops-bad-datagrams-and-checks-the-sender.md) |
 | 207 | [An attack-style use is a swing, not a free arrow](0207-an-attack-style-use-is-a-swing.md) |
 | 208 | [The skin relay is rate-bounded and the server decides whether a skin is trusted](0208-skin-relay-is-rate-bounded-and-the-server-decides-trust.md) |
+| 209 | [Join wire values are pinned to the BDS capture](0209-join-wire-values-pinned-to-the-bds-capture.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

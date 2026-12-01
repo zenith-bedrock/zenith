@@ -10,7 +10,8 @@ static class BedrockCommandAdapter
     private const uint Enum = 0x200000;
     private const uint Int = 1;
     private const uint Target = 8;
-    private const uint String = 58;
+    /// <summary>The string parameter type BDS advertises (0x38; capture 047, ADR §209).</summary>
+    internal const uint String = 0x38;
 
     /// <summary>The command list one player is told about: only what <paramref name="holds"/> says they may use.</summary>
     public static AvailableCommandsPacket CreateMetadata(CommandCatalog catalog, Func<string, bool> holds)

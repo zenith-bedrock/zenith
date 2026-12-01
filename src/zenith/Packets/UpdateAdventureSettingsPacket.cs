@@ -2,7 +2,7 @@ using Zenith.Packets.Generation;
 
 namespace Zenith.Packets;
 
-/// <summary>UpdateAdventureSettings (0xBC) — LAN defaults with UpdateAbilities (ADR §37).</summary>
+/// <summary>UpdateAdventureSettings (0xBC), sent with UpdateAbilities (ADR §37). The defaults are what BDS sends (capture 028, ADR §209).</summary>
 [GamePacket((int)ProtocolInfo.UPDATE_ADVENTURE_SETTINGS_PACKET)]
 sealed partial class UpdateAdventureSettingsPacket : DataPacket
 {
@@ -27,7 +27,7 @@ sealed partial class UpdateAdventureSettingsPacket : DataPacket
             NoPvM = false,
             NoMvP = false,
             ImmutableWorld = false,
-            ShowNameTags = true,
+            ShowNameTags = false,
             AutoJump = true
         };
 }

@@ -40,7 +40,7 @@ sealed class PlayerSkinPacket : DataPacket, IEncodable, IDecodable
         writer.WriteUnsignedVarInt(Id);
         writer.WriteUuid(Guid.Parse(Uuid));
         Skin.Write(ref writer);
-        writer.WriteVarString(IsVerified ? "True" : "False"); // trusted_skin_flag
+        writer.WriteVarString(IsVerified ? "true" : "false"); // trusted_skin_flag, lowercase as BDS writes it (capture 005)
         writer.WriteVarString(""); // profile_hash
         writer.WriteVarString(SkinName);
         writer.WriteVarString(OldSkinName);

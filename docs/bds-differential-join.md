@@ -97,7 +97,7 @@ Still declared differences:
 | `achievements_disabled` | `false` | `true` | |
 | `has_server_join_info`, `server_controlled_sound`, `rewind_history_size`, `limited_world_*`, `platform_broadcast_mode`, `xbox_live_broadcast_mode`, `enchantment_seed`, `seed`, `biome_name` | defaults/zero | filled | cosmetic or client-feature toggles; not individually checked |
 | `entity_id` (unique id) | equals the runtime id (`2`) | distinct (`-42949672959`) | Zenith's unique and runtime ids are the same number. |
-| `set_spawn_position` | `spawn_type: world`, dimension 0 | `spawn_type: player`, dimension 3, sentinel positions | BDS-specific encoding of "no explicit spawn"; Zenith sends a real position. |
+| `set_spawn_position` | same as BDS since ADR §209 | `spawn_type: player`, dimension 3, INT_MIN positions | BDS's encoding of "no player spawn point"; the world spawn travels in StartGame. Pinned by `JoinSmallPacketsBdsGoldenTests`. |
 | `network_settings.compression_threshold` | 256 | 1 | config |
 | `chunk_radius_update` | 4 | 10 | config |
 

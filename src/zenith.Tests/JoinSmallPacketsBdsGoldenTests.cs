@@ -34,6 +34,33 @@ public class JoinSmallPacketsBdsGoldenTests
         Assert.Equal(new byte[] { 0x00, 0x00, 0x01 },
             Body(new PlayerHotbarPacket { SelectedSlot = 0, WindowId = 0, SelectSlot = true }, (int)ProtocolInfo.PLAYER_HOTBAR_PACKET));
 
+    /// <summary>ADR §209: a player with no spawn point of their own is told so with BDS's INT_MIN sentinel and dimension 3.</summary>
+    [Fact]
+    public void SetSpawnPosition_without_a_player_spawn_point_matches_bds() =>
+        Assert.Equal(StartGameBdsGoldenTests.Fixture("024_set_spawn_position.bin"),
+            Body(SetSpawnPositionPacket.NoPlayerSpawnPoint(), (int)ProtocolInfo.SET_SPAWN_POSITION_PACKET));
+
+    /// <summary>ADR §209: BDS sends name tags off and auto-jump on.</summary>
+    [Fact]
+    public void UpdateAdventureSettings_matches_bds() =>
+        Assert.Equal(StartGameBdsGoldenTests.Fixture("028_update_adventure_settings.bin"),
+            Body(UpdateAdventureSettingsPacket.CreateLanDefaults(), (int)ProtocolInfo.UPDATE_ADVENTURE_SETTINGS_PACKET));
+
+    /// <summary>
+    /// ADR §209: the survival abilities of a member, all 20 marked set and the values 0x3F, for BDS's own unique id
+    /// (<c>01 00 00 00 f5 ff ff ff</c>).
+    /// </summary>
+    [Fact]
+    public void UpdateAbilities_for_survival_matches_bds() =>
+        Assert.Equal(StartGameBdsGoldenTests.Fixture("029_update_abilities.bin"),
+            Body(UpdateAbilitiesPacket.Create(unchecked((long)0xFFFFFFF5_00000001UL), wireGameMode: AbilityBits.WireGameModeSurvival),
+                (int)ProtocolInfo.UPDATE_ABILITIES_PACKET));
+
+    /// <summary>ADR §209: every string parameter in BDS's AvailableCommands (capture 047) has type 0x100038, never 0x10003A.</summary>
+    [Fact]
+    public void Command_string_parameters_use_the_bds_type() =>
+        Assert.Equal(0x38u, Zenith.Session.BedrockCommandAdapter.String);
+
     [Fact]
     public void SetHealth_matches_bds() =>
         Assert.Equal(new byte[] { 0x28 }, Body(new SetHealthPacket { Health = 20 }, (int)ProtocolInfo.SET_HEALTH_PACKET));

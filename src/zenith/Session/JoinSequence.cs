@@ -109,7 +109,7 @@ static class JoinSequence
             blocks: context.JoinData.StartGameBlocks);
         world.SendJoinData(join.EntityProperties);
         world.SendJoinData(join.ItemRegistry);
-        world.SendWorldSpawnPosition(spawnX, spawnY, spawnZ);
+        world.SendNoPlayerSpawnPoint(); // as BDS does at join (capture 024); the world spawn is in StartGame
         world.SendWorldClockRegistry(context.Clock.WorldTime);
         world.SendDifficulty((int)context.Level.Difficulty.Value);
         world.SendCommandsEnabled(StartGamePacket.DefaultCommandsEnabled);

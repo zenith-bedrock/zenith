@@ -7,16 +7,17 @@ namespace Zenith.Tests;
 public class AbilitiesPacketTests
 {
     [Fact]
-    public void ValuesForSurvival_matches_pre_refactor_mask()
+    public void ValuesForSurvival_matches_bds()
     {
+        // BDS sends 0x3F (captures 029 and 032, ADR §209): the speed abilities carry no value bit.
         uint expected =
             AbilityBits.Bit(AbilityBits.Build) |
             AbilityBits.Bit(AbilityBits.Mine) |
             AbilityBits.Bit(AbilityBits.DoorsAndSwitches) |
             AbilityBits.Bit(AbilityBits.OpenContainers) |
             AbilityBits.Bit(AbilityBits.AttackPlayers) |
-            AbilityBits.Bit(AbilityBits.AttackMobs) |
-            AbilityBits.Bit(AbilityBits.WalkSpeed);
+            AbilityBits.Bit(AbilityBits.AttackMobs);
+        Assert.Equal(0x3Fu, expected);
 
         Assert.Equal(expected, AbilityData.ValuesForSurvival());
         Assert.Equal(expected, AbilityData.ValuesForGameMode(0));
@@ -72,7 +73,7 @@ public class AbilitiesPacketTests
         Assert.False(stream.ReadBool());
         Assert.False(stream.ReadBool());
         Assert.False(stream.ReadBool());
-        Assert.True(stream.ReadBool());
+        Assert.False(stream.ReadBool()); // name tags: off, as BDS sends (capture 028, ADR §209)
         Assert.True(stream.ReadBool());
     }
 
