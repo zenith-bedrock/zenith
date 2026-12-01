@@ -67,6 +67,8 @@ public sealed class NetherNetTransportTests
             {
                 try { response = await http.GetAsync($"http://127.0.0.1:{signalingPort}/"); }
                 catch (HttpRequestException) { await Task.Delay(100); }
+                // One attempt timing out on a loaded machine is a reason to try again, not a failure.
+                catch (TaskCanceledException) when (!cts.IsCancellationRequested) { await Task.Delay(100); }
             }
 
             Assert.NotNull(response);
