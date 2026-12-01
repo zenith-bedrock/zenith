@@ -117,7 +117,8 @@ public sealed class EnvironmentPolicyTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("bystander");
-        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, new Random(7));
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans(7));
         var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 1f);
         system.Tick(fx.Clock, fx.Players.Online); // ignites
         Assert.True(system.Stores.Positions.TryGet(id, out var at));

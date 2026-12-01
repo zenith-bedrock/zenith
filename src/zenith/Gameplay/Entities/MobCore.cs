@@ -39,6 +39,14 @@ sealed class MobCore
     public MobDefinition Definition { get; }
     public ItemPalette ItemPalette { get; }
 
+    /// <summary>
+    /// The species' target choice from its <c>targeting</c> row (ADR §228), drawing its scan chance from this core's random; a species
+    /// that chooses targets this way and has no row is a data error.
+    /// </summary>
+    public MobTargetSelector CreateTargetSelector(GroundMobBody body) => new(body, _players,
+        Definition.Targeting ?? throw new InvalidDataException($"{MobDefinitions.ResourceName}: '{Definition.Name}' has no targeting."),
+        EyeHeight, _random);
+
     public ActorReplication Replication { get; }
 
     /// <summary>Invoked when a matching <c>damage_sensor</c> trigger names an <c>on_damage.event</c> (for example <c>minecraft:become_charged</c>).</summary>

@@ -38,7 +38,8 @@ public sealed class MeleeAttackTests
     {
         var (fx, target, client) = Arena();
         var melee = MobDefinitions.Zombie.Melee!;
-        var zombies = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var zombies = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         zombies.SpawnZombie(target.PositionX + 1f, target.PositionY, target.PositionZ);
         var healthBefore = target.Health;
 

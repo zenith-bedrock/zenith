@@ -10,7 +10,7 @@ namespace Zenith.Gameplay.Entities;
 /// <summary>
 /// Phase XXII — fifth ECS-authoritative actor, and the first ranged one. Position/Health/
 /// ActorIdentity/DespawnTracking live in <see cref="EntityRuntime"/>'s shared component stores;
-/// only <see cref="SkeletonState"/> (shot cooldown) is feature-specific and owned here. Skeleton
+/// only <see cref="SkeletonState"/> (shot cooldown, chosen target) is feature-specific and owned here. Skeleton
 /// still owns range/target decisions; <see cref="ProjectileSystem"/> remains the sole projectile
 /// lifecycle owner — this system only calls <see cref="ProjectileSystem.TrySpawnFromActor"/>, same
 /// call it made before migration, now with an ECS-derived owner id instead of a concrete
@@ -22,7 +22,6 @@ namespace Zenith.Gameplay.Entities;
 sealed class SkeletonSystem : ISpecies
 {
     private const float SpawnDistance = 10f;
-    private const float DetectionDistance = 20f;
     private const float MinimumRange = 5f;
     /// <summary>
     /// Phase XXIII — spacing-maintenance thresholds. Skeleton previously never moved at all after
@@ -48,6 +47,8 @@ sealed class SkeletonSystem : ISpecies
     private readonly ProjectileSystem _projectiles;
     private readonly MobCore _mob;
     private readonly GroundMobBody _body;
+    /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
+    private readonly MobTargetSelector _targets;
     private readonly ActorReplication _replication;
     private readonly List<EntityId> _tickScratch = []; // Reused per tick — see ZombieSystem's identical field for why.
     private readonly Random _random;
@@ -60,7 +61,8 @@ sealed class SkeletonSystem : ISpecies
         _stores = stores;
         _mob = new MobCore(MobDefinitions.Skeleton, world, players, stores, itemPalette, random: random);
         _replication = _mob.Replication;
-        _body = new GroundMobBody(world, stores, players);
+        _body = new GroundMobBody(world, stores);
+        _targets = _mob.CreateTargetSelector(_body);
         _skeletons = new ComponentStore<SkeletonState>(stores.Entities);
         _projectiles = projectiles;
     }
@@ -152,6 +154,9 @@ sealed class SkeletonSystem : ISpecies
         if (!_stores.Identities.TryGet(id, out var identity)) return;
         var distanceSquared = GroundMobBody.DistanceSquared(pos, target);
         if (distanceSquared > Ranged.Range * Ranged.Range) return;
+        // A kept target may be out of sight until it is forgotten (ADR §228); the skeleton shoots only at what it sees (ADR §216), as
+        // Falcon's RangedAttackGoal fires only with the target in sight.
+        if (!_body.CanSee(pos, _mob.EyeHeight, target)) return;
 
         // Falcon's MobShooter.shootAt with the pack's mob arrow (ADR §221): from the eyes (the anchor) less 0.1 (the offset), at the
         // target's middle, at the pitch that carries a 1.6 shot there under gravity, spread by the difficulty, and spawned a block ahead.
@@ -202,11 +207,8 @@ sealed class SkeletonSystem : ISpecies
     private bool TryDespawn(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online) =>
         _replication.TryDespawn(id, clock, online, DespawnRadius);
 
-    private Player.Player? FindTarget(EntityId id, IReadOnlyList<Player.Player> online)
-    {
-        // The nearest player in 3D range and in sight: a skeleton does not aim at what it cannot see (ADR §216).
-        return _stores.Positions.TryGet(id, out var pos) ? _body.FindNearestVisible(pos, _mob.EyeHeight, online, DetectionDistance) : null;
-    }
+    private Player.Player? FindTarget(EntityId id, IReadOnlyList<Player.Player> online) =>
+        _stores.Positions.TryGet(id, out var pos) ? _targets.Select(pos, ref _skeletons.GetRef(id).Target, online) : null;
 
     private void ReconcileViewers(EntityId id, IReadOnlyList<Player.Player> online) =>
         _replication.Reconcile(id, online);

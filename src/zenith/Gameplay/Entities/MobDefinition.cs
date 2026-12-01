@@ -22,7 +22,7 @@ sealed record DamageSensorTrigger(string? Cause, bool DealsDamage, Filter Filter
 /// <summary>
 /// What distinguishes one ECS actor species from another as plain data: its name (used in logs and loot messages; also the
 /// <see cref="MobKind"/> clients are told it is), its
-/// health, the loot table it rolls and the experience a kill gives. Behaviour (movement, targeting, attacks) is not data and
+/// health, the loot table it rolls and the experience a kill gives. Target choice is pack data (ADR §228); the rest of behaviour (movement, attacks) is not yet data and
 /// stays in each species' system.
 /// </summary>
 sealed record MobDefinition(
@@ -35,7 +35,8 @@ sealed record MobDefinition(
     IReadOnlyList<DamageSensorTrigger>? DamageSensors = null,
     (float Width, float Height) CollisionBox = default,
     BreathProfile? Breathable = null,
-    RangedAttackProfile? Ranged = null)
+    RangedAttackProfile? Ranged = null,
+    TargetingProfile? Targeting = null)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -70,6 +71,23 @@ sealed record RangedAttackProfile(int IntervalMinTicks, int IntervalMaxTicks, in
         var scale = Range > 0f ? distance / Range : 0f;
         return (int)MathF.Floor(min + (max - min) * scale);
     }
+}
+
+/// <summary>
+/// The pack's <c>minecraft:behavior.nearest_attackable_target</c> as it applies to players (ADR §228), read as Falcon's
+/// <c>NearestAttackableTargetGoal</c> reads it:
+/// <list type="bullet">
+/// <item><see cref="Range"/>: how far a chosen target is kept (<c>within_radius</c>, else <c>minecraft:follow_range</c>, 16 without one);</item>
+/// <item><see cref="PlayerRange"/>: how far a player is chosen (the player entry's <c>max_dist</c>, else the range);</item>
+/// <item><see cref="MustSee"/>: a player must be in sight to be chosen, and one unseen for more than <see cref="ForgetTicks"/> is dropped;</item>
+/// <item><see cref="Reselect"/>: a mob with a target looks for a nearer one every <see cref="ScanInterval"/> ticks;</item>
+/// <item><see cref="ScanInterval"/>: a mob without a target looks for one with a 1 in <see cref="ScanInterval"/> chance each tick.</item>
+/// </list>
+/// </summary>
+sealed record TargetingProfile(float Range, float PlayerRange, bool MustSee, int ForgetTicks, bool Reselect, int ScanInterval)
+{
+    /// <summary>The farthest a target can be: a chosen one is within <see cref="PlayerRange"/>, a kept one within <see cref="Range"/>.</summary>
+    public float MaxRange => MathF.Max(Range, PlayerRange);
 }
 
 /// <summary>
@@ -175,7 +193,8 @@ static class MobDefinitions
             var box = ParseCollisionBox(name, entry);
             var breath = ParseBreathable(name, entry);
             var ranged = entry.TryGetProperty("rangedAttack", out var rangedElement) ? ParseRanged(name, rangedElement) : null;
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath, ranged)))
+            var targeting = entry.TryGetProperty("targeting", out var targetingElement) ? ParseTargeting(name, targetingElement) : null;
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath, ranged, targeting)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -199,6 +218,16 @@ static class MobDefinitions
         if (profile.IntervalMinTicks <= 0 || profile.IntervalMaxTicks < profile.IntervalMinTicks || profile.HardIntervalMinTicks <= 0 ||
             profile.HardIntervalMaxTicks < profile.HardIntervalMinTicks || !(profile.Range > 0f))
             throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible rangedAttack {profile}.");
+        return profile;
+    }
+
+    private static TargetingProfile ParseTargeting(string name, JsonElement element)
+    {
+        var profile = new TargetingProfile(element.GetProperty("range").GetSingle(), element.GetProperty("playerRange").GetSingle(),
+            element.GetProperty("mustSee").GetBoolean(), element.GetProperty("forgetTicks").GetInt32(), element.GetProperty("reselect").GetBoolean(),
+            element.GetProperty("scanInterval").GetInt32());
+        if (!(profile.Range > 0f) || !(profile.PlayerRange > 0f) || !float.IsFinite(profile.MaxRange) || profile.ForgetTicks < 0 || profile.ScanInterval < 0)
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible targeting {profile}.");
         return profile;
     }
 

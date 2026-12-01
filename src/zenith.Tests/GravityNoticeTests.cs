@@ -68,8 +68,9 @@ public sealed class GravityNoticeTests
         const int reach = 5;
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("bystander");
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
         var system = new Zenith.Gameplay.Entities.CreeperSystem(
-            fx.World, fx.Players, new Zenith.Ecs.EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, new Random(7));
+            fx.World, fx.Players, new Zenith.Ecs.EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans(7));
         var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 1f);
         system.Tick(fx.Clock, fx.Players.Online);
         Assert.True(system.Stores.Positions.TryGet(id, out var at));

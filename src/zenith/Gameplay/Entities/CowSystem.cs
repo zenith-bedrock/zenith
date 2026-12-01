@@ -47,7 +47,7 @@ sealed class CowSystem : MobSystem<CowState>
     public CowSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
         : base(MobDefinitions.Cow, world, players, stores, itemPalette)
     {
-        _body = new GroundMobBody(world, stores, players);
+        _body = new GroundMobBody(world, stores);
         _feedItem = StackId.FromItem(itemPalette.Require(ItemNames.Wheat));
         _emptyBucket = StackId.FromItem(itemPalette.Require(ItemNames.Bucket));
         _milkBucket = StackId.FromItem(itemPalette.Require(ItemNames.MilkBucket));

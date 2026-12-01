@@ -7,7 +7,8 @@ namespace Zenith.Ecs;
 /// </summary>
 struct CreeperState
 {
-    public long? TargetPlayerRuntimeId;
+    /// <summary>The chosen target and its counters (ADR §228).</summary>
+    public TargetSelection Target;
     public bool IsFusing;
     public bool IsCharged;
     public ulong FuseStartedTick;

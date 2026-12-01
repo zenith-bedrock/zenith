@@ -207,9 +207,9 @@
    "bedrock_version": "1.26.63.1"
   },
   "mobs.json": {
-   "sha256": "0c1df62c30c633a2510bbaaa261a464959fe732800c770553801581af6f6947c",
-   "bytes": 5213,
-   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor, collision_box, breathable and behavior.ranged_attack of the entity and component groups each species names); reach, cooldown, knockback push and death animation are Zenith rules (ADR 187, 193, 220, 224).",
+   "sha256": "13106ea841bcbc94dbc8abddbc2754db4c142c1118eaa92dc5c40f9e5eb928b4",
+   "bytes": 6143,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor, collision_box, breathable, behavior.ranged_attack, behavior.nearest_attackable_target and follow_range of the entity and component groups each species names); reach, cooldown, knockback push, death animation and which species choose targets from the pack are Zenith rules (ADR 187, 193, 220, 224, 228).",
    "bedrock_version": "1.26.63.1",
    "protocol": 2225
   },

@@ -46,7 +46,7 @@ public sealed class MobSightAndReachTests
         system.Tick(fx.Clock, fx.Players.Online);
 
         Assert.True(system.ZombieStates.TryGet(id, out var state));
-        Assert.Null(state.TargetPlayerRuntimeId);
+        Assert.Null(state.Target.PlayerRuntimeId);
     }
 
     [Fact]

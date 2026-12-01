@@ -104,7 +104,11 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(`bedrock-data pack-tables`, ADR 187): maxHealth (minecraft:health max), families (minecraft:type_family), melee damage " +
         "(minecraft:attack; a range gives damage and damageMax), knockback resistance (minecraft:knockback_resistance), lootTable " +
         "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
-        "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), breathable (minecraft:breathable: breathesAir, breathesWater, totalSupply in seconds, ADR 220), damageSensor (minecraft:damage_sensor triggers whose event " +
+        "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), breathable (minecraft:breathable: breathesAir, breathesWater, totalSupply in seconds, ADR 220), rangedAttack " +
+        "(minecraft:behavior.ranged_attack, ADR 224; hardGroup is Zenith's), targeting (minecraft:behavior.nearest_attackable_target, ADR 228; " +
+        "which species have it and the group it lives in are Zenith's: range is within_radius, else minecraft:follow_range, 16 without one; " +
+        "playerRange and mustSee are the player entry's max_dist and must_see; forgetTicks is must_see_forget_duration in ticks; reselect is " +
+        "reselect_targets; scanInterval is scan_interval), damageSensor (minecraft:damage_sensor triggers whose event " +
         "the server handles, or that have none). The minecart has no BDS entity row: its collisionBox is the vanilla pack's minecart entity's.";
 
     private static (List<JsonObject> Rows, Dictionary<string, string?> TableSources) Mobs(
@@ -184,6 +188,9 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             if (old["rangedAttack"] is JsonObject ranged)
                 row["rangedAttack"] = RangedAttack(Require(entities, entityName + ".json"), groups, entityName, components, ranged);
 
+            if (old["targeting"] is JsonObject targeting)
+                row["targeting"] = Targeting(Require(entities, entityName + ".json"), groups, entityName, components, targeting, report);
+
             if (components["minecraft:damage_sensor"]?["triggers"] is { } triggers)
             {
                 var copied = new JsonArray();
@@ -240,6 +247,86 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
 
         static int Ticks(JsonNode? seconds) => (int)Math.Round((double)(seconds ?? 0) * 20);
     }
+
+    /// <summary>
+    /// <c>minecraft:behavior.nearest_attackable_target</c> as Falcon's <c>NearestAttackableTargetGoal</c> reads it (ADR 228), from the
+    /// species' merged components, or with the row's <c>group</c> merged over them when the component lives only in a group (the spider's
+    /// <c>minecraft:spider_hostile</c>). Range: <c>within_radius</c> when positive, else the species' <c>minecraft:follow_range</c> value
+    /// (16 without one). The player entry of <c>entity_types</c> (the one whose filters test <c>is_family player</c>; none means players at
+    /// the range) gives playerRange (its <c>max_dist</c> when positive, else the range) and mustSee (its own, else the component's, false
+    /// by default). forgetTicks is <c>must_see_forget_duration</c> (3 s by default) times 20, truncated; reselect is
+    /// <c>reselect_targets</c>; scanInterval is <c>scan_interval</c> (10 by default). Other entries are other families, not modelled.
+    /// </summary>
+    private static JsonObject Targeting(
+        JsonObject entity, string[] groups, string entityName, JsonObject components, JsonObject old, List<string> report)
+    {
+        var group = (string?)old["group"];
+        var merged = group is null ? components : Components(entity, [.. groups, group], entityName);
+        var goal = merged["minecraft:behavior.nearest_attackable_target"]
+            ?? throw new InvalidDataException($"{entityName} has a targeting row but no minecraft:behavior.nearest_attackable_target.");
+
+        var radius = Number(goal["within_radius"], 0);
+        var range = radius > 0 ? radius : FollowRange(merged["minecraft:follow_range"]);
+        var mustSee = (bool?)goal["must_see"] ?? false;
+        var forgetTicks = (int)(Number(goal["must_see_forget_duration"], 3) * 20);
+        var reselect = (bool?)goal["reselect_targets"] ?? false;
+        var scanInterval = (int)Number(goal["scan_interval"], 10);
+
+        var playerRange = range;
+        var playerMustSee = mustSee;
+        if (goal["entity_types"] is { } types)
+        {
+            var players = (types is JsonArray list ? list.Select(t => t!) : [types]).Where(t => NamesPlayerFamily(t["filters"])).ToList();
+            if (players.Count != 1)
+                throw new InvalidDataException($"{entityName}: nearest_attackable_target has {players.Count} entity_types entries for the player family; expected one.");
+            var player = players[0];
+            var maxDistance = Number(player["max_dist"], 0);
+            if (maxDistance > 0) playerRange = maxDistance;
+            playerMustSee = (bool?)player["must_see"] ?? mustSee;
+        }
+        if (goal["attack_interval"] is not null)
+            report.Add($"{entityName}: nearest_attackable_target attack_interval not read (Falcon's goal does not read it, ADR 228)");
+
+        var row = new JsonObject();
+        if (group is not null) row["group"] = group;
+        row["range"] = range;
+        row["playerRange"] = playerRange;
+        row["mustSee"] = playerMustSee;
+        row["forgetTicks"] = forgetTicks;
+        row["reselect"] = reselect;
+        row["scanInterval"] = scanInterval;
+        return row;
+
+        static double Number(JsonNode? value, double fallback) => value is null ? fallback : (double)value;
+
+        // Falcon's MobActor::getFollowRange: the component's value, 16 when the entity has none.
+        static double FollowRange(JsonNode? followRange) => followRange switch
+        {
+            null => 16,
+            JsonObject o => o["value"] is { } value ? (double)value : 16,
+            _ => (double)followRange,
+        };
+    }
+
+    private static readonly string[] FilterGroups = ["any_of", "all_of", "AND", "OR"];
+
+    /// <summary>
+    /// Whether a filter tree has a positive <c>is_family player</c> test (directly, or under <c>any_of</c>/<c>all_of</c> or the legacy
+    /// <c>AND</c>/<c>OR</c>); a negated test (<c>not</c>, <c>!=</c>, <c>none_of</c>) does not count.
+    /// </summary>
+    private static bool NamesPlayerFamily(JsonNode? filters) => filters switch
+    {
+        JsonArray list => list.Any(NamesPlayerFamily),
+        JsonObject o when o["test"] is not null =>
+            (string?)o["test"] == "is_family" && (string?)o["value"] == "player" && o["operator"] switch
+            {
+                null => true,
+                JsonValue v when v.TryGetValue<int>(out var code) => code == 0, // the legacy numeric form: 0 is equals
+                var op => (string?)op is "==" or "=" or "equals",
+            },
+        JsonObject o => FilterGroups.Any(k => NamesPlayerFamily(o[k])),
+        _ => false,
+    };
 
     // ---- projectiles ---------------------------------------------------------------------------------------------------------------
 

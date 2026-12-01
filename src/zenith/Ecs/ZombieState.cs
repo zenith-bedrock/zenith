@@ -9,6 +9,6 @@ namespace Zenith.Ecs;
 /// </summary>
 struct ZombieState
 {
-    /// <summary>Retained target identity — cleared by <c>ZombieSystem</c> when the player becomes invalid, same semantics as the pre-ECS <c>Zombie.TargetPlayerRuntimeId</c>.</summary>
-    public long? TargetPlayerRuntimeId;
+    /// <summary>The chosen target and its counters (ADR §228).</summary>
+    public TargetSelection Target;
 }

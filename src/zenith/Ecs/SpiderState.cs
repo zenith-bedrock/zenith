@@ -8,5 +8,6 @@ namespace Zenith.Ecs;
 /// </summary>
 struct SpiderState
 {
-    public long? TargetPlayerRuntimeId;
+    /// <summary>The chosen target and its counters (ADR §228).</summary>
+    public TargetSelection Target;
 }

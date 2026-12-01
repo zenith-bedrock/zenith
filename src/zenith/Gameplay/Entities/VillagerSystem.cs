@@ -33,7 +33,7 @@ sealed class VillagerSystem : MobSystem<VillagerState>
     public VillagerSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
         : base(MobDefinitions.Villager, world, players, stores, itemPalette)
     {
-        _body = new GroundMobBody(world, stores, players);
+        _body = new GroundMobBody(world, stores);
         // The ware a trade gives back; independent of what a kill drops (the loot table).
         _ware = StackId.FromItem(itemPalette.Require(ItemNames.Emerald));
         _requestedWare = StackId.FromItem(itemPalette.Require(ItemNames.Wheat));

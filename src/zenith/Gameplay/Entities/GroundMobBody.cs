@@ -5,11 +5,11 @@ namespace Zenith.Gameplay.Entities;
 
 /// <summary>
 /// How a walking actor moves through the world: one step if the terrain allows it, falling and landing, and the plain
-/// "walk toward a player, sliding around obstacles" chase with the shared target-retention rule. These were copied
+/// "walk toward a player, sliding around obstacles" chase. Target choice is <see cref="MobTargetSelector"/> (ADR §228). These were copied
 /// verbatim into Zombie, Spider, Golem, Skeleton, Creeper and Cow; a species keeps only its decisions (when to chase,
 /// how far, how fast) and passes them in. Terrain validity itself stays in <see cref="GroundMobMovement"/>.
 /// </summary>
-sealed class GroundMobBody(World.World world, EntityRuntime stores, Player.PlayerManager players)
+sealed class GroundMobBody(World.World world, EntityRuntime stores)
 {
     /// <summary>Moves the actor to (<paramref name="x"/>, <paramref name="z"/>) if the terrain lets it; false (and no change) otherwise.</summary>
     public bool TryMove(EntityId id, float x, float z)
@@ -58,46 +58,23 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores, Player.Playe
         LineOfSight.IsClear(world, pos.X, pos.Y + eyeHeight, pos.Z, target.PositionX, target.PositionY + Blocks.PlayerEyeHeight, target.PositionZ);
 
     /// <summary>
-    /// The nearest player in the game, alive, within <paramref name="detectionDistance"/> and in sight: what the BDS pack's
-    /// <c>nearest_attackable_target</c> with <c>must_see</c> picks for zombies, spiders, skeletons and creepers (ADR §216).
+    /// The nearest player in the game, alive, within <paramref name="range"/> in 3D and, when <paramref name="mustSee"/>, in sight: the
+    /// choice of the BDS pack's <c>nearest_attackable_target</c> (ADR §216, §228).
     /// </summary>
-    public Player.Player? FindNearestVisible(Position pos, float eyeHeight, IReadOnlyList<Player.Player> online, float detectionDistance)
+    public Player.Player? FindNearest(Position pos, float eyeHeight, IReadOnlyList<Player.Player> online, float range, bool mustSee)
     {
         Player.Player? target = null;
-        var best = detectionDistance * detectionDistance;
+        var best = range * range;
         foreach (var player in online)
         {
             if (!player.IsInGame || player.IsDead) continue;
             var distance = DistanceSquared(pos, player);
             if (distance > best || (target is not null && distance >= best)) continue;
-            if (!CanSee(pos, eyeHeight, player)) continue;
+            if (mustSee && !CanSee(pos, eyeHeight, player)) continue;
             best = distance;
             target = player;
         }
 
-        return target;
-    }
-
-    /// <summary>
-    /// Keeps the current target while it stays valid, otherwise picks the nearest valid player (or none). The retained id lives
-    /// in the species' state component, so it is passed by reference.
-    /// </summary>
-    public Player.Player? FindOrAcquireTarget(
-        EntityId id, IReadOnlyList<Player.Player> online, ref long? retainedTargetRuntimeId, float detectionDistance, float eyeHeight)
-    {
-        if (!stores.Positions.TryGet(id, out var pos)) return null;
-
-        if (retainedTargetRuntimeId is { } retainedId)
-        {
-            var retained = players.GetByRuntimeId(retainedId);
-            if (retained is not null && IsTargetValid(pos, retained, detectionDistance, out _))
-                return retained;
-            retainedTargetRuntimeId = null;
-        }
-
-        // A new target must be seen; one already chased is kept while in range (ADR §216).
-        var target = FindNearestVisible(pos, eyeHeight, online, detectionDistance);
-        retainedTargetRuntimeId = target?.RuntimeId;
         return target;
     }
 

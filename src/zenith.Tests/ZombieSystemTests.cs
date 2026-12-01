@@ -31,7 +31,7 @@ public sealed class ZombieSystemTests
     private static long? Target(ZombieSystem system, EntityId id)
     {
         Assert.True(system.ZombieStates.TryGet(id, out var state));
-        return state.TargetPlayerRuntimeId;
+        return state.Target.PlayerRuntimeId;
     }
 
     [Fact]
@@ -42,7 +42,8 @@ public sealed class ZombieSystemTests
         var second = fx.AddInGamePlayer("second-target");
         first.PositionX = 0;
         second.PositionX = 10;
-        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         var id = system.SpawnZombie(4, first.PositionY, 0);
 
         system.Tick(fx.Clock, fx.Players.Online);
@@ -60,7 +61,8 @@ public sealed class ZombieSystemTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("disconnect-target");
-        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         var id = system.SpawnZombie(4, player.PositionY, 0);
 
         system.Tick(fx.Clock, fx.Players.Online);
@@ -95,7 +97,8 @@ public sealed class ZombieSystemTests
         var player = fx.AddInGamePlayer("blocked-target");
         player.PositionX = -2;
         player.PositionZ = 0;
-        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         var id = system.SpawnZombie(2.5f, player.PositionY, 0);
         // The zombie sees its target first: a new target must be in sight, a chased one is kept (ADR §216).
         system.Tick(fx.Clock, fx.Players.Online);
@@ -222,7 +225,8 @@ public sealed class ZombieSystemTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("target");
-        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         system.SpawnZombie(player.PositionX + 1, player.PositionY, player.PositionZ);
 
         fx.Clock.Advance();

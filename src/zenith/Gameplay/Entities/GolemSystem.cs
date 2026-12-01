@@ -57,7 +57,7 @@ sealed class GolemSystem : MobSystem<GolemState>
     public GolemSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette)
         : base(MobDefinitions.Golem, world, players, stores, itemPalette)
     {
-        _body = new GroundMobBody(world, stores, players);
+        _body = new GroundMobBody(world, stores);
     }
 
     internal IReadOnlyList<EntityId> Golems => Entities;

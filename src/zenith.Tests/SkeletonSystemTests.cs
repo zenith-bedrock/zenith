@@ -39,7 +39,8 @@ public sealed class SkeletonSystemTests
         target.PositionY = Blocks.FlatSpawnY;
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores);
-        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans());
         system.SpawnSkeleton(target.PositionX + 10, target.PositionY, target.PositionZ);
 
         fx.Clock.Advance();
@@ -68,7 +69,8 @@ public sealed class SkeletonSystemTests
         Assert.True(player.Inventory.TrySetItem(0, fx.Context.ItemPalette.Require("minecraft:diamond_sword"), 1));
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores);
-        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, new Random(3));
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans(3));
         var id = system.SpawnSkeleton(player.PositionX + 1, player.PositionY, player.PositionZ);
 
         for (var i = 0; i < 5; i++)
@@ -108,7 +110,8 @@ public sealed class SkeletonSystemTests
         player.PositionY = Blocks.FlatSpawnY;
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores);
-        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans());
         var id = system.SpawnSkeleton(player.PositionX + 3f, player.PositionY, player.PositionZ); // inside the 5-block retreat threshold
 
         Assert.True(system.Stores.Positions.TryGet(id, out var before));
@@ -130,7 +133,8 @@ public sealed class SkeletonSystemTests
         player.PositionY = Blocks.FlatSpawnY;
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores);
-        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans());
         var id = system.SpawnSkeleton(player.PositionX + 15f, player.PositionY, player.PositionZ); // beyond the 10-block approach threshold, within 20-block detection
 
         Assert.True(system.Stores.Positions.TryGet(id, out var before));
@@ -181,7 +185,8 @@ public sealed class SkeletonSystemTests
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores, out var spatial);
         // A fixed seed: the pack's shot spreads by the difficulty (ADR §221).
-        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, new Random(7));
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, ScriptedRandom.Scans(7));
         system.SpawnSkeleton(target.PositionX + 10f, target.PositionY, target.PositionZ);
 
         var initialHealth = target.Health;

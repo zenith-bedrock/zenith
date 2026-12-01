@@ -131,7 +131,8 @@ public sealed class LightningAndProjectileTests
 
             var stores = new EntityRuntime();
             var damage = new DamageDispatch();
-            var creepers = new CreeperSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, new Random(7));
+            // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+            var creepers = new CreeperSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans(7));
             damage.Register(creepers);
             var id = creepers.SpawnCreeper(0.5f, 65f, 0.5f);
 

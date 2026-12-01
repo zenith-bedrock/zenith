@@ -165,7 +165,8 @@ public sealed class ExplosionTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("victim");
-        var creeper = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, new Random(1));
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var creeper = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans(1));
         var dispatch = new DamageDispatch();
         dispatch.Register(creeper);
         creeper.Explosion.Mobs = dispatch;

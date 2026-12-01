@@ -23,16 +23,18 @@ namespace Zenith.Gameplay.Entities;
 sealed class SpiderSystem : MobSystem<SpiderState>
 {
     private const float SpawnDistance = 6f;
-    private const float DetectionDistance = 20f;
     private float AttackDistance => _mob.Definition.Melee!.Reach;
     private const float MovePerTick = 0.11f; // Faster than Zombie's 0.08 — a real behavioral difference, not just renaming.
 
     private readonly GroundMobBody _body;
+    /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
+    private readonly MobTargetSelector _targets;
 
-    public SpiderSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette)
-        : base(MobDefinitions.Spider, world, players, stores, itemPalette)
+    public SpiderSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
+        : base(MobDefinitions.Spider, world, players, stores, itemPalette, random: random)
     {
-        _body = new GroundMobBody(world, stores, players);
+        _body = new GroundMobBody(world, stores);
+        _targets = _mob.CreateTargetSelector(_body);
     }
 
     internal IReadOnlyList<EntityId> Spiders => Entities;
@@ -40,9 +42,10 @@ sealed class SpiderSystem : MobSystem<SpiderState>
 
     protected override void Think(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
     {
-        var target = _body.FindOrAcquireTarget(id, online, ref States.GetRef(id).TargetPlayerRuntimeId, DetectionDistance, _mob.EyeHeight);
+        if (!_stores.Positions.TryGet(id, out var pos)) return;
+        var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
         if (target is not null)
-            _body.ChaseTarget(id, target, DetectionDistance, AttackDistance, MovePerTick);
+            _body.ChaseTarget(id, target, _targets.Profile.MaxRange, AttackDistance, MovePerTick);
         TryAttackPlayer(id, target, clock, online);
         _body.ApplyGravity(id);
     }
@@ -53,7 +56,7 @@ sealed class SpiderSystem : MobSystem<SpiderState>
     private void TryAttackPlayer(EntityId id, Player.Player? target, GameClock clock, IReadOnlyList<Player.Player> online)
     {
         if (target is null || !_mob.IsMeleeReady(id, clock.CurrentTick)) return;
-        if (!_stores.Positions.TryGet(id, out var pos) || !GroundMobBody.IsTargetValid(pos, target, DetectionDistance, out _)) return;
+        if (!_stores.Positions.TryGet(id, out var pos) || !GroundMobBody.IsTargetValid(pos, target, _targets.Profile.MaxRange, out _)) return;
         _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
     }
 }

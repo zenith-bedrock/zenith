@@ -30,7 +30,6 @@ namespace Zenith.Gameplay.Entities;
 sealed class CreeperSystem : MobSystem<CreeperState>
 {
     private const float SpawnDistance = 6f;
-    private const float DetectionDistance = 16f;
     private const float IgniteDistance = 3f;
     /// <summary>
     /// Phase XXIII-B polish pass — separate ignite/defuse thresholds (hysteresis), matching
@@ -48,13 +47,16 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     private static readonly IReadOnlySet<string> CreeperEvents = new HashSet<string>(StringComparer.Ordinal) { MobEvents.BecomeCharged };
 
     private readonly GroundMobBody _body;
+    /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
+    private readonly MobTargetSelector _targets;
     /// <summary>The blast routine; its <see cref="Explosion.Mobs"/> is wired at composition so a creeper hurts other species too.</summary>
     internal Explosion Explosion { get; }
 
     public CreeperSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, EnvironmentChangePolicies environment, Random? random = null)
-        : base(MobDefinitions.Creeper, world, players, stores, itemPalette, handledEvents: CreeperEvents)
+        : base(MobDefinitions.Creeper, world, players, stores, itemPalette, random: random, handledEvents: CreeperEvents)
     {
-        _body = new GroundMobBody(world, stores, players);
+        _body = new GroundMobBody(world, stores);
+        _targets = _mob.CreateTargetSelector(_body);
         Explosion = new Explosion(world, players, stores, environment, random ?? new Random());
     }
 
@@ -79,7 +81,8 @@ sealed class CreeperSystem : MobSystem<CreeperState>
 
     protected override void Think(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
     {
-        var target = FindOrAcquireTarget(id, online);
+        if (!_stores.Positions.TryGet(id, out var pos)) return;
+        var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
         ref var state = ref States.GetRef(id);
         var exitThreshold = state.IsFusing ? DefuseDistance : IgniteDistance;
         if (target is null)
@@ -182,33 +185,6 @@ sealed class CreeperSystem : MobSystem<CreeperState>
             if (blockUpdates.Count > 0)
                 peer.Client.World.PublishUpdateBlocks(blockUpdates);
         }
-    }
-
-    private Player.Player? FindOrAcquireTarget(EntityId id, IReadOnlyList<Player.Player> online)
-    {
-        ref var state = ref States.GetRef(id);
-        if (state.TargetPlayerRuntimeId is { } retainedId)
-        {
-            var retained = _players.GetByRuntimeId(retainedId);
-            if (retained is not null && IsTargetValid(id, retained))
-                return retained;
-            state.TargetPlayerRuntimeId = null;
-        }
-
-        if (!_stores.Positions.TryGet(id, out var pos)) return null;
-
-        // A new target must be in sight (the pack's must_see, ADR §216).
-        var target = _body.FindNearestVisible(pos, _mob.EyeHeight, online, DetectionDistance);
-
-        ref var updated = ref States.GetRef(id);
-        updated.TargetPlayerRuntimeId = target?.RuntimeId;
-        return target;
-    }
-
-    private bool IsTargetValid(EntityId id, Player.Player target)
-    {
-        if (!target.IsInGame || target.IsDead) return false;
-        return DistanceSquared(id, target) <= DetectionDistance * DetectionDistance;
     }
 
     private float DistanceSquared(EntityId id, Player.Player target)

@@ -31,7 +31,7 @@ public sealed class SpiderSystemTests
     private static long? Target(SpiderSystem system, EntityId id)
     {
         Assert.True(system.SpiderStates.TryGet(id, out var state));
-        return state.TargetPlayerRuntimeId;
+        return state.Target.PlayerRuntimeId;
     }
 
     [Fact]
@@ -42,7 +42,8 @@ public sealed class SpiderSystemTests
         var second = fx.AddInGamePlayer("second-target");
         first.PositionX = 0;
         second.PositionX = 10;
-        var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         var id = system.SpawnSpider(4, first.PositionY, 0);
 
         system.Tick(fx.Clock, fx.Players.Online);
@@ -99,7 +100,8 @@ public sealed class SpiderSystemTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("target");
-        var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         system.SpawnSpider(player.PositionX + 1, player.PositionY, player.PositionZ);
 
         fx.Clock.Advance();
@@ -168,7 +170,8 @@ public sealed class SpiderSystemTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("bitten");
-        var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         system.SpawnSpider(player.PositionX + 1, player.PositionY, player.PositionZ);
         var bitten = false;
 

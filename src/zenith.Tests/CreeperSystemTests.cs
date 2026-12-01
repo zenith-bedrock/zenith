@@ -22,7 +22,8 @@ public sealed class CreeperSystemTests
         var first = fx.AddInGamePlayer("first-fuse");
         first.Chunks.Radius = -1;
         var firstClient = new RecordingClientChannel(); first.AttachClient(firstClient);
-        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans());
         var id = system.SpawnCreeper(first.PositionX, first.PositionY, first.PositionZ + (fusing ? 1f : 10f));
         system.Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(fusing, IsFusing(system, id));
@@ -52,7 +53,7 @@ public sealed class CreeperSystemTests
     private static long? Target(CreeperSystem system, EntityId id)
     {
         Assert.True(system.CreeperStates.TryGet(id, out var state));
-        return state.TargetPlayerRuntimeId;
+        return state.Target.PlayerRuntimeId;
     }
 
     private static bool IsFusing(CreeperSystem system, EntityId id)
@@ -66,7 +67,8 @@ public sealed class CreeperSystemTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("target");
-        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans());
         var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 1f);
 
         system.Tick(fx.Clock, fx.Players.Online);
@@ -81,7 +83,8 @@ public sealed class CreeperSystemTests
         var fx = new IntentTestFixture();
         Assert.True(fx.World.Level.Rules.TrySet("doTileDrops", "false", out _)); // the crater's own drops are not what this test is about
         var player = fx.AddInGamePlayer("victim");
-        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans());
         var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2.9f); // a blast that hurts without killing
 
         system.Tick(fx.Clock, fx.Players.Online); // tick 0: ignites
@@ -110,7 +113,8 @@ public sealed class CreeperSystemTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("retreater");
-        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies);
+        // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
+        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans());
         var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 1f);
 
         system.Tick(fx.Clock, fx.Players.Online);
