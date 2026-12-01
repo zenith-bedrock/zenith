@@ -203,18 +203,8 @@ sealed class CreeperSystem : MobSystem<CreeperState>
 
         if (!_stores.Positions.TryGet(id, out var pos)) return null;
 
-        Player.Player? target = null;
-        var best = DetectionDistance * DetectionDistance;
-        foreach (var player in online)
-        {
-            if (!player.IsInGame || player.IsDead) continue;
-            var dx = player.PositionX - pos.X;
-            var dz = player.PositionZ - pos.Z;
-            var distance = dx * dx + dz * dz;
-            if (distance >= best) continue;
-            best = distance;
-            target = player;
-        }
+        // A new target must be in sight (the pack's must_see, ADR §216).
+        var target = _body.FindNearestVisible(pos, _mob.EyeHeight, online, DetectionDistance);
 
         ref var updated = ref States.GetRef(id);
         updated.TargetPlayerRuntimeId = target?.RuntimeId;
@@ -230,9 +220,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     private float DistanceSquared(EntityId id, Player.Player target)
     {
         if (!_stores.Positions.TryGet(id, out var pos)) return float.MaxValue;
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        return dx * dx + dz * dz;
+        return GroundMobBody.DistanceSquared(pos, target); // 3D (ADR §216)
     }
 
     /// <summary>Direct approach only (no side-step fallback) — a creeper stalling at an obstacle just re-tries next tick.</summary>

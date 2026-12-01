@@ -34,8 +34,10 @@ public sealed class SkeletonSystemTests
     public void TargetInRange_spawnsProjectileOncePerRangedCooldown()
     {
         var fx = new IntentTestFixture();
+        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var target = fx.AddInGamePlayer("target");
-        target.PositionY = 100f;
+        // On the floor: a skeleton spawned in the air falls, and range is 3D (ADR §216).
+        target.PositionY = Blocks.FlatSpawnY;
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores);
         var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette);
@@ -102,6 +104,7 @@ public sealed class SkeletonSystemTests
     public void A_player_closing_inside_the_retreat_range_pushes_the_skeleton_back()
     {
         var fx = new IntentTestFixture();
+        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var player = fx.AddInGamePlayer("closer");
         player.PositionY = Blocks.FlatSpawnY;
         var stores = new EntityRuntime();
@@ -124,6 +127,7 @@ public sealed class SkeletonSystemTests
     public void A_distant_player_within_detection_but_beyond_the_approach_threshold_pulls_the_skeleton_closer()
     {
         var fx = new IntentTestFixture();
+        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var player = fx.AddInGamePlayer("far");
         player.PositionY = Blocks.FlatSpawnY;
         var stores = new EntityRuntime();

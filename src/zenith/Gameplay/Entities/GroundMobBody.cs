@@ -34,13 +34,48 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores, Player.Playe
         p.Y = y;
     }
 
-    /// <summary>True when <paramref name="target"/> is in the game, alive and within <paramref name="detectionDistance"/>; also yields the squared distance.</summary>
+    /// <summary>
+    /// True when <paramref name="target"/> is in the game, alive and within <paramref name="detectionDistance"/> in 3D (ADR §216: a
+    /// player high above or deep below is out of range); also yields the squared distance.
+    /// </summary>
     public static bool IsTargetValid(Position pos, Player.Player target, float detectionDistance, out float distanceSquared)
     {
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        distanceSquared = dx * dx + dz * dz;
+        distanceSquared = DistanceSquared(pos, target);
         return target.IsInGame && !target.IsDead && distanceSquared <= detectionDistance * detectionDistance;
+    }
+
+    /// <summary>Feet to feet, in 3D.</summary>
+    public static float DistanceSquared(Position pos, Player.Player target)
+    {
+        var dx = target.PositionX - pos.X;
+        var dy = target.PositionY - pos.Y;
+        var dz = target.PositionZ - pos.Z;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /// <summary>Whether a mob whose eyes are <paramref name="eyeHeight"/> above its feet sees the player's eyes (ADR §216).</summary>
+    public bool CanSee(Position pos, float eyeHeight, Player.Player target) =>
+        LineOfSight.IsClear(world, pos.X, pos.Y + eyeHeight, pos.Z, target.PositionX, target.PositionY + Blocks.PlayerEyeHeight, target.PositionZ);
+
+    /// <summary>
+    /// The nearest player in the game, alive, within <paramref name="detectionDistance"/> and in sight: what the BDS pack's
+    /// <c>nearest_attackable_target</c> with <c>must_see</c> picks for zombies, spiders, skeletons and creepers (ADR §216).
+    /// </summary>
+    public Player.Player? FindNearestVisible(Position pos, float eyeHeight, IReadOnlyList<Player.Player> online, float detectionDistance)
+    {
+        Player.Player? target = null;
+        var best = detectionDistance * detectionDistance;
+        foreach (var player in online)
+        {
+            if (!player.IsInGame || player.IsDead) continue;
+            var distance = DistanceSquared(pos, player);
+            if (distance > best || (target is not null && distance >= best)) continue;
+            if (!CanSee(pos, eyeHeight, player)) continue;
+            best = distance;
+            target = player;
+        }
+
+        return target;
     }
 
     /// <summary>
@@ -48,7 +83,7 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores, Player.Playe
     /// in the species' state component, so it is passed by reference.
     /// </summary>
     public Player.Player? FindOrAcquireTarget(
-        EntityId id, IReadOnlyList<Player.Player> online, ref long? retainedTargetRuntimeId, float detectionDistance)
+        EntityId id, IReadOnlyList<Player.Player> online, ref long? retainedTargetRuntimeId, float detectionDistance, float eyeHeight)
     {
         if (!stores.Positions.TryGet(id, out var pos)) return null;
 
@@ -60,19 +95,8 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores, Player.Playe
             retainedTargetRuntimeId = null;
         }
 
-        Player.Player? target = null;
-        var best = detectionDistance * detectionDistance;
-        foreach (var player in online)
-        {
-            if (!player.IsInGame || player.IsDead) continue;
-            var dx = player.PositionX - pos.X;
-            var dz = player.PositionZ - pos.Z;
-            var distance = dx * dx + dz * dz;
-            if (distance >= best) continue;
-            best = distance;
-            target = player;
-        }
-
+        // A new target must be seen; one already chased is kept while in range (ADR §216).
+        var target = FindNearestVisible(pos, eyeHeight, online, detectionDistance);
         retainedTargetRuntimeId = target?.RuntimeId;
         return target;
     }

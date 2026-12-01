@@ -192,22 +192,8 @@ sealed class SkeletonSystem : ISpecies
 
     private Player.Player? FindTarget(EntityId id, IReadOnlyList<Player.Player> online)
     {
-        if (!_stores.Positions.TryGet(id, out var pos)) return null;
-        Player.Player? nearest = null;
-        var best = float.PositiveInfinity;
-        var reach = DetectionDistance * DetectionDistance;
-        foreach (var player in online)
-        {
-            if (!player.IsInGame || player.IsDead) continue;
-            var dx = player.PositionX - pos.X;
-            var dz = player.PositionZ - pos.Z;
-            var distance = dx * dx + dz * dz;
-            if (distance > reach || distance >= best) continue;
-            best = distance;
-            nearest = player;
-        }
-
-        return nearest;
+        // The nearest player in 3D range and in sight: a skeleton does not aim at what it cannot see (ADR §216).
+        return _stores.Positions.TryGet(id, out var pos) ? _body.FindNearestVisible(pos, _mob.EyeHeight, online, DetectionDistance) : null;
     }
 
     private void ReconcileViewers(EntityId id, IReadOnlyList<Player.Player> online) =>

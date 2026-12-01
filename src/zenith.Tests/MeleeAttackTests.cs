@@ -12,7 +12,7 @@ public sealed class MeleeAttackTests
 {
     private static (IntentTestFixture Fx, Player.Player Target, RecordingClientChannel Client) Arena()
     {
-        var fx = new IntentTestFixture();
+        var fx = new IntentTestFixture().OpenField(); // mobs see across resident columns only (ADR §216)
         var target = fx.AddInGamePlayer("victim");
         var client = new RecordingClientChannel();
         target.AttachClient(client);

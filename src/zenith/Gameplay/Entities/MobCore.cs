@@ -89,6 +89,16 @@ sealed class MobCore
         push.Z = nz * profile.EffectiveStrength;
     }
 
+    /// <summary>Where the species' eyes are above its feet: 0.85 of its pack collision box height (ADR §216).</summary>
+    public float EyeHeight => Definition.CollisionBox.Height * EyeHeightFraction;
+
+    /// <summary>The usual eye height of a body, as a fraction of its height.</summary>
+    public const float EyeHeightFraction = 0.85f;
+
+    /// <summary>The player's collision box (0.6 × 1.8), for reach checks against the body rather than its feet.</summary>
+    public const float PlayerWidth = 0.6f;
+    public const float PlayerHeight = 1.8f;
+
     /// <summary>True when the species' melee attack is off cooldown.</summary>
     public bool IsMeleeReady(EntityId id, ulong currentTick) =>
         _stores.MeleeCooldowns.TryGet(id, out var cooldown) && currentTick >= cooldown.NextAttackTick;
@@ -100,17 +110,21 @@ sealed class MobCore
     }
 
     /// <summary>
-    /// The one melee attack on a player, for every species whose definition has one: off cooldown, target within the species' reach
-    /// (horizontal), then damage with knockback away from the attacker, the cooldown, and the swing animation to every peer that sees
-    /// the attacker. Returns true when the hit landed, so a species can add its own consequence (spider poison).
+    /// The one melee attack on a player, for every species whose definition has one: off cooldown, the player's body within the
+    /// species' reach of the attacker's centre in 3D and in sight (ADR §216), then damage with knockback away from the attacker, the
+    /// cooldown, and the swing animation to every peer that sees the attacker. Returns true when the hit landed, so a species can add
+    /// its own consequence (spider poison).
     /// </summary>
     public bool TryMeleeAttack(EntityId id, Player.Player target, ulong currentTick, IReadOnlyList<Player.Player> online)
     {
         if (Definition.Melee is not { } melee || !IsMeleeReady(id, currentTick)) return false;
         if (!_stores.Positions.TryGet(id, out var pos) || !_stores.Identities.TryGet(id, out var identity)) return false;
+        if (!InMeleeReach(pos, target, melee.Reach)) return false;
+        if (!LineOfSight.IsClear(_world, pos.X, pos.Y + EyeHeight, pos.Z,
+                target.PositionX, target.PositionY + World.Blocks.PlayerEyeHeight, target.PositionZ))
+            return false;
         var dx = target.PositionX - pos.X;
         var dz = target.PositionZ - pos.Z;
-        if (dx * dx + dz * dz > melee.Reach * melee.Reach) return false;
 
         var result = PlayerDamage.ApplyCore(
             target, _players, DamageSource.MeleeFrom(identity.ActorUniqueId), melee.Roll(_random), currentTick, dx, dz);
@@ -122,6 +136,13 @@ sealed class MobCore
             if (Replication.Viewers.Contains((identity.ActorUniqueId, peer.RuntimeId)))
                 peer.Client.Entity.SendAttackSwing(identity.ActorRuntimeId);
         return true;
+    }
+
+    /// <summary>Whether the player's body is within <paramref name="reach"/> of the attacker's centre, in 3D (ADR §216).</summary>
+    public bool InMeleeReach(Position pos, Player.Player target, float reach)
+    {
+        var body = Geometry.Aabb.FromCenterSize(target.PositionX, target.PositionY, target.PositionZ, PlayerWidth, PlayerHeight);
+        return body.DistanceSquaredTo(pos.X, pos.Y + Definition.CollisionBox.Height * 0.5f, pos.Z) <= reach * reach;
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ sealed class ZombieSystem : MobSystem<ZombieState>
 
     protected override void Think(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
     {
-        var target = _body.FindOrAcquireTarget(id, online, ref States.GetRef(id).TargetPlayerRuntimeId, DetectionDistance);
+        var target = _body.FindOrAcquireTarget(id, online, ref States.GetRef(id).TargetPlayerRuntimeId, DetectionDistance, _mob.EyeHeight);
         if (target is not null)
             _body.ChaseTarget(id, target, DetectionDistance, AttackDistance, MovePerTick);
         TryAttackPlayer(id, target, clock, online);

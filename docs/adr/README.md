@@ -230,5 +230,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 213 | [A command answered on a later tick answers the request, once, with the real outcome](0213-deferred-command-results-answer-the-request.md) |
 | 214 | [`/op` and `/deop` change the operator list at runtime, and the change is kept](0214-op-and-deop-change-the-operator-list-at-runtime.md) |
 | 215 | [The target of `/op` and `/deop` is told its new permissions](0215-the-target-of-op-and-deop-is-told-its-new-permissions.md) |
+| 216 | [A mob's reach and range are 3D, and a mob needs sight to pick a target and to hit it](0216-mob-reach-and-range-are-3d-and-need-sight.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

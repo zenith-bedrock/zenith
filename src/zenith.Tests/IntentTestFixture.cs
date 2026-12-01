@@ -80,6 +80,18 @@ internal sealed class IntentTestFixture
         Context = Runtime.Context;
     }
 
+    /// <summary>
+    /// Makes the flat columns within <paramref name="radiusChunks"/> of the origin resident, so a mob can see across them (ADR §216: a
+    /// column that is not resident reads as the world's unknown edge, which blocks sight like any solid block).
+    /// </summary>
+    public IntentTestFixture OpenField(int radiusChunks = 1)
+    {
+        for (var cx = -radiusChunks; cx <= radiusChunks; cx++)
+            for (var cz = -radiusChunks; cz <= radiusChunks; cz++)
+                World.GetOrCreateColumnAsync(cx, cz).AsTask().GetAwaiter().GetResult();
+        return this;
+    }
+
     /// <summary>Everything the server logged for this fixture.</summary>
     public RecordingLogger Log { get; }
 
