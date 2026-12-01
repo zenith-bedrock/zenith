@@ -16,7 +16,7 @@ namespace Zenith.Gameplay.Entities;
 /// <see cref="DespawnTracking"/> with the visibility-reset family.
 ///
 /// Also where the old <c>ProjectileSystem → ZombieStore</c> coupling (audited per the phase brief,
-/// item 21) was replaced with a real cross-species hit query: <see cref="FindHitDamageableActor"/>
+/// item 21) was replaced with a real cross-species hit query: <see cref="Sweep"/>
 /// resolves candidates against the shared <see cref="ActorSpatialIndex"/> (<c>stores.Actors</c>, ADR §193), built once per tick for every
 /// area query. Which system owns the hit entity and applies the damage is resolved via <see cref="DamageDispatch"/>, a small
 /// registered-handler list, not a hardcoded per-species chain. The history of this index (a local one first, Phase XXVIII) is in
@@ -27,15 +27,13 @@ sealed class ProjectileSystem : IGameSystem
 {
 
     private const float HitRadius = 0.55f;
-    /// <summary>The arrow in the BDS pack hurts for 1 to 4, rolled per hit (plan 004 item 18); its <c>hard_arrow</c> group makes it 1 to 5 on Hard.</summary>
-    internal const int MinDamage = 1;
-    internal const int MaxDamage = 4;
-    internal const int HardMaxDamage = 5;
-
-    /// <summary>What an arrow does this hit: the difficulty is part of the arrow's own data in the pack, not a scale applied to the victim.</summary>
-    internal static int RollDamage(Difficulty difficulty, Random random) =>
-        random.Next(MinDamage, (difficulty == Difficulty.Hard ? HardMaxDamage : MaxDamage) + 1);
     internal const int DefaultLifetimeTicks = 80;
+
+    /// <summary>What a projectile deals this hit (ADR §400): from its speed at the hit, as the pack's <c>impact_damage</c> says.</summary>
+    private int ImpactDamageOf(in ProjectileConfig config, in Velocity velocity) =>
+        config.ImpactDamage is { } impact
+            ? impact.Damage(MathF.Sqrt(velocity.X * velocity.X + velocity.Y * velocity.Y + velocity.Z * velocity.Z), config.Critical, _random)
+            : 0;
 
     private readonly World.World _world;
     private readonly PlayerManager _players;
@@ -112,16 +110,39 @@ sealed class ProjectileSystem : IGameSystem
         TrySpawn(ProjectileConfig.Arrow, ownerRuntimeId, x, y, z, velocityX, velocityY, velocityZ, online);
 
     /// <summary>Launches a configured projectile along <paramref name="player"/>'s look vector at <see cref="ProjectileConfig.Power"/>.</summary>
-    public bool LaunchFromPlayer(in ProjectileConfig config, Player.Player player, IReadOnlyList<Player.Player> online)
+    public bool LaunchFromPlayer(in ProjectileConfig config, Player.Player player, IReadOnlyList<Player.Player> online) =>
+        LaunchFromPlayer(config, player, online, powerScale: 1f, spread: false, yawOffset: 0f);
+
+    /// <summary>
+    /// Launches along the look at the pack's power scaled by <paramref name="powerScale"/> (a bow's draw, ADR §401), <paramref
+    /// name="yawOffset"/> degrees to the side (a multishot arrow), and when <paramref name="spread"/> is set with the pack's gaussian
+    /// spread of <c>0.0075 × max(uncertainty_base − difficulty × uncertainty_multiplier, 0)</c> on each axis, as Falcon's
+    /// <c>spawnProjectile</c> and a mob's shot (ADR §221).
+    /// </summary>
+    public bool LaunchFromPlayer(in ProjectileConfig config, Player.Player player, IReadOnlyList<Player.Player> online, float powerScale, bool spread,
+        float yawOffset)
     {
         // Along the look, with the pack's angle_offset added to the pitch, at the pack's power (ADR §221; Falcon's throw).
-        var yawRad = player.Yaw * (MathF.PI / 180f);
-        var pitchRad = (player.Pitch + config.AngleOffset) * (MathF.PI / 180f);
-        var cosPitch = MathF.Cos(pitchRad);
-        var vx = -MathF.Sin(yawRad) * cosPitch * config.Power;
-        var vy = -MathF.Sin(pitchRad) * config.Power;
-        var vz = MathF.Cos(yawRad) * cosPitch * config.Power;
-        return TrySpawn(config, player.RuntimeId, player.PositionX, player.PositionY + 1.52f, player.PositionZ, vx, vy, vz, online);
+        var (dx, dy, dz) = SkeletonAim.Direction(player.Pitch + config.AngleOffset, player.Yaw + yawOffset);
+        if (spread)
+        {
+            var amount = SkeletonAim.SpreadPerUncertainty *
+                         MathF.Max(config.UncertaintyBase - (int)_world.Level.Difficulty.Value * config.UncertaintyMultiplier, 0f);
+            dx += Gaussian() * amount;
+            dy += Gaussian() * amount;
+            dz += Gaussian() * amount;
+        }
+        var power = config.Power * powerScale;
+        return TrySpawn(config, player.RuntimeId, player.PositionX, player.PositionY + 1.52f, player.PositionZ, dx * power, dy * power, dz * power,
+            online);
+    }
+
+    private float Gaussian()
+    {
+        // Box–Muller: one standard normal draw.
+        var u1 = 1f - _random.NextSingle();
+        var u2 = _random.NextSingle();
+        return MathF.Sqrt(-2f * MathF.Log(u1)) * MathF.Cos(2f * MathF.PI * u2);
     }
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
@@ -155,28 +176,31 @@ sealed class ProjectileSystem : IGameSystem
         var nextZ = pos.Z + vel.Z;
         var onFire = UpdateFire(id, ref state, nextX, nextY, nextZ, online);
 
-        var hitActor = FindHitDamageableActor(nextX, nextY, nextZ, state.OwnerRuntimeId, currentTick);
-        if (hitActor is { } actorId)
+        // The whole step is swept, so a fast arrow (3 blocks a tick from a bow) cannot pass through a body or a wall between two ticks
+        // (ADR §401); the first thing along the step is what it hits.
+        var sweep = Sweep(pos.X, pos.Y, pos.Z, vel.X, vel.Y, vel.Z, state.OwnerRuntimeId, currentTick);
+        var (hitX, hitY, hitZ) = (pos.X + vel.X * sweep.Fraction, pos.Y + vel.Y * sweep.Fraction, pos.Z + vel.Z * sweep.Fraction);
+
+        if (sweep.Actor is { } actorId)
         {
-            if (config.ImpactDamage is { } range)
-                TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), online, currentTick);
+            if (config.ImpactDamage is not null)
+                TryDamageActor(actorId, DamageSource.Projectile(state.OwnerRuntimeId), ImpactDamageOf(config, vel), online, currentTick);
             if (onFire && _bodies is not null) HazardSystem.Ignite(_bodies.Mob(actorId), ProjectileConfig.HitIgniteTicks, online);
-            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online, onFire, config.Potion));
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, hitX, hitY, hitZ, vel.X, vel.Y, vel.Z, actorId, null, null, currentTick, online, onFire, config.Potion));
             Remove(id, online);
             return;
         }
 
-        var player = FindHitPlayer(state.OwnerRuntimeId, nextX, nextY, nextZ);
-        if (player is not null)
+        if (sweep.Player is { } player)
         {
-            if (config.ImpactDamage is { } range)
+            if (config.ImpactDamage is not null)
             {
                 // Knockback direction follows the arrow's own flight, not the shooter's position —
                 // matches vanilla (an arrow that curved under gravity still knocks the target the way
                 // it was actually travelling at impact).
                 // Where it comes from, for a shield: one step back along its flight, where it is now (Falcon: hit position − motion).
                 var result = PlayerDamage.ApplyCore(
-                    player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), currentTick,
+                    player, _players, DamageSource.Projectile(state.OwnerRuntimeId), ImpactDamageOf(config, vel), currentTick,
                     vel.X, vel.Z, new HitOrigin(pos.X, pos.Z));
                 result.Conclude(online);
                 // A blocked projectile stops there: no fire and no potion reach the player, as in BDS, where only a dealt hit applies them
@@ -188,16 +212,15 @@ sealed class ProjectileSystem : IGameSystem
                 }
             }
             if (onFire && !player.IsDead) HazardSystem.Ignite(Living.OfPlayer(player, _players), ProjectileConfig.HitIgniteTicks, online);
-            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire, config.Potion));
+            ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, hitX, hitY, hitZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire, config.Potion));
             Remove(id, online);
             return;
         }
 
-        if (HitsWorld(nextX, nextY, nextZ))
+        if (sweep.Block is { } hitBlock)
         {
-            var hitBlock = ((int)MathF.Floor(nextX), (int)MathF.Floor(nextY), (int)MathF.Floor(nextZ));
-            var hit = new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, null, hitBlock, currentTick, online, onFire, config.Potion);
-            var block = _world.GetBlock(hitBlock.Item1, hitBlock.Item2, hitBlock.Item3);
+            var hit = new ProjectileHit(state.OwnerRuntimeId, hitX, hitY, hitZ, vel.X, vel.Y, vel.Z, null, null, hitBlock, currentTick, online, onFire, config.Potion);
+            var block = _world.GetBlock(hitBlock.X, hitBlock.Y, hitBlock.Z);
             foreach (var handler in _blockHits) handler.OnBlockHit(hit, block);
             ConcludeImpact(config, hit);
             Remove(id, online);
@@ -261,36 +284,81 @@ sealed class ProjectileSystem : IGameSystem
         config.OnHit?.Invoke(hit);
     }
 
+    /// <summary>What a projectile's step hits first: a damageable actor, a player or a block, at a fraction of the step.</summary>
+    private readonly record struct SweepHit(float Fraction, EntityId? Actor, Player.Player? Player, (int X, int Y, int Z)? Block);
+
     /// <summary>
-    /// Cross-species hit test: any ECS entity with both Health and Position is a candidate,
-    /// regardless of which system spawned it — this is the generalization the ECS foundation was
-    /// meant to make possible (see this class's doc comment). Health drives the query since it is
-    /// the smaller set (projectiles themselves, and any future non-damageable actor, never match).
+    /// Sweeps one step from (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) along the velocity and returns the first
+    /// thing it touches (ADR §401). Bodies are the same boxes as before (<see cref="HitRadius"/> around the feet, two blocks tall); a tie
+    /// goes to an actor, then a player, then the block.
     ///
-    /// Phase XXIII-B fix: this never excluded the shooter itself. A real client crash traced back
-    /// to Skeleton — the one ECS-damageable species that also fires projectiles — hitting itself on
-    /// the very first movement step (the arrow spawns almost exactly at the shooter's own position),
-    /// killing it a tick after spawn. Player-fired arrows never showed this because Player isn't an
-    /// ECS entity, so this query could never match the shooter in that case. <paramref
-    /// name="ownerRuntimeId"/> excludes whichever ECS entity actually fired this projectile,
-    /// regardless of species.
+    /// Any ECS entity with both Health and Position is a candidate, whichever system spawned it (the cross-species hit test of phase
+    /// XXI). The shooter is excluded by its runtime id, whatever its species (phase XXIII-B: a skeleton once shot itself on its arrow's
+    /// first step), and a player's projectile hits other players but never its shooter. The spatial indexes only narrow the candidates;
+    /// every exact check runs against live component state.
     /// </summary>
-    private EntityId? FindHitDamageableActor(float x, float y, float z, long ownerRuntimeId, ulong tick)
+    private SweepHit Sweep(float x, float y, float z, float dx, float dy, float dz, long ownerRuntimeId, ulong tick)
     {
-        // The spatial index only narrows which chunks to look in — every exact check below (owner
-        // exclusion, Health/Position still present, X/Z radius, Y hitbox) is unchanged from before
-        // this phase, run against live component state, never cached bucket data.
-        foreach (var candidateId in _stores.Actors.Near(x, z, HitRadius, tick))
+        var best = new SweepHit(float.PositiveInfinity, null, null, null);
+        var (midX, midZ) = (x + dx * 0.5f, z + dz * 0.5f);
+        var reach = MathF.Sqrt(dx * dx + dz * dz) * 0.5f + HitRadius;
+
+        foreach (var candidateId in _stores.Actors.Near(midX, midZ, reach, tick))
         {
             if (!_stores.Health.Has(candidateId)) continue; // may have died earlier this same tick
             if (_stores.Identities.TryGet(candidateId, out var identity) && identity.ActorRuntimeId == (ulong)ownerRuntimeId)
                 continue;
             if (!_stores.Positions.TryGet(candidateId, out var pos)) continue;
-            if (MathF.Abs(pos.X - x) > HitRadius || MathF.Abs(pos.Z - z) > HitRadius) continue;
-            if (y < pos.Y || y > pos.Y + 2f) continue;
-            return candidateId;
+            if (BodyBox(pos.X, pos.Y, pos.Z).TryClipSegment(x, y, z, dx, dy, dz, out var fraction) && fraction < best.Fraction)
+                best = new SweepHit(fraction, candidateId, null, null);
+        }
+
+        foreach (var player in _playerSpatial.EnumerateNearby(midX, midZ, reach))
+        {
+            if (!player.IsInGame || player.IsDead || player.RuntimeId == ownerRuntimeId) continue;
+            if (BodyBox(player.PositionX, player.PositionY, player.PositionZ).TryClipSegment(x, y, z, dx, dy, dz, out var fraction) &&
+                fraction < best.Fraction)
+                best = new SweepHit(fraction, null, player, null);
+        }
+
+        if (FirstSolidCell(x, y, z, dx, dy, dz) is { } cell && cell.Fraction < best.Fraction)
+            best = new SweepHit(cell.Fraction, null, null, cell.Block);
+        return float.IsPositiveInfinity(best.Fraction) ? new SweepHit(1f, null, null, null) : best;
+    }
+
+    private static Geometry.Aabb BodyBox(float x, float feetY, float z) =>
+        new(x - HitRadius, feetY, z - HitRadius, x + HitRadius, feetY + 2f, z + HitRadius);
+
+    /// <summary>
+    /// The first cell along the step whose block stops a projectile, walking the cells the step crosses in order (a voxel traversal).
+    /// Fluids do not stop it (phase XXIX: neither PocketMine-MP nor Dragonfly gives a liquid a collision box, so arrows pass through
+    /// water). The cell the step starts in counts only if it is solid.
+    /// </summary>
+    private ((int X, int Y, int Z) Block, float Fraction)? FirstSolidCell(float x, float y, float z, float dx, float dy, float dz)
+    {
+        var (cx, cy, cz) = ((int)MathF.Floor(x), (int)MathF.Floor(y), (int)MathF.Floor(z));
+        var (stepX, stepY, stepZ) = (Math.Sign(dx), Math.Sign(dy), Math.Sign(dz));
+        var nextX = Boundary(x, dx, cx);
+        var nextY = Boundary(y, dy, cy);
+        var nextZ = Boundary(z, dz, cz);
+        var (deltaX, deltaY, deltaZ) = (Delta(dx), Delta(dy), Delta(dz));
+        var entered = 0f;
+        // At most every cell the step can cross: a step of n blocks crosses at most n + 1 cells on each axis.
+        var limit = 3 + (int)(MathF.Abs(dx) + MathF.Abs(dy) + MathF.Abs(dz)) + 3;
+        for (var i = 0; i < limit && entered <= 1f; i++)
+        {
+            if (Blocks.BlocksMovement(_world.GetBlock(cx, cy, cz))) return ((cx, cy, cz), entered);
+            if (nextX <= nextY && nextX <= nextZ) { entered = nextX; nextX += deltaX; cx += stepX; }
+            else if (nextY <= nextZ) { entered = nextY; nextY += deltaY; cy += stepY; }
+            else { entered = nextZ; nextZ += deltaZ; cz += stepZ; }
         }
         return null;
+
+        static float Delta(float d) => MathF.Abs(d) < 1e-7f ? float.PositiveInfinity : 1f / MathF.Abs(d);
+
+        // The fraction of the step at which it leaves the start cell along one axis.
+        static float Boundary(float start, float d, int cell) =>
+            MathF.Abs(d) < 1e-7f ? float.PositiveInfinity : d > 0 ? (cell + 1 - start) / d : (start - cell) / -d;
     }
 
     /// <summary>
@@ -301,35 +369,6 @@ sealed class ProjectileSystem : IGameSystem
     /// </summary>
     private bool TryDamageActor(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick) =>
         _damage.TryApplyDamage(id, source, amount, online, currentTick);
-
-    private Player.Player? FindHitPlayer(long ownerRuntimeId, float x, float y, float z)
-    {
-        // The existing player snowball slice only targets Zombies/Minecarts. Concrete ranged
-        // actors use an id not owned by an online player, which lets their projectile affect
-        // players without silently introducing player-vs-player combat in this phase. Was an O(N)
-        // online scan; PlayerManager already indexes RuntimeId -> Player (Player Melee Execution
-        // Model phase), so this is now a direct O(1) lookup instead of a second full scan.
-        if (_players.GetByRuntimeId(ownerRuntimeId) is not null) return null;
-
-        // Spatial index narrows candidates only; every exact check below is unchanged.
-        foreach (var player in _playerSpatial.EnumerateNearby(x, z, HitRadius))
-        {
-            if (!player.IsInGame || player.IsDead || player.RuntimeId == ownerRuntimeId) continue;
-            if (MathF.Abs(player.PositionX - x) > HitRadius || MathF.Abs(player.PositionZ - z) > HitRadius) continue;
-            if (y < player.PositionY || y > player.PositionY + 2f) continue;
-            return player;
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// Phase XXIX: excludes fluid from projectile collision — matches PocketMine-MP and Dragonfly
-    /// (neither gives a liquid block a collision box, so arrows structurally pass through water
-    /// rather than splashing on it; see docs/history/phases/phase-xxix-ground-actor-physics-findings.md).
-    /// A deliberate behavior change from the old "any non-air block hits" rule, not an oversight.
-    /// </summary>
-    private bool HitsWorld(float x, float y, float z) =>
-        Blocks.BlocksMovement(_world.GetBlock((int)MathF.Floor(x), (int)MathF.Floor(y), (int)MathF.Floor(z)));
 
     private void Remove(EntityId id, IReadOnlyList<Player.Player> online)
     {

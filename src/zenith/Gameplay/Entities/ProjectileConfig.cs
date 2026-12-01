@@ -8,13 +8,19 @@ using Zenith.World;
 
 namespace Zenith.Gameplay.Entities;
 
-/// <summary>BDS <c>impact_damage</c> range on a projectile, with an optional <c>hard_arrow</c>-style ceiling on Hard difficulty.</summary>
-readonly record struct ImpactDamageRange(int Min, int Max, int? HardMax = null)
+/// <summary>
+/// The pack's <c>impact_damage</c> of an arrow (ADR §400): with a range of 0..0 the damage is <c>ceil(speed × power_multiplier)</c> at the
+/// moment of the hit (<c>ceil_pre_critical_damage</c>); a critical shot then adds a random 0..damage/2+1, as Falcon's
+/// <c>computeProjectileDamage</c>. A non-empty range is rolled instead.
+/// </summary>
+readonly record struct SpeedImpact(float PowerMultiplier, int Min, int Max)
 {
-    public static ImpactDamageRange Arrow => new(ProjectileSystem.MinDamage, ProjectileSystem.MaxDamage, ProjectileSystem.HardMaxDamage);
-
-    public int Roll(Difficulty difficulty, Random random) =>
-        random.Next(Min, (difficulty == Difficulty.Hard && HardMax is { } hard ? hard : Max) + 1);
+    public int Damage(float speed, bool critical, Random random)
+    {
+        var damage = Max > 0 ? random.Next(Min, Max + 1) : (int)MathF.Ceiling(speed * PowerMultiplier);
+        if (critical && damage > 0) damage += random.Next(0, damage / 2 + 2);
+        return damage;
+    }
 }
 
 /// <summary>Impact context handed to <see cref="ProjectileConfig.OnHit"/> when a projectile strikes an actor, a player, or a solid block.</summary>
@@ -64,7 +70,13 @@ readonly record struct ProjectileConfig
     public float UncertaintyMultiplier { get; init; }
 
     public int MaxLifetimeTicks { get; init; }
-    public ImpactDamageRange? ImpactDamage { get; init; }
+
+    /// <summary>What the projectile deals on a hit, from its speed (ADR §400); null deals nothing.</summary>
+    public SpeedImpact? ImpactDamage { get; init; }
+
+    /// <summary>A fully drawn bow's or a crossbow's shot (ADR §401): its damage gains a random bonus (<see cref="SpeedImpact.Damage"/>).</summary>
+    public bool Critical { get; init; }
+
     public SoundCue? HitSound { get; init; }
     public Action<ProjectileHit>? OnHit { get; init; }
 
@@ -88,13 +100,17 @@ readonly record struct ProjectileConfig
         UncertaintyBase = flight.UncertaintyBase,
         UncertaintyMultiplier = flight.UncertaintyMultiplier,
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
+        ImpactDamage = flight.Impact,
     };
 
     /// <summary>A mob's arrow: the pack's <c>minecraft:mob_arrow</c> form (ADR §221).</summary>
-    public static ProjectileConfig Arrow => Flying(ProjectileKind.Arrow, ProjectileFlights.Arrow) with
-    {
-        ImpactDamage = ImpactDamageRange.Arrow,
-    };
+    public static ProjectileConfig Arrow => Flying(ProjectileKind.Arrow, ProjectileFlights.Arrow);
+
+    /// <summary>A player's bow arrow: the pack's <c>minecraft:player_arrow</c> form (ADR §400, §401).</summary>
+    public static ProjectileConfig PlayerArrow => Flying(ProjectileKind.Arrow, ProjectileFlights.PlayerArrow);
+
+    /// <summary>A player's crossbow arrow: the pack's <c>minecraft:player_crossbow_arrow</c> form (ADR §400).</summary>
+    public static ProjectileConfig CrossbowArrow => Flying(ProjectileKind.Arrow, ProjectileFlights.CrossbowArrow);
 
     public static ProjectileConfig Snowball => Flying(ProjectileKind.Snowball, ProjectileFlights.Snowball);
 

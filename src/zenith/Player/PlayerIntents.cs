@@ -30,6 +30,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     private readonly PendingValue<long?> _attack = new();
     private readonly PendingMailbox<FoodUseIntent> _foodUse = new(8);
     private readonly PendingSignal _cancelFoodUseOverflow = new();
+    private readonly PendingMailbox<RangedUseIntent> _rangedUse = new(4);
     private readonly PendingValue<long> _interact = new();
     private readonly PendingMailbox<BlockEditIntent> _blockEdits = new(MaxPendingBlockEdits);
     private readonly PendingMailbox<BucketIntent> _buckets = new(MaxPendingBuckets);
@@ -232,6 +233,11 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
         intent = new FoodUseIntent(-1, null, true);
         return true;
     }
+
+    /// <summary>Start or release the held bow or crossbow (ADR §401); submitted on the loop by the held-action step.</summary>
+    public bool SubmitRangedUse(in RangedUseIntent intent) => _rangedUse.Submit(intent);
+
+    public bool TryConsumeRangedUse(out RangedUseIntent intent) => _rangedUse.TryConsume(out intent);
 
     /// <summary>
     /// Network-to-gameplay handoff for a non-attack actor interact (Phase XVIII): right-click on an entity. Carries only the target's

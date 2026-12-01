@@ -201,9 +201,9 @@
    "protocol": 2225
   },
   "projectiles.json": {
-   "sha256": "da469fb5d5ce6864096105e661107259fa938b7ca741e451d7cf93c0d5e73be2",
-   "bytes": 1367,
-   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: minecraft:projectile of each projectile Zenith launches, with the definition loader's defaults; ADR 224).",
+   "sha256": "712d6402490aba6fb16f9a8c9661e8a0d767c594df2d303a0acfd5f126d295a4",
+   "bytes": 2338,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: minecraft:projectile of each projectile Zenith launches, with the definition loader's defaults, and an arrow's on_hit impact_damage and stick_in_ground; ADR 224, 400).",
    "bedrock_version": "1.26.63.1"
   },
   "mobs.json": {

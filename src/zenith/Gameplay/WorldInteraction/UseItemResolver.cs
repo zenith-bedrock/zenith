@@ -52,6 +52,14 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
             return;
         }
 
+        if (held.Count > 0 && RangedWeapons.IsRangedWeapon(palette, held.Id))
+        {
+            // A bow starts drawing and a crossbow loading or shooting (ADR §401); the ranged-weapon step decides this tick.
+            if (!player.Intents.SubmitRangedUse(RangedUseIntent.Start(hotbarSlot, held)))
+                player.World.Logger?.Debug($"Dropped ranged use from {player.Username}: queue full.");
+            return;
+        }
+
         if (held.Count > 0 && ItemCapabilities.TryPlanThrow(palette, held.Id, out _))
         {
             if (!player.Intents.SubmitItemUse(ItemUseIntent.Air(hotbarSlot, held.Id)))
@@ -130,6 +138,13 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
         {
             if (!player.Intents.SubmitBlockEdit(BlockEditIntent.Toggle(blockX, blockY, blockZ)))
                 log?.Debug($"Dropped door toggle from {player.Username}: block-edit queue full.");
+            return;
+        }
+
+        // A bow or crossbow used on a block is used as in the air (ADR §401): it places nothing.
+        if (stack.Count > 0 && RangedWeapons.IsRangedWeapon(palette, stack.Id))
+        {
+            ResolveClickAir(player, hotbarSlot, online);
             return;
         }
 

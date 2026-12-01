@@ -57,4 +57,32 @@ readonly struct Aabb
 
     public Aabb Expand((float X, float Y, float Z) amount) =>
         Expand(amount.X, amount.Y, amount.Z);
+
+    /// <summary>
+    /// Where the segment from (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) along (<paramref name="dx"/>,
+    /// <paramref name="dy"/>, <paramref name="dz"/>) first touches this box, as a fraction 0..1 of the segment (the slab method); false
+    /// when it does not. A start inside the box touches at 0.
+    /// </summary>
+    public bool TryClipSegment(float x, float y, float z, float dx, float dy, float dz, out float fraction)
+    {
+        var enter = 0f;
+        var exit = 1f;
+        fraction = 0f;
+        if (!Slab(x, dx, MinX, MaxX, ref enter, ref exit) || !Slab(y, dy, MinY, MaxY, ref enter, ref exit) ||
+            !Slab(z, dz, MinZ, MaxZ, ref enter, ref exit))
+            return false;
+        fraction = enter;
+        return true;
+
+        static bool Slab(float start, float delta, float min, float max, ref float enter, ref float exit)
+        {
+            if (MathF.Abs(delta) < 1e-7f) return start >= min && start <= max;
+            var t1 = (min - start) / delta;
+            var t2 = (max - start) / delta;
+            if (t1 > t2) (t1, t2) = (t2, t1);
+            enter = MathF.Max(enter, t1);
+            exit = MathF.Min(exit, t2);
+            return enter <= exit;
+        }
+    }
 }

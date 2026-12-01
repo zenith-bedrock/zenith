@@ -27,6 +27,8 @@ enum SoundCue : byte
     TotemUsed,
     /// <summary>A shield blocked a hit (ADR §227).</summary>
     ShieldBlock,
+    /// <summary>A bow shot (ADR §401).</summary>
+    BowShoot,
 }
 
 /// <summary>The wire actor kind a projectile spawns as.</summary>

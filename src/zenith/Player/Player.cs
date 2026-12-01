@@ -111,6 +111,9 @@ class Player
     /// <summary>The player's shield: raised, transitioning, lowered by an attack or disabled (ADR §227). Only <c>ShieldSystem</c> writes it.</summary>
     public ShieldState Shield { get; } = new();
 
+    /// <summary>The bow being drawn or the crossbow being loaded (ADR §401). Only <c>RangedWeaponSystem</c> writes it.</summary>
+    public RangedDrawState RangedDraw { get; } = new();
+
     /// <summary>What peers were last told about this player (held item, pose, flags).</summary>
     public PlayerReplicatedState Replicated { get; } = new();
 
@@ -311,6 +314,8 @@ class Player
         _deathTransitionFinalized = true;
         FoodUse = null;
         while (Intents.TryConsumeFoodUse(out _)) { }
+        RangedDraw.End();
+        while (Intents.TryConsumeRangedUse(out _)) { }
         IsSneaking = false;
         IsSprinting = false;
         IsSwimming = false;

@@ -55,23 +55,32 @@ public sealed class ProjectileSystemTests
         Assert.Empty(system.Projectiles);
     }
 
-    [Fact]
-    public void Arrow_damage_spans_the_packs_one_to_four_and_nothing_else()
+    [Theory]
+    [InlineData(-0.1f, 1f)] // ceil(0.1 × 2)
+    [InlineData(-1.6f, 4f)] // a mob arrow at launch speed: ceil(1.6 × 2)
+    [InlineData(-1.2f, 3f)] // slowed by drag and range
+    public void An_arrows_damage_is_its_speed_times_the_packs_power_multiplier_rounded_up(float velocityX, float expected)
     {
-        var seen = new HashSet<float>();
-        for (var seed = 0; seed < 40; seed++)
-        {
-            var fx = new IntentTestFixture();
-            var target = fx.AddInGamePlayer("target");
-            var stores = new EntityRuntime();
-            var spatial = new PlayerSpatialIndex();
-            var system = new ProjectileSystem(fx.World, fx.Players, stores, new DamageDispatch(), spatial, new Random(seed));
-            system.TrySpawnFromActor(999, 0.4f, target.PositionY + 1f, target.PositionZ, -0.1f, 0f, 0f, fx.Players.Online);
-            Tick(system, spatial, fx);
-            seen.Add(20f - target.Health);
-        }
+        var fx = new IntentTestFixture();
+        var target = fx.AddInGamePlayer("target");
+        var system = CreateSystem(fx, out _, out _, out var spatial);
+        system.TrySpawnFromActor(999, -velocityX * 0.5f, target.PositionY + 1f, target.PositionZ, velocityX, 0f, 0f, fx.Players.Online);
 
-        Assert.Equal([1f, 2f, 3f, 4f], seen.Order().ToArray());
+        Tick(system, spatial, fx);
+
+        Assert.Equal(expected, 20f - target.Health);
+    }
+
+    [Fact]
+    public void A_critical_arrow_adds_up_to_half_its_damage_plus_one()
+    {
+        var impact = ProjectileConfig.PlayerArrow.ImpactDamage!.Value;
+        var random = new Random(3);
+        var plain = Enumerable.Range(0, 300).Select(_ => impact.Damage(3f, critical: false, random)).Distinct().ToArray();
+        var critical = Enumerable.Range(0, 300).Select(_ => impact.Damage(3f, critical: true, random)).Distinct().Order().ToArray();
+
+        Assert.Equal([6], plain);
+        Assert.Equal([6, 7, 8, 9, 10], critical); // 6 + 0..(6 / 2 + 1)
     }
 
     [Fact]
@@ -85,7 +94,7 @@ public sealed class ProjectileSystemTests
         Tick(system, spatial, fx);
 
         Assert.Empty(system.Projectiles);
-        Assert.InRange(target.Health, 16f, 19f); // the arrow hurts for 1 to 4
+        Assert.Equal(19f, target.Health); // ceil(0.1 blocks a tick × 2)
     }
 
     /// <summary>Phase XXVIII characterization — the chunk-based candidate index must still find a hit whose actor sits in the neighboring chunk, not only the chunk containing the projectile's own position.</summary>
@@ -407,7 +416,7 @@ public sealed class ProjectileSystemTests
         var system = CreateSystemWithFullRoster(fx, out _, out var minecarts, out _, out _);
         var minecartId = minecarts.SpawnMinecart(10f, 100f, 0f);
         Assert.True(minecarts.Stores.Entities.IsAlive(minecartId));
-        minecarts.TryApplyDamage(minecartId, DamageSource.Generic, 5f, fx.Players.Online, fx.Clock.CurrentTick); // one HP left: any arrow (1 to 4) kills
+        minecarts.TryApplyDamage(minecartId, DamageSource.Generic, 5f, fx.Players.Online, fx.Clock.CurrentTick); // one HP left: any arrow (at least 1) kills
         fx.Clock.AdvanceBy(11);
 
         SpawnRaw(system, fx, owner.RuntimeId, 9.7f, 100f, 0f, 0.05f, 0f, 0f);

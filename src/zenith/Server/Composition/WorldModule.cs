@@ -30,6 +30,9 @@ sealed class WorldModule(EntityModuleOutputs entities)
         s.Register(new ItemUseSystem(
             s.World, s.Players, s.ItemPalette, s.EnvironmentPolicies, s.Entities,
             entities.Projectiles, entities.Transients, entities.Bodies));
+        // After the held-action step that submits a bow's draw and release (ADR §401).
+        s.Register(new RangedWeaponSystem(
+            s.World, s.Players, s.ItemPalette, s.EnvironmentPolicies, entities.Projectiles, entities.Transients, entities.Bodies));
         s.Register(Gravity);
         // After edits and gravity: reacts to everything they wrote this tick (a plant whose soil was just dug, a door without ground).
         s.Register(new BlockUpdateSystem(s.World, s.Players, s.EnvironmentPolicies));

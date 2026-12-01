@@ -105,15 +105,9 @@ public sealed class DifficultyTests
     }
 
     [Fact]
-    public void An_arrow_is_not_scaled_by_difficulty_its_own_damage_range_is_one_to_five_on_Hard_and_one_to_four_otherwise()
+    public void An_arrow_is_not_scaled_by_difficulty()
     {
-        var random = new Random(5);
-        var normal = Enumerable.Range(0, 400).Select(_ => Zenith.Gameplay.Entities.ProjectileSystem.RollDamage(Difficulty.Normal, random)).ToArray();
-        var hard = Enumerable.Range(0, 400).Select(_ => Zenith.Gameplay.Entities.ProjectileSystem.RollDamage(Difficulty.Hard, random)).ToArray();
-        Assert.InRange(normal.Min(), 1, 1);
-        Assert.Equal(4, normal.Max());
-        Assert.Equal(5, hard.Max());
-
+        // Its damage comes from its speed (ADR §400), whatever the difficulty.
         float Arrow(Difficulty difficulty)
         {
             var fx = new IntentTestFixture();
