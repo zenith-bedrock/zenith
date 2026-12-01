@@ -52,6 +52,10 @@ sealed class CommandRuntime
             new CommandOverload(), new CommandOverload(new StringCommandArgument("command"))));
         Bind(ExecuteSample, new CommandDefinition("sample", "Show a bounded runtime sample request", PermissionNodes.Sample,
             new CommandOverload(), new CommandOverload(new IntegerCommandArgument("ticks", 1, 20))));
+        Bind((in CommandInvocation invocation) => ExecuteOperator(invocation, grant: true), new CommandDefinition("op", "Make a player an operator", PermissionNodes.Operator,
+            new CommandOverload(new PlayerCommandArgument("target", ResolvePlayer))));
+        Bind((in CommandInvocation invocation) => ExecuteOperator(invocation, grant: false), new CommandDefinition("deop", "Remove a player's operator status", PermissionNodes.Operator,
+            new CommandOverload(new PlayerCommandArgument("target", ResolvePlayer))));
         var diagnosticsActions = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
         {
             ["snapshot"] = "snapshot", ["compare"] = "compare", ["tick"] = "tick", ["incident"] = "incident", ["window"] = "window"
@@ -234,6 +238,43 @@ sealed class CommandRuntime
         !invocation.Arguments.TryGetValue("target", out var value) ? SelfSelector
         : value is TargetSelector selector ? selector
         : TargetSelector.Named(((PlayerRef)value).Name);
+
+    /// <summary>
+    /// <c>/op</c> and <c>/deop</c> (ADR §214, ADR §215). Runs on the loop, the one writer of the operator list. Only an identity whose trust
+    /// may hold privilege (ADR §204) can be opped; anyone can be de-opped. The target's client is then told its new permission level and
+    /// command list, and the target is told in chat unless they did it to themselves.
+    /// </summary>
+    private CommandFeedback ExecuteOperator(in CommandInvocation invocation, bool grant)
+    {
+        var title = grant ? "Op" : "Deop";
+        var named = (PlayerRef)invocation.Arguments["target"];
+        if (Find(named.SessionId, named.Id) is not { } target) return Rejected(title, "That player is not online.");
+        if (grant && !_authority.Policy.CanHoldPrivilege(target.Trust))
+            return Rejected(title, $"{target.Username} cannot be an operator: the server cannot verify who they are.");
+        if (_authority.Policy.IsOperator(target.Uuid) == grant)
+            return Rejected(title, grant ? $"{target.Username} is already an operator." : $"{target.Username} is not an operator.");
+
+        try
+        {
+            _authority.SetOperator(target.Uuid, target.Username, grant);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Rejected(title, "The operator list could not be saved; nothing changed.");
+        }
+
+        target.Client.Entity.SendLocalAbilities(target.RuntimeId, (int)target.GameMode);
+        target.Client.Chat.SendAvailableCommands();
+        if (target.RuntimeId != invocation.Caller.SessionId)
+            target.Client.Chat.SendSystem(grant ? "You have been opped" : "You have been de-opped");
+
+        var message = grant ? $"Opped: {target.Username}" : $"De-opped: {target.Username}";
+        return Applied(title, _authority.PersistsOperators ? message : $"{message} (until restart)");
+    }
+
+    /// <summary>The live player behind a by-value reference, or null once they are gone or the reference is stale.</summary>
+    private Player.Player? Find(long sessionId, Guid id) =>
+        _players.GetByRuntimeId(sessionId) is { } player && player.Uuid == id ? player : null;
 
     private CommandFeedback ExecuteSummon(in CommandInvocation invocation)
     {

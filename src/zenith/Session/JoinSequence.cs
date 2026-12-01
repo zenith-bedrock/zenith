@@ -134,8 +134,7 @@ static class JoinSequence
         inventory.SendOffhandContent(player.Inventory);
         entity.SendSelectedHotbarSlot(player.SelectedHotbarSlot);
         world.SendJoinData(join.CraftingData);
-        session.Protocol.Commands.SendAvailableCommands(
-            BedrockCommandAdapter.CreateMetadata(context.Commands.Catalog, node => context.Permissions.Has(player.Principal, node)));
+        session.Protocol.Commands.SendAvailableCommands();
     }
 
     /// <summary>

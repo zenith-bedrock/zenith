@@ -6,7 +6,17 @@ namespace Zenith.Server.Composition;
 /// <summary>Builds the server's permission authority: the built-in nodes, frozen, plus the policy the configuration describes.</summary>
 static class PermissionsComposition
 {
-    public static PermissionAuthority Create(ServerConfig config)
+    /// <summary>
+    /// The file <c>/op</c> and <c>/deop</c> keep their changes in (ADR §214): beside the world data, in the same data root the world uses.
+    /// Null when the server has no data root (an in-memory world), where those changes last until restart.
+    /// </summary>
+    public static OperatorStore? CreateOperatorStore(ServerConfig config) =>
+        ZenithServer.ResolveWorldDataRoot(config.World.Path) is { } root
+            ? new OperatorStore(Path.Combine(root, OperatorStore.FileName))
+            : null;
+
+    /// <param name="operators">Where runtime operator changes are kept; null keeps them in memory (tests).</param>
+    public static PermissionAuthority Create(ServerConfig config, OperatorStore? operators = null)
     {
         var registry = new PermissionRegistry();
         PermissionNodes.RegisterBuiltIns(registry);
@@ -17,7 +27,7 @@ static class PermissionsComposition
             config.Permissions.Operators,
             config.Permissions.Grants,
             config.Permissions.Denies,
-            config.Permissions.TrustSelfAsserted));
+            config.Permissions.TrustSelfAsserted), operators);
     }
 
     /// <summary>The policies every player block edit passes through, permission first; modules add theirs during composition.</summary>

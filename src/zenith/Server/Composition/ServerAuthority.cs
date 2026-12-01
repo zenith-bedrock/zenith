@@ -24,7 +24,7 @@ sealed record ServerAuthority(
         ServerConfig config, World.World world, PlayerManager players, Zenith.Logging.ILogger? logger,
         IModuleStateStore? moduleState = null)
     {
-        var permissions = PermissionsComposition.Create(config);
+        var permissions = PermissionsComposition.Create(config, PermissionsComposition.CreateOperatorStore(config));
         var blocks = PermissionsComposition.CreateBlockPolicies(permissions, logger);
         var containers = PermissionsComposition.CreateContainerPolicies(permissions, logger);
         var environment = PermissionsComposition.CreateEnvironmentPolicies(world.Level.Rules, logger);
