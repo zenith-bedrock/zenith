@@ -102,7 +102,7 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(`bedrock-data pack-tables`, ADR 187): maxHealth (minecraft:health max), families (minecraft:type_family), melee damage " +
         "(minecraft:attack; a range gives damage and damageMax), knockback resistance (minecraft:knockback_resistance), lootTable " +
         "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
-        "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), damageSensor (minecraft:damage_sensor triggers whose event " +
+        "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), breathable (minecraft:breathable: breathesAir, breathesWater, totalSupply in seconds, ADR 220), damageSensor (minecraft:damage_sensor triggers whose event " +
         "the server handles, or that have none). The minecart has no BDS entity row: its collisionBox is the vanilla pack's minecart entity's.";
 
     private static (List<JsonObject> Rows, Dictionary<string, string?> TableSources) Mobs(
@@ -150,6 +150,15 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             row["families"] = components["minecraft:type_family"]!["family"]!.DeepClone();
             var box = components["minecraft:collision_box"] ?? throw new InvalidDataException($"{name}'s entity has no minecraft:collision_box.");
             row["collisionBox"] = new JsonObject { ["width"] = (double)box["width"]!, ["height"] = (double)box["height"]! };
+            // minecraft:breathable (ADR 220): what the body breathes and how long its breath lasts, with the component's own defaults (air, not
+            // water, 15 seconds). An entity without the component does not breathe at all (the iron golem), so the row has no field.
+            if (components["minecraft:breathable"] is { } breathable)
+                row["breathable"] = new JsonObject
+                {
+                    ["breathesAir"] = (bool?)breathable["breathes_air"] ?? true,
+                    ["breathesWater"] = (bool?)breathable["breathes_water"] ?? false,
+                    ["totalSupply"] = (int?)breathable["total_supply"] ?? 15,
+                };
 
             if (old["melee"] is JsonObject melee)
             {

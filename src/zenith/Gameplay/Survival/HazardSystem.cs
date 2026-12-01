@@ -26,7 +26,8 @@ sealed class HazardSystem(
     ItemPalette items,
     Func<EntityId, bool>? isAquatic = null,
     Func<EntityId, bool>? isUndead = null,
-    EntityRules? rules = null) : IGameSystem
+    EntityRules? rules = null,
+    Func<EntityId, Zenith.Gameplay.Entities.BreathProfile?>? breathOf = null) : IGameSystem
 {
     public const float LavaDamage = 4f;
 
@@ -156,13 +157,24 @@ sealed class HazardSystem(
         if (before != next) body.TellFreezing(Freezing.StrengthOf(next), online);
     }
 
+    /// <summary>
+    /// One tick of breath (ADR §220). What a body breathes is its species' pack <c>minecraft:breathable</c> (a player breathes air): a
+    /// zombie or a skeleton breathes water too and never drowns, and a species without the component (the iron golem) does not breathe.
+    /// Water Breathing lets anyone breathe under water.
+    /// </summary>
     private void Breathe(Living body, ulong tick, IReadOnlyList<Player.Player> online)
     {
-        var underwater = body.FluidAt(world, head: true) == FluidType.Water &&
-                         !(body.Body is { } b && b.Effects.LevelOf(EffectType.WaterBreathing) > 0);
+        var breath = body.IsPlayer || breathOf is null ? Zenith.Gameplay.Entities.BreathProfile.Default : breathOf(body.AsMob);
+        if (breath is null) return;
+
+        var underwater = body.FluidAt(world, head: true) == FluidType.Water;
+        var breathing = underwater
+            ? breath.BreathesWater || (body.Body is { } b && b.Effects.LevelOf(EffectType.WaterBreathing) > 0)
+            : breath.BreathesAir;
         var before = body.AirSupply;
-        if (!underwater && before >= Breathing.MaxAirSupply) return; // nothing to breathe back in
-        body.SetAirSupply(Breathing.Breathe(before, underwater, out var drowning));
+        var maxAir = breath.TotalSupplyTicks;
+        if (breathing && before >= maxAir) return; // nothing to breathe back in
+        body.SetAirSupply(Breathing.Breathe(before, breathing, maxAir, out var drowning));
         if (drowning) body.Damage(DamageSource.Drown, Breathing.DrownDamage, tick, online);
     }
 

@@ -54,7 +54,10 @@ static class EntityModule
         RegisterSpecies(golem);
         RegisterSpecies(fish);
         // What the world does to every living body, players and mobs alike (ADR §191): fish are aquatic, zombies and skeletons undead.
-        s.Register(new HazardSystem(bodies, world, palette, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id)));
+        // What each mob breathes is its species' pack minecraft:breathable (ADR §220).
+        ISpecies[] breathers = [zombie, minecart, skeleton, cow, creeper, enderman, bat, spider, villager, golem, fish];
+        s.Register(new HazardSystem(bodies, world, palette, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id),
+            breathOf: id => Array.Find(breathers, sp => sp.Owns(id))?.Definition.Breath));
         var transients = new TransientActorSystem(players, entities, bodies);
         s.Register(transients);
         s.Register(new LightningSystem(world, players, entities, damage, bodies, transients, s.EnvironmentPolicies));

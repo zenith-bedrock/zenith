@@ -33,7 +33,8 @@ sealed record MobDefinition(
     int KillExperienceMax = -1,
     IReadOnlySet<string>? Families = null,
     IReadOnlyList<DamageSensorTrigger>? DamageSensors = null,
-    (float Width, float Height) CollisionBox = default)
+    (float Width, float Height) CollisionBox = default,
+    BreathProfile? Breathable = null)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -47,6 +48,25 @@ sealed record MobDefinition(
 
     /// <summary>The species' collision box (<c>collisionBox</c> in <c>mobs.json</c>, from the BDS entity's minecraft:collision_box, ADR §193).</summary>
     public (float Width, float Height) Dimensions => CollisionBox;
+
+    /// <summary>
+    /// What the species breathes (<c>breathable</c> in <c>mobs.json</c>, from minecraft:breathable, ADR §220); null when its entity has no
+    /// such component, which means it does not breathe and never drowns (the iron golem).
+    /// </summary>
+    public BreathProfile? Breath => Breathable;
+}
+
+/// <summary>
+/// The pack's <c>minecraft:breathable</c> (ADR §220): whether the body breathes air and water, and how many seconds its breath lasts.
+/// A body that breathes water never drowns (zombies, skeletons); one that does not breathe air lives in water (fish).
+/// </summary>
+sealed record BreathProfile(bool BreathesAir, bool BreathesWater, int TotalSupplySeconds)
+{
+    /// <summary>The component's defaults, and a player's breath: air, not water, 15 seconds.</summary>
+    public static readonly BreathProfile Default = new(true, false, 15);
+
+    /// <summary>The breath in ticks.</summary>
+    public int TotalSupplyTicks => TotalSupplySeconds * 20;
 }
 
 /// <summary>A species' contact attack on a player: damage per hit, horizontal reach in blocks, and ticks between hits.</summary>
@@ -137,7 +157,8 @@ static class MobDefinitions
             var families = entry.TryGetProperty("families", out var familiesElement) ? ParseFamilies(name, familiesElement) : null;
             var sensors = entry.TryGetProperty("damageSensor", out var sensorElement) ? ParseDamageSensors(name, sensorElement, filterParser) : null;
             var box = ParseCollisionBox(name, entry);
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box)))
+            var breath = ParseBreathable(name, entry);
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -151,6 +172,14 @@ static class MobDefinitions
         var height = box.GetProperty("height").GetSingle();
         if (!(width > 0f) || !(height > 0f)) throw new InvalidDataException($"{ResourceName}: '{name}' collisionBox must be positive.");
         return (width, height);
+    }
+
+    private static BreathProfile? ParseBreathable(string name, JsonElement entry)
+    {
+        if (!entry.TryGetProperty("breathable", out var breath)) return null; // the entity does not breathe
+        var supply = breath.GetProperty("totalSupply").GetInt32();
+        if (supply <= 0) throw new InvalidDataException($"{ResourceName}: '{name}' breathable totalSupply {supply} must be positive.");
+        return new BreathProfile(breath.GetProperty("breathesAir").GetBoolean(), breath.GetProperty("breathesWater").GetBoolean(), supply);
     }
 
     private static IReadOnlySet<string> ParseFamilies(string name, JsonElement element)
