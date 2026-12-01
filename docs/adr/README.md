@@ -247,5 +247,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 400 | [An arrow's damage is its speed, and the player's arrow is the pack's](0400-an-arrows-damage-is-its-speed-and-the-players-arrow-is-the-packs.md) |
 | 401 | [The bow draws on a use and shoots on the release](0401-the-bow-draws-on-a-use-and-shoots-on-the-release.md) |
 | 402 | [An arrow sticks where it lands and is picked up](0402-an-arrow-sticks-where-it-lands-and-is-picked-up.md) |
+| 403 | [A crossbow loads its arrow into its user data and shoots it on the next use](0403-a-crossbow-loads-its-arrow-into-its-user-data-and-shoots-it-on-the-next-use.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

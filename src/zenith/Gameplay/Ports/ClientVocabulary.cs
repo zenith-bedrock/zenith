@@ -29,6 +29,10 @@ enum SoundCue : byte
     ShieldBlock,
     /// <summary>A bow shot (ADR §401).</summary>
     BowShoot,
+    /// <summary>A crossbow starts and finishes loading, and shoots (ADR §403).</summary>
+    CrossbowLoadingStart,
+    CrossbowLoadingEnd,
+    CrossbowShoot,
 }
 
 /// <summary>The wire actor kind a projectile spawns as.</summary>

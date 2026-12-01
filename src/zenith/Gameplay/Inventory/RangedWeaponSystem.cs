@@ -13,6 +13,11 @@ namespace Zenith.Gameplay.Inventory;
 /// the release shoots the pack's player arrow at <c>power × draw</c>, critical at a full draw, and spends one arrow and one point of the
 /// bow's durability. Switching away from the bow, or the bow changing, ends the draw. Peers see the draw through the <c>UsingItem</c>
 /// flag. It runs after the held-action step, which submits the uses, and after the item-use step.
+///
+/// The crossbow (ADR §403), as Falcon's <c>CrossbowItem</c>: a use of an unloaded crossbow starts loading when there is an arrow; after
+/// <see cref="RangedWeapons.CrossbowLoadTicks"/> of use the arrow moves into the crossbow (<see cref="CrossbowCharge"/>) and the use ends;
+/// a use of a loaded crossbow, more than <see cref="RangedWeapons.CrossbowFireDelayTicks"/> after it loaded, shoots the pack's player
+/// crossbow arrow at full power, critical, and empties it.
 /// </summary>
 [GameSystem("ranged-weapons")]
 sealed class RangedWeaponSystem : IGameSystem
@@ -50,6 +55,9 @@ sealed class RangedWeaponSystem : IGameSystem
 
             // The draw belongs to the stack in its slot: switching away or the bow changing (broken, dropped, moved) ends it.
             var draw = player.RangedDraw;
+            if (draw.Active && player.SelectedHotbarSlot == draw.Slot && player.Inventory.Get(draw.Slot) == draw.Stack &&
+                RangedWeapons.IsCrossbow(_palette, draw.Stack.Id) && clock.CurrentTick - draw.StartedTick >= RangedWeapons.CrossbowLoadTicks)
+                LoadCrossbow(player, clock.CurrentTick, online);
             if (draw.Active && (player.SelectedHotbarSlot != draw.Slot || player.Inventory.Get(draw.Slot) != draw.Stack))
                 End(player, online);
         }
@@ -59,12 +67,68 @@ sealed class RangedWeaponSystem : IGameSystem
     {
         if (!PlayerInventory.IsValidHotbarSlot(use.Slot) || player.SelectedHotbarSlot != use.Slot) return;
         var held = player.Inventory.Get(use.Slot);
-        if (held != use.Stack || !RangedWeapons.IsBow(_palette, held.Id)) return;
+        if (held != use.Stack || !RangedWeapons.IsRangedWeapon(_palette, held.Id)) return;
+        var crossbow = RangedWeapons.IsCrossbow(_palette, held.Id);
+        if (crossbow && CrossbowCharge.TryRead(held.Id, out var charge))
+        {
+            ShootCrossbow(player, use.Slot, held, charge, tick, online);
+            return;
+        }
+
         if (player.RangedDraw.Active) return; // the client repeats the use while it holds the button
         if (RangedWeapons.HasFiniteResources(player) && RangedWeapons.FindArrowSlot(player) < 0) return;
 
         player.RangedDraw.Begin(use.Slot, held, tick);
         SendUsingItem(player, true, online);
+        if (crossbow) PlaySound(player, SoundCue.CrossbowLoadingStart, online);
+    }
+
+    /// <summary>The crossbow has been in use long enough: the arrow moves into it, it wears, and the use ends (Falcon's <c>onUsingTick</c>).</summary>
+    private void LoadCrossbow(Player.Player player, ulong tick, IReadOnlyList<Player.Player> online)
+    {
+        var slot = player.RangedDraw.Slot;
+        End(player, online);
+        var finite = RangedWeapons.HasFiniteResources(player);
+        var arrowSlot = RangedWeapons.FindArrowSlot(player);
+        if (finite && arrowSlot < 0) return;
+
+        // A Creative player with no arrow loads a plain one.
+        var arrow = arrowSlot >= 0 ? RangedWeapons.ArrowAt(player, arrowSlot).Id : StackId.FromItem(_palette.Require(ItemNames.Arrow));
+        if (finite && !RangedWeapons.TryConsumeArrow(player, arrowSlot)) return;
+
+        var loaded = new InventorySlot(CrossbowCharge.Load(player.Inventory.Get(slot).Id, ItemNames.Arrow, arrow.Aux, tick), 1);
+        if (finite && ItemWear.Apply(ItemDurability.Current, loaded, RangedWeapons.CrossbowWearPerLoad, out var worn) != ItemWear.Outcome.NotDurable)
+            loaded = worn;
+        if (!player.Inventory.TrySet(slot, loaded.IsEmpty ? StackId.Empty : loaded.Id, loaded.IsEmpty ? 0 : loaded.Count)) return;
+        player.Client.Inventory.SendInventoryContent(player.Inventory);
+        _persistence.PersistInventory(player);
+        PlaySound(player, SoundCue.CrossbowLoadingEnd, online);
+    }
+
+    /// <summary>A loaded crossbow's use (Falcon's <c>onUse</c>): the arrow leaves at full power, critical, and the crossbow is empty again.</summary>
+    private void ShootCrossbow(Player.Player player, int slot, InventorySlot held, CrossbowCharge.Charge charge, ulong tick,
+        IReadOnlyList<Player.Player> online)
+    {
+        if ((long)tick - charge.LoadTick <= RangedWeapons.CrossbowFireDelayTicks) return;
+        if (!_palette.TryGet(charge.Name, out var arrowId)) return;
+
+        var finite = RangedWeapons.HasFiniteResources(player);
+        var arrow = StackId.FromItem(arrowId, charge.Aux);
+        // The loaded arrow comes back when picked up; a Creative shooter's gives nothing (ADR §402).
+        var config = ProjectileConfig.CrossbowArrow with
+        {
+            Critical = true,
+            Pickup = finite ? new InventorySlot(arrow, 1) : InventorySlot.Empty,
+            PickupCreativeOnly = !finite,
+        };
+        if (PotionItems.TryResolveTippedArrow(_palette, arrow, out var potion))
+            config = config with { Potion = potion, OnHit = _potions.OnTippedArrow };
+
+        if (!player.Inventory.TrySet(slot, CrossbowCharge.Unload(held.Id), held.Count)) return;
+        _projectiles.LaunchFromPlayer(config, player, online, powerScale: 1f, spread: true, yawOffset: 0f);
+        player.Client.Inventory.SendInventoryContent(player.Inventory);
+        _persistence.PersistInventory(player);
+        PlaySound(player, SoundCue.CrossbowShoot, online);
     }
 
     private void Release(Player.Player player, ulong tick, IReadOnlyList<Player.Player> online)
@@ -73,7 +137,10 @@ sealed class RangedWeaponSystem : IGameSystem
         if (!draw.Active) return;
         var elapsed = (long)(tick - draw.StartedTick);
         var slot = draw.Slot;
+        var bow = RangedWeapons.IsBow(_palette, draw.Stack.Id);
         End(player, online);
+        // A crossbow let go before it loaded stays empty.
+        if (!bow) return;
 
         var force = RangedWeapons.DrawForce(elapsed);
         if (elapsed < RangedWeapons.BowMinimumTicks || force < RangedWeapons.MinimumDraw) return;
@@ -98,8 +165,7 @@ sealed class RangedWeaponSystem : IGameSystem
 
         if (finite && !RangedWeapons.TryConsumeArrow(player, arrowSlot)) return;
         _projectiles.LaunchFromPlayer(config, player, online, powerScale: force, spread: true, yawOffset: 0f);
-        foreach (var peer in online)
-            if (peer.IsInGame) peer.Client.World.SendSoundCue(SoundCue.BowShoot, player.PositionX, player.PositionY, player.PositionZ);
+        PlaySound(player, SoundCue.BowShoot, online);
 
         if (finite) WearBow(player, bowSlot);
         _persistence.PersistInventory(player);
@@ -111,6 +177,12 @@ sealed class RangedWeaponSystem : IGameSystem
         if (ItemWear.Apply(ItemDurability.Current, bow, RangedWeapons.BowWearPerShot, out var after) == ItemWear.Outcome.NotDurable) return;
         if (!player.Inventory.TrySet(slot, after.IsEmpty ? StackId.Empty : after.Id, after.IsEmpty ? 0 : after.Count)) return;
         player.Client.Inventory.SendInventoryContent(player.Inventory);
+    }
+
+    private static void PlaySound(Player.Player player, SoundCue cue, IReadOnlyList<Player.Player> online)
+    {
+        foreach (var peer in online)
+            if (peer.IsInGame) peer.Client.World.SendSoundCue(cue, player.PositionX, player.PositionY, player.PositionZ);
     }
 
     private static void End(Player.Player player, IReadOnlyList<Player.Player> online)

@@ -10,6 +10,16 @@ namespace Zenith.Gameplay.Inventory;
 static class RangedWeapons
 {
     public const string Bow = "minecraft:bow";
+    public const string Crossbow = "minecraft:crossbow";
+
+    /// <summary>A crossbow loads after this many ticks of use (Falcon's <c>CROSSBOW_LOAD_TICKS</c>, ADR §403).</summary>
+    public const int CrossbowLoadTicks = 25;
+
+    /// <summary>A loaded crossbow fires only after this many ticks have passed since it loaded (Falcon's <c>CROSSBOW_FIRE_DELAY_TICKS</c>).</summary>
+    public const int CrossbowFireDelayTicks = 5;
+
+    /// <summary>Wear a crossbow takes when it loads (Falcon's <c>damagePlayerHeldItem(player, 2)</c> in <c>onUsingTick</c>).</summary>
+    public const int CrossbowWearPerLoad = 2;
 
     /// <summary>The offhand, as an ammunition slot: Falcon's <c>OFFHAND_SLOT</c>, one past the inventory.</summary>
     public const int OffhandSlot = PlayerInventory.FullInventorySize;
@@ -26,7 +36,10 @@ static class RangedWeapons
     public static bool IsBow(ItemPalette palette, StackId stack) =>
         stack.IsItem && palette.TryGetName(stack.Value, out var name) && name == Bow;
 
-    public static bool IsRangedWeapon(ItemPalette palette, StackId stack) => IsBow(palette, stack);
+    public static bool IsCrossbow(ItemPalette palette, StackId stack) =>
+        stack.IsItem && palette.TryGetName(stack.Value, out var name) && name == Crossbow;
+
+    public static bool IsRangedWeapon(ItemPalette palette, StackId stack) => IsBow(palette, stack) || IsCrossbow(palette, stack);
 
     public static bool IsArrow(ItemPalette palette, StackId stack) =>
         stack.IsItem && palette.TryGetName(stack.Value, out var name) && name == ItemNames.Arrow;
