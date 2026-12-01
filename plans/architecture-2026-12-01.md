@@ -96,3 +96,7 @@ After phase 10, phase 9 resumes at 9d (minecart rails, then the bow), on the new
 - **10b — done (ADR §224).**
   - `bedrock-data pack-tables` writes `data/projectiles.json` and the skeleton's `rangedAttack`; regenerating reproduces both byte for byte.
   - `ProjectileConfig` and `SkeletonSystem` read them; `GravityPerTick` and the interval and range constants are gone. Behaviour unchanged.
+- **10c — done (ADR §225–§227).**
+  - The damage stages are one ordered list for players and mobs (§225); behaviour and breakdowns unchanged.
+  - A player's melee on a mob goes through the stages, so a mob's Resistance applies to it (§226).
+  - The shield is a stage (§227), with the metadata FLAGS_2 field, the item cooldown packet and the attacker's push. Built by a subagent from a full brief and reviewed here.
