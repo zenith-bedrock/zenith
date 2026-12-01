@@ -92,7 +92,11 @@ sealed class MinecartSystem : ISpecies
     }
 
 
-    internal EntityId SpawnMinecart(float x, float y, float z)
+    internal EntityId SpawnMinecart(float x, float y, float z) => Spawn(x, y, z);
+
+    public int Count => _minecarts.Count;
+
+    public EntityId Spawn(float x, float y, float z)
     {
         var id = _mob.Spawn(x, y, z);
         _minecarts.Set(id, new VehicleOccupancy());

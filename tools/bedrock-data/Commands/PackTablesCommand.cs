@@ -97,7 +97,7 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
     // ---- mobs --------------------------------------------------------------------------------------------------------------------
 
     private const string MobsNote =
-        "Species data. Zenith's choices: name, entity and groups (the BDS entity file and the component groups that make the species' " +
+        "Species data. Zenith's choices: name, id (the name /summon, the type= selector and spawns.json use, ADR 232), entity and groups (the BDS entity file and the component groups that make the species' " +
         "default form, merged over its components in that order), whether it has a melee attack, its goal and the group it lives in, " +
         "the knockback push (strength in blocks/tick, decayPerTick), deathAnimationTicks (how long the corpse stays so the client " +
         "plays its death animation; default 20, 0 = removed at once), and lootTable for a species with no entity. From the pack " +
@@ -138,7 +138,7 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             var entityName = (string)old["entity"]!;
             var groups = old["groups"]?.AsArray().Select(g => (string)g!).ToArray() ?? [];
             var components = Components(Require(entities, entityName + ".json"), groups, entityName);
-            var row = new JsonObject { ["name"] = name, ["entity"] = entityName };
+            var row = new JsonObject { ["name"] = name, ["id"] = (string?)old["id"] ?? throw new InvalidDataException($"{name} has no id."), ["entity"] = entityName };
             if (groups.Length > 0) row["groups"] = new JsonArray(groups.Select(g => (JsonNode)g).ToArray());
             row["maxHealth"] = (double)components["minecraft:health"]!["max"]!;
 

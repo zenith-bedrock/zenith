@@ -24,6 +24,12 @@ interface ISpecies : IDamageableSpecies, Zenith.Gameplay.Runtime.IGameSystem
 
     /// <summary>The damage-sensor events (BDS event names) the species reacts to.</summary>
     IReadOnlySet<string> HandledEvents { get; }
+
+    /// <summary>Puts a new mob of the species into the world at the given feet position (<c>/summon</c>, natural spawning; ADR §232).</summary>
+    EntityId Spawn(float x, float y, float z);
+
+    /// <summary>How many of the species are alive: the natural spawner's population count (ADR §232).</summary>
+    int Count { get; }
 }
 
 /// <summary>The boot checks of a species (ADR §193).</summary>
@@ -100,6 +106,11 @@ abstract class MobSystem<TState> : ISpecies where TState : struct
     protected virtual bool RunsWithoutPlayers => false;
 
     internal IReadOnlyList<EntityId> Entities => States.Entities;
+
+    public int Count => States.Count;
+
+    /// <summary>A new mob with the species' default state; a species whose new mobs need more overrides this (ADR §232).</summary>
+    public virtual EntityId Spawn(float x, float y, float z) => SpawnWith(x, y, z);
     internal EntityRuntime Stores => _stores;
     internal ComponentStore<TState> StateStore => States;
 

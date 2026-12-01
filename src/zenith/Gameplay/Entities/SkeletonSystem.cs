@@ -176,7 +176,11 @@ sealed class SkeletonSystem : ISpecies
 
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>
-    internal EntityId SpawnSkeleton(float x, float y, float z)
+    internal EntityId SpawnSkeleton(float x, float y, float z) => Spawn(x, y, z);
+
+    public int Count => _skeletons.Count;
+
+    public EntityId Spawn(float x, float y, float z)
     {
         var id = _mob.Spawn(x, y, z);
         _skeletons.Set(id, new SkeletonState());

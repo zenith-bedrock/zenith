@@ -40,7 +40,8 @@ sealed record MobDefinition(
     MovementProfile? Movement = null,
     HitKnockback? KnockbackRules = null,
     SwellProfile? Swell = null,
-    NavigationProfile? Navigation = null)
+    NavigationProfile? Navigation = null,
+    string Id = "")
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -260,8 +261,13 @@ static class MobDefinitions
             var rules = entry.TryGetProperty("knockbackRules", out var rulesElement) ? ParseKnockbackRules(name, rulesElement) : null;
             var swell = entry.TryGetProperty("swell", out var swellElement) ? ParseSwell(name, swellElement) : null;
             var navigation = entry.TryGetProperty("navigation", out var navigationElement) ? ParseNavigation(name, navigationElement) : null;
+            // The name /summon and the type= selector use (ADR §232); a row without one goes by its name in lower case.
+            var id = entry.TryGetProperty("id", out var idElement) ? idElement.GetString() : name.ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(id) || id != id.ToLowerInvariant())
+                throw new InvalidDataException($"{ResourceName}: '{name}' needs a lower-case id (the name /summon uses).");
+            if (byName.Values.Any(other => other.Id == id)) throw new InvalidDataException($"{ResourceName}: the id '{id}' is used twice.");
             if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath,
-                    ranged, targeting, movement, rules, swell, navigation)))
+                    ranged, targeting, movement, rules, swell, navigation, id)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 

@@ -167,7 +167,7 @@ public sealed class LightConsumerTests
         var damage = new DamageDispatch();
         damage.Register(zombies);
         var id = zombies.SpawnZombie(8.5f, 200f, 8.5f);
-        return (fx, new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false, zombies.Owns), id);
+        return (fx, new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, SpeciesRegistry.Of(zombies)), id);
     }
 
     private static void Tick(IntentTestFixture fx, HazardSystem hazard, int ticks)

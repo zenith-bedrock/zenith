@@ -56,8 +56,8 @@ public sealed class BreathingFromPackTests
         var zombie = zombies.SpawnZombie(4.5f, Level, 4.5f);
         var cow = cows.SpawnCow(10.5f, Level, 10.5f);
         var bodies = new LivingBodies(fx.Players, stores, damage);
-        var hazard = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette, _ => false,
-            breathOf: id => zombies.Owns(id) ? MobDefinitions.Zombie.Breath : cows.Owns(id) ? MobDefinitions.Cow.Breath : null);
+        // What each mob breathes is its species' pack data, answered by the registry (ADR §220, §232).
+        var hazard = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette, SpeciesRegistry.Of(zombies, cows));
 
         for (var i = 0; i < 40; i++)
         {

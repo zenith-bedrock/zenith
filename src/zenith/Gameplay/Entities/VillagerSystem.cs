@@ -42,7 +42,9 @@ sealed class VillagerSystem : MobSystem<VillagerState>
     internal IReadOnlyList<EntityId> Villagers => Entities;
     internal ComponentStore<VillagerState> VillagerStates => States;
 
-    internal EntityId SpawnVillager(float x, float y, float z)
+    internal EntityId SpawnVillager(float x, float y, float z) => Spawn(x, y, z);
+
+    public override EntityId Spawn(float x, float y, float z)
     {
         var id = _mob.Spawn(x, y, z);
         States.Set(id, new VillagerState { Ware = _ware, RequestedWare = _requestedWare });
