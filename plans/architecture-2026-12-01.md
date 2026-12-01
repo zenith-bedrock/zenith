@@ -93,3 +93,6 @@ After phase 10, phase 9 resumes at 9d (minecart rails, then the bow), on the new
   - `build/check.ps1` and `build/check.sh` build, stop on a build error before any test runs (checked with a deliberately broken test file), then run the fast loop or `-Full`.
   - `IntentTestFixture` makes the origin's flat columns resident; `OpenField` is gone. The main test assembly runs in about 21 s with it, and a full run with the build took 84 s.
   - Shell scripts stay LF on every checkout (`.gitattributes`).
+- **10b — done (ADR §224).**
+  - `bedrock-data pack-tables` writes `data/projectiles.json` and the skeleton's `rangedAttack`; regenerating reproduces both byte for byte.
+  - `ProjectileConfig` and `SkeletonSystem` read them; `GravityPerTick` and the interval and range constants are gone. Behaviour unchanged.
