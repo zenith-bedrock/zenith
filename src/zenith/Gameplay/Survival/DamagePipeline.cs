@@ -32,31 +32,8 @@ internal static class DamageStage
     public const string FireImmunity = "fire-immunity";
     public const string Armor = "armor";
     public const string Resistance = "resistance";
+    public const string Totem = "totem";
     public const string Absorption = "absorption";
-}
-
-/// <summary>
-/// The damage stages every living body shares, player or mob (ADR §191): fire immunity refuses a fire hit, Resistance shrinks the rest. Each
-/// records itself in the hit's <see cref="DamageBreakdown"/>. The player's pipeline adds its gate, difficulty, armour and absorption around
-/// them (<see cref="PlayerDamage"/>); a mob's species applies the remainder to its health (<c>DamageDispatch</c>).
-/// </summary>
-static class DamagePipeline
-{
-    /// <summary>A fire hit on a body immune to fire is refused; true when it was.</summary>
-    public static bool RefusedByFireImmunity(Body body, DamageSource source, float amount, DamageBreakdown breakdown)
-    {
-        if (!source.Cause.IsFire() || !EffectRules.ImmuneToFire(body)) return false;
-        breakdown.Add(DamageStage.FireImmunity, amount, 0f);
-        return true;
-    }
-
-    /// <summary>What is left of <paramref name="amount"/> after the body's Resistance.</summary>
-    public static float AfterResistance(Body body, DamageSource source, float amount, DamageBreakdown breakdown)
-    {
-        var after = EffectRules.AfterResistance(body, source, amount);
-        breakdown.Add(DamageStage.Resistance, amount, after);
-        return after;
-    }
 }
 
 /// <summary>A hit on a mob: whether its species took it, and what each stage did (ADR §191).</summary>

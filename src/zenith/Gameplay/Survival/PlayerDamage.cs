@@ -107,43 +107,17 @@ static class PlayerDamage
     {
         var breakdown = new DamageBreakdown(amount);
 
-        // Vanilla-parity: Creative players take no damage from ordinary sources (mob melee,
-        // projectiles, explosions, player-vs-player). This was never checked at all - a real bug,
-        // not a simplification (found via real-client testing, Phase XXIII-B). Void is the one
-        // deliberate exception (established Zenith behavior, ADR section 73/40, matches vanilla - even
-        // Creative players die falling out of the world) so it bypasses this guard.
-        if (player.GameMode == GameMode.Creative && source.Cause != DamageCause.Void)
-        {
-            breakdown.Add(DamageStage.Gate, amount, 0f);
+        // The stages a player's hit goes through, in order (ADR §225): the Creative gate, difficulty, fire immunity, armour, Resistance and
+        // the totem. What is left is applied to health here, absorption first.
+        var staged = DamageStages.Run(new DamageHit(player.Body, player, source, players), amount, breakdown);
+        if (staged.Verdict == DamageVerdict.Refused)
             return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);
-        }
-
-        // A mob's melee hit and explosion scale with the difficulty (a player's do not). A projectile does not: the
-        // arrow's difficulty is its own data (ProjectileSystem.RollDamage); Peaceful still spares the player from mobs.
-        if (source.Cause is DamageCause.Melee or DamageCause.Projectile or DamageCause.Explosion &&
-            (source.OwnerRuntimeId is not { } owner || players.GetByRuntimeId(owner) is null))
-        {
-            var difficulty = player.Level.Difficulty.Value;
-            var before = amount;
-            if (source.Cause != DamageCause.Projectile) amount = DifficultyRules.ScaleMobDamage(difficulty, amount);
-            else if (difficulty == Difficulty.Peaceful) amount = 0f;
-            breakdown.Add(DamageStage.Difficulty, before, amount);
-            if (amount <= 0f) return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);
-        }
-
-        // The body stages every living thing shares (ADR §191), with the player's armour between them.
-        if (DamagePipeline.RefusedByFireImmunity(player.Body, source, amount, breakdown))
-            return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);
-
-        var armored = ArmorMitigation.Apply(player, source, amount);
-        breakdown.Add(DamageStage.Armor, amount, armored);
-        var mitigated = DamagePipeline.AfterResistance(player.Body, source, armored, breakdown);
-        // A totem of undying takes a hit that would kill, except the void's (ADR §222).
-        if (source.Cause != DamageCause.Void && TotemOfUndying.WouldBeFatal(player, mitigated) && TotemOfUndying.TryUse(player))
+        if (staged.Verdict == DamageVerdict.SavedByTotem)
         {
             player.HoldAtOneHealth(); // the fire goes out in Conclude, through Living, the owner of burning
             return new PlayerDamageResult(PlayerDamageOutcome.SavedByTotem, player, players, breakdown, currentTick);
         }
+        var mitigated = staged.Amount;
         var result = player.ApplyDamage(source, mitigated, currentTick);
         if (!result.WasApplied)
             return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);

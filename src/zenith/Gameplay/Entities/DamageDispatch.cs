@@ -43,9 +43,10 @@ sealed class DamageDispatch(EntityRuntime? stores = null)
             if (!owns(id)) continue;
             if (stores is not null && stores.TryGetBody(id, out var body))
             {
-                if (DamagePipeline.RefusedByFireImmunity(body, source, amount, breakdown)) return new MobDamageResult(false, breakdown);
-                amount = DamagePipeline.AfterResistance(body, source, amount, breakdown);
-                if (amount <= 0f) return new MobDamageResult(false, breakdown);
+                // The stages a mob's hit goes through (ADR §225): the same list as a player's, the ones that apply to a mob.
+                var staged = DamageStages.Run(new DamageHit(body, null, source, null), amount, breakdown);
+                if (staged.Verdict != DamageVerdict.Continue) return new MobDamageResult(false, breakdown);
+                amount = staged.Amount;
             }
             return new MobDamageResult(tryApplyDamage(id, source, amount, online, currentTick), breakdown);
         }
