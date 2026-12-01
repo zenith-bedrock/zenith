@@ -366,6 +366,14 @@ them on the game loop through `CommandRuntime.Execute` (ADR §205), so a command
 mutations go through existing intents or runtime APIs (ADR §97). Grow commands from concrete gameplay needs. Plugin-facing
 command hooks and discovery stay deferred.
 
+A command is answered once, as BDS does (ADR §211, ADR §213): `CommandSystem` answers at once what the handler finished (`Applied`,
+`Rejected`), with a `CommandOutput` that echoes the request's origin (a chat-typed slash line has none and gets a system message).
+A command whose effect happens on a later tick returns `Accepted` and answers nothing; the work it queues carries a `CommandReply`
+(caller and origin, as values), and the owner that applies or refuses it answers through `AuthorityGate.Answers`. No command result
+is a toast. `/op` and `/deop` change the operator list on the loop (ADR §214): the configured `permissions.operators` plus a
+Zenith-owned `zenith-operators.json` in the data directory, merged by `PermissionAuthority`; the target's client is then sent its
+abilities and its command list (ADR §215).
+
 Chat goes through `ChatProtocol` with a per-player rate limit (`TokenBucketRateLimiter`) and a maximum length.
 
 ## Frozen infrastructure

@@ -38,6 +38,8 @@ auth:
 permissions:
   # Nobody is an administrator by default. The server logs "Identity for '<name>': uuid=... trust=..." at every login;
   # list the uuid of an Xbox-authenticated player here to make them an operator.
+  # /op and /deop (operators only) change the list at runtime; those changes are kept in zenith-operators.json in the data
+  # directory and layered over this list. This file is never rewritten.
   operators: []
   # Per-identity exact nodes (zenith.command.gamemode.others, zenith.world.break, ...). deny > grant > default.
   # grants:

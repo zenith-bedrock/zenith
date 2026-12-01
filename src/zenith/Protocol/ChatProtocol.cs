@@ -38,6 +38,8 @@ sealed class ChatProtocol : Zenith.Gameplay.Ports.IChatChannel
             Messages = [new CommandOutputMessage(message, success, [])]
         });
 
+    public void SendAvailableCommands() => _session.Protocol.Commands.SendAvailableCommands();
+
     public void SendSystem(string message) =>
         _session.SendDataPacket(new TextPacket
         {

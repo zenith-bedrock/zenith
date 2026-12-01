@@ -184,6 +184,10 @@ interface IWorldChannel
 interface IChatChannel
 {
     void SendSystem(string message);
+
+    /// <summary>The command list for this player's current permissions, so it matches what the player may run (ADR §215).</summary>
+    void SendAvailableCommands();
+
     void SendChat(string sourceName, string message, string xboxUserId = "");
 
     /// <summary>The answer to a CommandRequest, echoing its origin (ADR §211).</summary>

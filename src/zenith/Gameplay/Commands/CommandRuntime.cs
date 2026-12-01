@@ -52,6 +52,10 @@ sealed class CommandRuntime
             new CommandOverload(), new CommandOverload(new StringCommandArgument("command"))));
         Bind(ExecuteSample, new CommandDefinition("sample", "Show a bounded runtime sample request", PermissionNodes.Sample,
             new CommandOverload(), new CommandOverload(new IntegerCommandArgument("ticks", 1, 20))));
+        Bind((in CommandInvocation invocation) => ExecuteOperator(invocation, grant: true), new CommandDefinition("op", "Make a player an operator", PermissionNodes.Operator,
+            new CommandOverload(new PlayerCommandArgument("target", ResolvePlayer))));
+        Bind((in CommandInvocation invocation) => ExecuteOperator(invocation, grant: false), new CommandDefinition("deop", "Remove a player's operator status", PermissionNodes.Operator,
+            new CommandOverload(new PlayerCommandArgument("target", ResolvePlayer))));
         var diagnosticsActions = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
         {
             ["snapshot"] = "snapshot", ["compare"] = "compare", ["tick"] = "tick", ["incident"] = "incident", ["window"] = "window"
@@ -158,7 +162,8 @@ sealed class CommandRuntime
     private static CommandFeedback Accepted(string title, string message) => new(title, message, CommandOutcome.Accepted);
     private static CommandFeedback Applied(string title, string message) => new(title, message, CommandOutcome.Applied);
 
-    public CommandFeedback Execute(Player.Player source, string line)
+    /// <param name="origin">The CommandRequest being answered, or null for a slash line typed in chat (ADR §213).</param>
+    public CommandFeedback Execute(Player.Player source, string line, CommandRequestOrigin? origin = null)
     {
         // Both entrances (chat slash and CommandRequest) land here, so the same authority applies whatever the client sent.
         var parsed = _catalog.Parse(line, HoldsFor(source));
@@ -167,13 +172,10 @@ sealed class CommandRuntime
         if (parsed.Status == CommandParseStatus.Invalid) return Rejected("Command", $"Usage: /{parsed.Definition!.Name}{SelectorProblem(line)}");
 
         var invocation = new CommandInvocation(
-            source.Principal, source.Username, source.PositionX, source.PositionY, source.PositionZ, parsed.Arguments!);
+            source.Principal, source.Username, source.PositionX, source.PositionY, source.PositionZ, parsed.Arguments!,
+            new CommandReply(source.Principal, origin));
         return _handlers[parsed.Definition!.Name](invocation);
     }
-
-    /// <summary>The live player behind a by-value reference, or null once they are gone or the reference is stale.</summary>
-    private Player.Player? Find(long sessionId, Guid id) =>
-        _players.GetByRuntimeId(sessionId) is { } player && player.Uuid == id ? player : null;
 
     private CommandFeedback ExecuteHelp(in CommandInvocation invocation)
     {
@@ -187,25 +189,6 @@ sealed class CommandRuntime
     private CommandFeedback ExecuteDiagnostics(in CommandInvocation invocation) =>
         ExecuteDiagnostics((string)invocation.Arguments["action"]);
 
-    /// <summary>Resolves a command's target: the named player, or the caller when none was given. Null when they are not (or no longer) online.</summary>
-    private Player.Player? ResolveTarget(in CommandInvocation invocation)
-    {
-        if (invocation.Arguments.TryGetValue("target", out var value))
-        {
-            var named = (PlayerRef)value;
-            return Find(named.SessionId, named.Id);
-        }
-
-        return Find(invocation.Caller.SessionId, invocation.Caller.Subject);
-    }
-
-    /// <summary>The node a command needs to act on <paramref name="target"/>, and whether the sender holds it. Self and others are separate grants.</summary>
-    private bool TryAuthorizeTarget(in CommandInvocation invocation, Player.Player target, string selfNode, string othersNode, out Authorization issued)
-    {
-        issued = new Authorization(invocation.Caller, target.RuntimeId == invocation.Caller.SessionId ? selfNode : othersNode);
-        return _authority.Has(issued.Principal, issued.Node);
-    }
-
     /// <summary>When a line has a selector that does not parse, why: the reason a command reads as malformed is not always the shape of the line.</summary>
     private static string SelectorProblem(string line)
     {
@@ -217,7 +200,7 @@ sealed class CommandRuntime
 
     /// <summary>
     /// Queues an action on whatever a selector picks. The entities belong to the game loop, so the selector is resolved there, against
-    /// the world as it is then; the caller hears the result as a toast. A plain name that is not online is refused at once.
+    /// the world as it is then, and answers the caller once with how many it reached (ADR §213). A plain name that is not online is refused at once.
     /// </summary>
     private CommandFeedback QueueTargeted(in CommandInvocation invocation, TargetSelector selector, EntityAction action)
     {
@@ -225,7 +208,7 @@ sealed class CommandRuntime
         if (selector.Kind == SelectorKind.Named && _players.Get(selector.PlayerName!) is null)
             return Rejected(action.Title, "That player is not online.");
         var origin = new SelectorOrigin(invocation.X, invocation.Y, invocation.Z, invocation.Caller.SessionId, invocation.Caller.Subject);
-        _spawner.Targeted.Enqueue(new EntityCommand(invocation.Caller, origin, selector, action));
+        _spawner.Targeted.Enqueue(new EntityCommand(invocation.Caller, origin, selector, action, invocation.Reply));
         return Accepted(action.Title, $"Queued for {selector}.");
     }
 
@@ -245,21 +228,60 @@ sealed class CommandRuntime
 
     private CommandFeedback ExecuteGameMode(in CommandInvocation invocation)
     {
-        if (invocation.Arguments.TryGetValue("target", out var chosen) && chosen is TargetSelector selector)
-            return QueueTargeted(invocation, selector, new EntityAction(EntityActionKind.GameMode, Mode: (GameMode)invocation.Arguments["mode"]));
-        if (ResolveTarget(invocation) is not { } target) return Rejected("Game mode", "That player is not online.");
-        if (!TryAuthorizeTarget(invocation, target, PermissionNodes.GameModeSelf, PermissionNodes.GameModeOthers, out var issued))
-            return Rejected("Game mode", NoPermission);
-        target.Intents.SubmitGameMode((GameMode)invocation.Arguments["mode"], issued);
-        return Accepted("Game mode", $"Queued for {target.Username}.");
+        var mode = (GameMode)invocation.Arguments["mode"];
+        // A name and a selector take the same road: the loop resolves the target, rechecks the grant for it, and answers once (ADR §213).
+        return QueueTargeted(invocation, TargetOf(invocation), new EntityAction(EntityActionKind.GameMode, Mode: mode));
     }
+
+    /// <summary>The target an optional <c>target</c> argument names (a player name or a selector), or the caller.</summary>
+    private static TargetSelector TargetOf(in CommandInvocation invocation) =>
+        !invocation.Arguments.TryGetValue("target", out var value) ? SelfSelector
+        : value is TargetSelector selector ? selector
+        : TargetSelector.Named(((PlayerRef)value).Name);
+
+    /// <summary>
+    /// <c>/op</c> and <c>/deop</c> (ADR §214, ADR §215). Runs on the loop, the one writer of the operator list. Only an identity whose trust
+    /// may hold privilege (ADR §204) can be opped; anyone can be de-opped. The target's client is then told its new permission level and
+    /// command list, and the target is told in chat unless they did it to themselves.
+    /// </summary>
+    private CommandFeedback ExecuteOperator(in CommandInvocation invocation, bool grant)
+    {
+        var title = grant ? "Op" : "Deop";
+        var named = (PlayerRef)invocation.Arguments["target"];
+        if (Find(named.SessionId, named.Id) is not { } target) return Rejected(title, "That player is not online.");
+        if (grant && !_authority.Policy.CanHoldPrivilege(target.Trust))
+            return Rejected(title, $"{target.Username} cannot be an operator: the server cannot verify who they are.");
+        if (_authority.Policy.IsOperator(target.Uuid) == grant)
+            return Rejected(title, grant ? $"{target.Username} is already an operator." : $"{target.Username} is not an operator.");
+
+        try
+        {
+            _authority.SetOperator(target.Uuid, target.Username, grant);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Rejected(title, "The operator list could not be saved; nothing changed.");
+        }
+
+        target.Client.Entity.SendLocalAbilities(target.RuntimeId, (int)target.GameMode);
+        target.Client.Chat.SendAvailableCommands();
+        if (target.RuntimeId != invocation.Caller.SessionId)
+            target.Client.Chat.SendSystem(grant ? "You have been opped" : "You have been de-opped");
+
+        var message = grant ? $"Opped: {target.Username}" : $"De-opped: {target.Username}";
+        return Applied(title, _authority.PersistsOperators ? message : $"{message} (until restart)");
+    }
+
+    /// <summary>The live player behind a by-value reference, or null once they are gone or the reference is stale.</summary>
+    private Player.Player? Find(long sessionId, Guid id) =>
+        _players.GetByRuntimeId(sessionId) is { } player && player.Uuid == id ? player : null;
 
     private CommandFeedback ExecuteSummon(in CommandInvocation invocation)
     {
         var mob = (string)invocation.Arguments["mob"];
         var issued = new Authorization(invocation.Caller, PermissionNodes.Summon);
-        // Accepted, not applied: the spawn happens on the next tick, and only if the authority still holds then.
-        return _spawner!.Request(mob, invocation.X, invocation.Y, invocation.Z, issued)
+        // Accepted, not applied: the spawn happens on the next tick, and only if the authority still holds then; the spawner answers.
+        return _spawner!.Request(mob, invocation.X, invocation.Y, invocation.Z, issued, invocation.Reply)
             ? Accepted("Summon", $"Queued {mob}.")
             : Rejected("Summon", $"Unknown mob '{mob}'.");
     }
@@ -320,22 +342,15 @@ sealed class CommandRuntime
                 new EntityAction(EntityActionKind.GiveEffect, (EffectType)invocation.Arguments["effect"], strength, seconds * 20));
         }
 
-        if (ResolveTarget(invocation) is not { } target) return Rejected("Effect", "That player is not online.");
-        if (!TryAuthorizeTarget(invocation, target, PermissionNodes.EffectSelf, PermissionNodes.EffectOthers, out var issued))
-            return Rejected("Effect", NoPermission);
+        var target = TargetOf(invocation);
         var arguments = invocation.Arguments;
-        var action = (string)arguments["action"];
-        if (action == "clear")
-        {
-            target.Effects.SubmitEffect(EffectIntent.ClearBy(issued));
-            return Accepted("Effect", $"Clearing effects for {target.Username}.");
-        }
+        if ((string)arguments["action"] == "clear")
+            return QueueTargeted(invocation, target, new EntityAction(EntityActionKind.ClearEffects));
 
         var type = (EffectType)arguments["type"];
         var duration = arguments.TryGetValue("duration", out var durationValue) ? (int)durationValue : 600;
         var amplifier = arguments.TryGetValue("amplifier", out var amplifierValue) ? (int)amplifierValue : 0;
-        target.Effects.SubmitEffect(EffectIntent.Give(type, amplifier, duration, issued));
-        return Accepted("Effect", $"Queued {type} (amplifier {amplifier}, {duration} ticks) for {target.Username}.");
+        return QueueTargeted(invocation, target, new EntityAction(EntityActionKind.GiveEffect, type, amplifier, duration));
     }
 
     private CommandFeedback ExecuteDiagnostics(string action)

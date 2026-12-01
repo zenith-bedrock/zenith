@@ -52,6 +52,13 @@ sealed class PermissionPolicy
         _ => false
     };
 
+    /// <summary>The same policy with another operator set: grants, denies and the trust switch carry over (ADR §214).</summary>
+    public PermissionPolicy WithOperators(IEnumerable<Guid> operators)
+    {
+        ArgumentNullException.ThrowIfNull(operators);
+        return new PermissionPolicy(operators.ToFrozenSet(), _grants, _denies, TrustSelfAsserted);
+    }
+
     /// <summary>Builds a policy from textual configuration, rejecting anything it cannot vouch for rather than guessing.</summary>
     public static PermissionPolicy Create(
         PermissionRegistry registry,

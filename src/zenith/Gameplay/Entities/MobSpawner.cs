@@ -14,7 +14,7 @@ sealed class MobSpawner(AuthorityGate? gate = null) : IGameSystem
 {
     private readonly Dictionary<string, Action<float, float, float>> _species = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Func<int>> _liveCounts = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentQueue<(Action<float, float, float> Spawn, float X, float Y, float Z, Authorization? Issuer)> _pending = new();
+    private readonly ConcurrentQueue<(string Name, Action<float, float, float> Spawn, float X, float Y, float Z, Authorization? Issuer, Commands.CommandReply? Reply)> _pending = new();
     private bool _frozen;
 
     /// <summary>Where commands that act on selected entities queue their work; the <c>entity-command</c> system runs it on the loop.</summary>
@@ -53,11 +53,14 @@ sealed class MobSpawner(AuthorityGate? gate = null) : IGameSystem
     /// <summary>Live count of a species, or 0 when it did not register a counter.</summary>
     public int LiveCount(string name) => _liveCounts.TryGetValue(name, out var count) ? count() : 0;
 
-    /// <summary>Queues a spawn of <paramref name="name"/>; false when no such species is registered.</summary>
-    public bool Request(string name, float x, float y, float z, Authorization? issuer = null)
+    /// <summary>
+    /// Queues a spawn of <paramref name="name"/>; false when no such species is registered. <paramref name="reply"/> is whom the
+    /// command's one answer goes to once the spawn happens or is refused (ADR §213); null spawns without answering.
+    /// </summary>
+    public bool Request(string name, float x, float y, float z, Authorization? issuer = null, Commands.CommandReply? reply = null)
     {
         if (!_species.TryGetValue(name, out var spawn)) return false;
-        _pending.Enqueue((spawn, x, y, z, issuer));
+        _pending.Enqueue((name, spawn, x, y, z, issuer, reply));
         return true;
     }
 
@@ -66,8 +69,14 @@ sealed class MobSpawner(AuthorityGate? gate = null) : IGameSystem
         while (_pending.TryDequeue(out var request))
         {
             // Owner-side recheck: an issuer who lost the permission, or left, since queuing does not get the spawn.
-            if (gate is not null && !gate.Confirms(request.Issuer)) continue;
+            if (gate is not null && !gate.Confirms(request.Issuer))
+            {
+                if (request.Reply is { } refused) gate.Answers.Answer(refused, false, "You do not have permission.");
+                continue;
+            }
+
             request.Spawn(request.X, request.Y, request.Z);
+            if (request.Reply is { } reply) gate?.Answers.Answer(reply, true, $"Summoned {request.Name}.");
         }
     }
 }

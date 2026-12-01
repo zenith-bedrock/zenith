@@ -171,7 +171,8 @@ public sealed class SelectorTests
         public required RecordingClientChannel Client { get; init; }
 
         public void Run(string line, Player.Player? who = null) { Commands.Execute(who ?? Op, line); System.Tick(Fx.Clock, Fx.Players.Online); }
-        public string? Toast => Client.Of("SendToast").Select(a => (string?)a[1]).LastOrDefault();
+        /// <summary>The one answer a command line gets (a chat-typed line: no request, so a system message; ADR §213).</summary>
+        public string? Toast => Client.Of("SendSystem").Select(a => (string?)a[0]).LastOrDefault();
     }
 
     private static async Task<Rig> Build()

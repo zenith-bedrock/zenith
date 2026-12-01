@@ -18,6 +18,9 @@ static class PermissionNodes
     public const string Kill = "zenith.command.kill";
     public const string Diagnostics = "zenith.command.diagnostics";
 
+    /// <summary>Both <c>/op</c> and <c>/deop</c> (ADR §214).</summary>
+    public const string Operator = "zenith.command.op";
+
     public const string WorldPlace = "zenith.world.place";
     public const string WorldBreak = "zenith.world.break";
     public const string WorldInteract = "zenith.world.interact";
@@ -41,6 +44,7 @@ static class PermissionNodes
         registry.Register(Summon, PermissionDefault.Operator);
         registry.Register(Kill, PermissionDefault.Operator);
         registry.Register(Diagnostics, PermissionDefault.Operator);
+        registry.Register(Operator, PermissionDefault.Operator);
 
         registry.Register(WorldPlace, PermissionDefault.Everyone);
         registry.Register(WorldBreak, PermissionDefault.Everyone);

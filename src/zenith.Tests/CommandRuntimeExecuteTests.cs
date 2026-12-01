@@ -1,3 +1,4 @@
+using Zenith.Gameplay.Commands;
 using Zenith.Gameplay.Survival;
 using Zenith.Player;
 using Xunit;
@@ -21,9 +22,10 @@ public sealed class CommandRuntimeExecuteTests
         var player = fx.AddOperator("solo-gamemode");
 
         var feedback = fx.Context.Commands.Execute(player, "/gamemode creative");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.Equal("Game mode", feedback.Title);
-        Assert.Contains(player.Username, feedback.Message);
+        Assert.Equal(CommandOutcome.Accepted, feedback.Outcome); // answered later, by the owner (ADR §213)
         Assert.True(player.Intents.TryConsumeGameMode(out var request));
         Assert.Equal(GameMode.Creative, request.Mode);
     }
@@ -36,8 +38,9 @@ public sealed class CommandRuntimeExecuteTests
         var target = fx.AddInGamePlayer("bystander");
 
         var feedback = fx.Context.Commands.Execute(source, $"/gamemode survival {target.Username}");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
-        Assert.Contains(target.Username, feedback.Message);
+        Assert.Equal(CommandOutcome.Accepted, feedback.Outcome);
         Assert.False(source.Intents.TryConsumeGameMode(out _));
         Assert.True(target.Intents.TryConsumeGameMode(out var request));
         Assert.Equal(GameMode.Survival, request.Mode);
@@ -86,6 +89,7 @@ public sealed class CommandRuntimeExecuteTests
         var player = fx.AddOperator("effect-default");
 
         var feedback = fx.Context.Commands.Execute(player, "/effect give poison");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.Equal("Effect", feedback.Title);
         Assert.True(player.Effects.TryConsumeEffectIntent(out var intent));
@@ -100,13 +104,17 @@ public sealed class CommandRuntimeExecuteTests
         var fx = new IntentTestFixture();
         var player = fx.AddOperator("effect-explicit");
 
-        var feedback = fx.Context.Commands.Execute(player, "/effect give regeneration 200 2");
+        var client = new RecordingClientChannel();
+        player.AttachClient(client);
+
+        fx.Context.Commands.Execute(player, "/effect give regeneration 200 2");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.True(player.Effects.TryConsumeEffectIntent(out var intent));
         Assert.Equal(EffectType.Regeneration, intent.Type);
         Assert.Equal(2, intent.Amplifier);
         Assert.Equal(200, intent.DurationTicks);
-        Assert.Contains("Regeneration", feedback.Message);
+        Assert.Contains("Regeneration", (string)Assert.Single(client.Of("SendSystem"))[0]!);
     }
 
     [Fact]
@@ -114,10 +122,13 @@ public sealed class CommandRuntimeExecuteTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddOperator("effect-clear");
+        fx.Context.Commands.Execute(player, "/effect give poison 100 0");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
+        fx.CreateEffectSystem().Tick(fx.Clock, fx.Players.Online);
 
-        var feedback = fx.Context.Commands.Execute(player, "/effect clear");
+        fx.Context.Commands.Execute(player, "/effect clear");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
-        Assert.Contains("Clearing effects", feedback.Message);
         Assert.True(player.Effects.TryConsumeEffectIntent(out var intent));
         Assert.True(intent.ClearAll);
         Assert.Equal(player.Principal, intent.Issuer!.Value.Principal);
@@ -131,6 +142,7 @@ public sealed class CommandRuntimeExecuteTests
         var target = fx.AddInGamePlayer("effect-target");
 
         fx.Context.Commands.Execute(source, $"/effect give poison 100 0 {target.Username}");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.False(source.Effects.TryConsumeEffectIntent(out _));
         Assert.True(target.Effects.TryConsumeEffectIntent(out var intent));
@@ -186,12 +198,19 @@ public sealed class CommandRuntimeExecuteTests
             new Dictionary<string, List<string>> { [authenticated.Uuid.ToString()] = [Gameplay.Permissions.PermissionNodes.GameModeSelf] },
             null, false));
 
+        var client = new RecordingClientChannel();
+        authenticated.AttachClient(client);
+
         var own = fx.Context.Commands.Execute(authenticated, "/gamemode creative");
         var others = fx.Context.Commands.Execute(authenticated, $"/gamemode creative {target.Username}");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         Assert.Equal("Game mode", own.Title);
-        Assert.Contains("Queued", own.Message);
-        Assert.Equal("You do not have permission.", others.Message);
+        Assert.Equal(CommandOutcome.Accepted, others.Outcome);
+        var answers = client.Of("SendSystem").Select(a => (string)a[0]!).ToArray();
+        Assert.Equal(2, answers.Length); // one answer per command, from the owner
+        Assert.Contains("1 target", answers[0]);
+        Assert.Equal("You do not have permission.", answers[1]);
         Assert.False(target.Intents.TryConsumeGameMode(out _));
         _ = source;
     }
@@ -216,6 +235,7 @@ public sealed class CommandRuntimeExecuteTests
         var admin = fx.AddOperator("admin");
         var target = fx.AddInGamePlayer("target");
         fx.Context.Commands.Execute(admin, $"/gamemode creative {target.Username}");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         fx.Context.Permissions.Replace(Gameplay.Permissions.PermissionPolicy.Empty); // revoked between command and tick
         new Gameplay.Replication.GameModeSystem(fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
@@ -230,6 +250,7 @@ public sealed class CommandRuntimeExecuteTests
         var admin = fx.AddOperator("admin");
         var target = fx.AddInGamePlayer("target");
         fx.Context.Commands.Execute(admin, $"/gamemode creative {target.Username}");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         fx.Players.Remove(admin);
         new Gameplay.Replication.GameModeSystem(fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
@@ -244,6 +265,7 @@ public sealed class CommandRuntimeExecuteTests
         var admin = fx.AddOperator("admin");
         var target = fx.AddInGamePlayer("target");
         fx.Context.Commands.Execute(admin, $"/gamemode creative {target.Username}");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         new Gameplay.Replication.GameModeSystem(fx.Context.Gate).Tick(fx.Clock, fx.Players.Online);
 
@@ -257,6 +279,7 @@ public sealed class CommandRuntimeExecuteTests
         var admin = fx.AddOperator("admin");
         var target = fx.AddInGamePlayer("target");
         fx.Context.Commands.Execute(admin, $"/effect give poison 100 0 {target.Username}");
+        fx.CreateEntityCommandSystem().Tick(fx.Clock, fx.Players.Online);
 
         fx.Context.Permissions.Replace(Gameplay.Permissions.PermissionPolicy.Empty);
         fx.CreateEffectSystem().Tick(fx.Clock, fx.Players.Online);
@@ -276,6 +299,6 @@ public sealed class CommandRuntimeExecuteTests
         Assert.Equal("You do not have permission.", fx.Context.Commands.Execute(claimant, "/gamemode creative").Message);
 
         ListAsOperator(true);
-        Assert.Contains("Queued", fx.Context.Commands.Execute(claimant, "/gamemode creative").Message);
+        Assert.Equal(CommandOutcome.Accepted, fx.Context.Commands.Execute(claimant, "/gamemode creative").Outcome);
     }
 }
