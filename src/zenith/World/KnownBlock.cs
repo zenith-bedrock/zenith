@@ -54,6 +54,11 @@ enum KnownBlock
     Ice,
     SnowLayer,
     BrewingStand,
+    Netherrack,
+    EndStone,
+    IronBars,
+    EndPortal,
+    EndPortalFrame,
 }
 
 static class KnownBlocks

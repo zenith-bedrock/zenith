@@ -55,6 +55,8 @@ static class StateKeys
     public static readonly BitKey BrewingStandSlotA = new("brewing_stand_slot_a_bit");
     public static readonly BitKey BrewingStandSlotB = new("brewing_stand_slot_b_bit");
     public static readonly BitKey BrewingStandSlotC = new("brewing_stand_slot_c_bit");
+    /// <summary>Bedrock that keeps a fire burning on it: the End spikes' crystal bases (ADR §302).</summary>
+    public static readonly BitKey Infiniburn = new("infiniburn_bit");
 
     // Recognised for classification only.
     public static readonly PresenceKey StairCorner = new("minecraft:corner");
