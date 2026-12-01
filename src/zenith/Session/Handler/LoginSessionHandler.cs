@@ -87,13 +87,13 @@ class LoginSessionHandler : ISessionHandler
                 $"using ephemeral uuid {identity.Uuid:D}; inventory/playerdata will not persist across rejoins.");
         }
 
-        identity = ApplyJoinSkin(session, packet, identity);
+        var trust = TrustOf(authType, identity);
+        identity = ApplyJoinSkin(session, packet, identity, trust);
         session.Profile = ClientProfileParser.Parse(
             packet.AuthInfo.Token,
             packet.AuthInfo.Certificate,
             packet.ClientDataJwt);
 
-        var trust = TrustOf(authType, identity);
         if (trust != Zenith.Gameplay.Permissions.IdentityTrust.Authenticated && !Zenith.Player.PlayerNames.IsValidSelfAsserted(identity.DisplayName))
         {
             session.Context.Logger.Warning($"Rejected login: self-asserted name {System.Text.Json.JsonSerializer.Serialize(identity.DisplayName)} is not allowed.");
@@ -199,13 +199,13 @@ class LoginSessionHandler : ISessionHandler
     /// Mid-game PlayerSkin is secondary; nobody needs to change skin for peers to see it.
     /// </summary>
     private static LoginIdentity.ParsedIdentity ApplyJoinSkin(
-        NetworkSession session, LoginPacket packet, LoginIdentity.ParsedIdentity identity)
+        NetworkSession session, LoginPacket packet, LoginIdentity.ParsedIdentity identity, Zenith.Gameplay.Permissions.IdentityTrust trust)
     {
         if (!ClientSkinParser.TryParse(packet.ClientDataJwt, out var joinSkin))
             return LoginIdentity.AttachClientSkin(identity, packet.ClientDataJwt);
 
         session.Skin = joinSkin;
-        session.SkinTrusted = ClientSkinParser.IsTrusted(packet.ClientDataJwt);
+        session.SkinTrusted = PeerRelay.IsTrustedSkin(trust, ClientSkinParser.IsTrusted(packet.ClientDataJwt));
         return joinSkin.TryGetClassicRgba(out var rgba, out var sw, out var sh)
             ? identity with { SkinRgba = rgba, SkinWidth = sw, SkinHeight = sh }
             : identity;

@@ -67,8 +67,14 @@ class NetworkSession : Zenith.Gameplay.Ports.IClientChannel
     /// </summary>
     public SerializedSkin? Skin { get; set; }
 
-    /// <summary>TrustedSkin from ClientData (PlayerList verified flag).</summary>
+    /// <summary>Whether peers are told this skin is trusted (PlayerList, PlayerSkin); decided by the server (ADR §208).</summary>
     public bool SkinTrusted { get; set; }
+
+    /// <summary>GameLoop only: the latest skin change waiting for the relay cooldown (ADR §208).</summary>
+    internal SkinRelayRequest? PendingSkin { get; set; }
+
+    /// <summary>GameLoop only: the tick of the last skin relay, null before the first.</summary>
+    internal ulong? LastSkinTick { get; set; }
 
     /// <summary>
     /// Join identity / device fields for PlayerList, AddPlayer, chat (ADR §59).

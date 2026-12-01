@@ -6,9 +6,12 @@ namespace Zenith.Session;
 /// <summary>A cosmetic change a client asked to show to its peers, decoded on the network thread and relayed by the loop.</summary>
 abstract record PeerRelayRequest;
 
-/// <summary>Mid-game skin change (PlayerSkin), already checked against the sender's uuid.</summary>
+/// <summary>
+/// Mid-game skin change (PlayerSkin), already checked against the sender's uuid. <paramref name="ClaimsTrusted"/> is the client's
+/// trusted-skin flag: a claim the server weighs (<see cref="PeerRelay.IsTrustedSkin"/>), never the flag it relays as is.
+/// </summary>
 sealed record SkinRelayRequest(
-    SerializedSkin Skin, string SkinName, string OldSkinName, bool IsVerified, byte[]? ClassicRgba, uint Width, uint Height)
+    SerializedSkin Skin, string SkinName, string OldSkinName, bool ClaimsTrusted, byte[]? ClassicRgba, uint Width, uint Height)
     : PeerRelayRequest;
 
 /// <summary>An emote the sender played, already checked against the sender's runtime id.</summary>
@@ -26,6 +29,13 @@ sealed class PeerRelaySystem : IGameSystem
     /// <summary>Same throttle the handler applied before (§53): one emote per second.</summary>
     public const ulong EmoteCooldownTicks = 20;
 
+    /// <summary>
+    /// One skin relay per subject every five seconds (ADR §208). A skin is up to a whole 2 MiB batch, sent again to every peer, so
+    /// the rate bounds the fan-out. The latest change waiting is kept and relayed when the cooldown ends, so peers end on the skin
+    /// the player chose.
+    /// </summary>
+    public const ulong SkinCooldownTicks = 100;
+
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {
         foreach (var player in online)
@@ -37,13 +47,7 @@ sealed class PeerRelaySystem : IGameSystem
                 switch (request)
                 {
                     case SkinRelayRequest skin:
-                        if (skin.ClassicRgba is { } rgba)
-                        {
-                            player.SkinRgba = rgba;
-                            player.SkinWidth = skin.Width;
-                            player.SkinHeight = skin.Height;
-                        }
-                        PeerRelay.RelaySkin(player, skin.Skin, skin.SkinName, skin.OldSkinName, skin.IsVerified, online);
+                        session.PendingSkin = skin; // the latest change wins
                         break;
 
                     case EmoteRelayRequest emote:
@@ -59,6 +63,25 @@ sealed class PeerRelaySystem : IGameSystem
                         break;
                 }
             }
+
+            RelayPendingSkin(player, clock.CurrentTick, online);
         }
+    }
+
+    private static void RelayPendingSkin(Player.Player player, ulong tick, IReadOnlyList<Player.Player> online)
+    {
+        var session = player.Session;
+        if (session.PendingSkin is not { } skin || !player.IsInGame) return;
+        if (session.LastSkinTick is { } last && tick - last < SkinCooldownTicks) return;
+
+        session.PendingSkin = null;
+        session.LastSkinTick = tick;
+        if (skin.ClassicRgba is { } rgba)
+        {
+            player.SkinRgba = rgba;
+            player.SkinWidth = skin.Width;
+            player.SkinHeight = skin.Height;
+        }
+        PeerRelay.RelaySkin(player, skin.Skin, skin.SkinName, skin.OldSkinName, PeerRelay.IsTrustedSkin(player.Trust, skin.ClaimsTrusted), online);
     }
 }

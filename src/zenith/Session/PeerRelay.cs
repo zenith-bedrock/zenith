@@ -10,6 +10,13 @@ namespace Zenith.Session;
 static class PeerRelay
 {
     /// <summary>
+    /// Whether peers are told a skin is trusted (ADR §208). The flag comes from the client, so it counts only when Mojang vouched for
+    /// the client's identity: a self-asserted or ephemeral login never gets a trusted skin, whatever it claims.
+    /// </summary>
+    public static bool IsTrustedSkin(Zenith.Gameplay.Permissions.IdentityTrust trust, bool claimed) =>
+        claimed && trust == Zenith.Gameplay.Permissions.IdentityTrust.Authenticated;
+
+    /// <summary>
     /// Mid-game skin change: update subject's Session skin + relay PlayerSkin to peers.
     /// Join/late-join uses the same Session.Skin on PlayerList (full SerializedSkin).
     /// </summary>

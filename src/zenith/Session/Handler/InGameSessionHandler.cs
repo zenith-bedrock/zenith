@@ -211,7 +211,7 @@ partial class InGameSessionHandler : ISessionHandler
 
         var classic = packet.Skin.TryGetClassicRgba(out var rgba, out var width, out var height);
         if (!session.QueuePeerRelay(new SkinRelayRequest(
-                packet.Skin, packet.SkinName, packet.OldSkinName, packet.IsVerified, classic ? rgba : null, width, height)))
+                packet.Skin, packet.SkinName, packet.OldSkinName, ClaimsTrusted: packet.IsVerified, classic ? rgba : null, width, height)))
             session.Context.Logger.Debug($"Dropped skin change from {player.Username}: relay queue full.");
     }
 
