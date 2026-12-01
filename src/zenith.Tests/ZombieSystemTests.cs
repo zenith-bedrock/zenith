@@ -141,6 +141,24 @@ public sealed class ZombieSystemTests
         Assert.Empty(system.Zombies);
     }
 
+    /// <summary>ADR §226: a player's melee goes through the damage stages, so a zombie's Resistance applies to it.</summary>
+    [Fact]
+    public void A_players_melee_goes_through_the_damage_stages()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("attacker");
+        Assert.True(player.Inventory.TrySetItem(0, fx.Context.ItemPalette.Require("minecraft:wooden_axe"), 1));
+        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
+        var id = system.SpawnZombie(player.PositionX + 1, player.PositionY, player.PositionZ);
+        Assert.True(system.Stores.TryGetBody(id, out var body));
+        body.Give(EffectType.Resistance, 4, fx.Clock.CurrentTick + 1000, fx.Clock.CurrentTick); // level V: immune
+
+        player.Intents.SubmitAttackIntent();
+        system.Tick(fx.Clock, fx.Players.Online);
+
+        Assert.Equal(20f, Health(system, id).Current);
+    }
+
     [Fact]
     public void AttackOutsideReachDoesNotMutateZombieHealth()
     {

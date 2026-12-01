@@ -41,16 +41,27 @@ sealed class DamageDispatch(EntityRuntime? stores = null)
         foreach (var (owns, tryApplyDamage) in _handlers)
         {
             if (!owns(id)) continue;
-            if (stores is not null && stores.TryGetBody(id, out var body))
-            {
-                // The stages a mob's hit goes through (ADR §225): the same list as a player's, the ones that apply to a mob.
-                var staged = DamageStages.Run(new DamageHit(body, null, source, null), amount, breakdown);
-                if (staged.Verdict != DamageVerdict.Continue) return new MobDamageResult(false, breakdown);
-                amount = staged.Amount;
-            }
-            return new MobDamageResult(tryApplyDamage(id, source, amount, online, currentTick), breakdown);
+            return new MobDamageResult(Staged(stores, id, source, amount, online, currentTick, tryApplyDamage, breakdown), breakdown);
         }
         return new MobDamageResult(false, breakdown);
+    }
+
+    /// <summary>
+    /// A hit on the mob <paramref name="id"/> through the stages a mob's hit goes through (ADR §225), then the species'
+    /// <paramref name="tryApplyDamage"/> with what is left. Every road a mob is hurt by takes it: <see cref="Apply"/>, and a player's melee
+    /// (ADR §226), which used to call the species directly and skip the stages.
+    /// </summary>
+    public static bool Staged(
+        EntityRuntime? stores, EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick,
+        Func<EntityId, DamageSource, float, IReadOnlyList<Player.Player>, ulong, bool> tryApplyDamage, DamageBreakdown? breakdown = null)
+    {
+        if (stores is not null && stores.TryGetBody(id, out var body))
+        {
+            var staged = DamageStages.Run(new DamageHit(body, null, source, null), amount, breakdown ?? new DamageBreakdown(amount));
+            if (staged.Verdict != DamageVerdict.Continue) return false;
+            amount = staged.Amount;
+        }
+        return tryApplyDamage(id, source, amount, online, currentTick);
     }
 
     /// <summary>As <see cref="Apply"/>, for callers that only need to know whether the hit landed.</summary>

@@ -61,13 +61,14 @@ sealed class MobCore
     }
 
     /// <summary>
-    /// Players attacking this actor: consumes at most one reach-checked attack intent and applies the damage through
-    /// <paramref name="tryApplyDamage"/> (the species' own, so its death and knockback consequences run).
+    /// Players attacking this actor: consumes at most one reach-checked attack intent and applies the damage through the damage stages
+    /// (ADR §225, §226), then <paramref name="tryApplyDamage"/> (the species' own, so its death and knockback consequences run).
     /// </summary>
     public void ApplyPlayerAttacks(
         EntityId id, IReadOnlyList<Player.Player> online, ulong currentTick,
         Func<EntityId, DamageSource, float, IReadOnlyList<Player.Player>, ulong, bool> tryApplyDamage) =>
-        DamageableActorCombat.ApplyPlayerMeleeAttacks(id, _stores, online, Definition, ItemPalette, currentTick, tryApplyDamage);
+        DamageableActorCombat.ApplyPlayerMeleeAttacks(id, _stores, online, Definition, ItemPalette, currentTick,
+            (target, source, amount, peers, tick) => DamageDispatch.Staged(_stores, target, source, amount, peers, tick, tryApplyDamage));
 
     /// <summary>
     /// Pushes the actor away from (<paramref name="fromX"/>, <paramref name="fromZ"/>) at its species' knockback strength; the motion
