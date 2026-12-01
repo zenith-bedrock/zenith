@@ -77,6 +77,14 @@ readonly record struct ProjectileConfig
     /// <summary>A fully drawn bow's or a crossbow's shot (ADR §401): its damage gains a random bonus (<see cref="SpeedImpact.Damage"/>).</summary>
     public bool Critical { get; init; }
 
+    /// <summary>Ticks the projectile shakes for once it sticks in a block (ADR §402, the pack's <c>stick_in_ground</c>); null when it does not stick.</summary>
+    public int? StickShakeTicks { get; init; }
+
+    /// <summary>What a player picking the stuck projectile up gets (ADR §402): the arrow that was shot, one; empty gives nothing.</summary>
+    public InventorySlot Pickup { get; init; }
+
+    /// <summary>Only a Creative player may pick it up (a Creative shooter's arrow, ADR §402); it gives nothing.</summary>
+    public bool PickupCreativeOnly { get; init; }
     public SoundCue? HitSound { get; init; }
     public Action<ProjectileHit>? OnHit { get; init; }
 
@@ -101,6 +109,7 @@ readonly record struct ProjectileConfig
         UncertaintyMultiplier = flight.UncertaintyMultiplier,
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
         ImpactDamage = flight.Impact,
+        StickShakeTicks = flight.StickShakeTime is { } seconds ? (int)MathF.Round(seconds * 20f) : null,
     };
 
     /// <summary>A mob's arrow: the pack's <c>minecraft:mob_arrow</c> form (ADR §221).</summary>

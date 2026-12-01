@@ -88,6 +88,8 @@ interface IEntityChannel
 
     /// <summary>The actor used a totem of undying (ADR §222).</summary>
     void SendTotemUsed(ulong actorRuntimeId);
+    /// <summary>An arrow stuck in a block quivers for <paramref name="shakeTicks"/> ticks (ADR §402).</summary>
+    void SendArrowShake(ulong actorRuntimeId, int shakeTicks);
     void SendActorBurning(ulong actorRuntimeId, bool burning);
     void SendActorIgnited(ulong actorRuntimeId, bool ignited);
     void SendActorPowered(ulong actorRuntimeId, bool powered, bool ignited = false);

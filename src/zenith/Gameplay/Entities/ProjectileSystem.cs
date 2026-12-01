@@ -169,6 +169,12 @@ sealed class ProjectileSystem : IGameSystem
         if (!_stores.Velocities.TryGet(id, out var vel)) return;
         if (!_projectiles.TryGet(id, out var state)) return;
 
+        if (state.Stuck)
+        {
+            TickStuck(id, pos, state, online);
+            return;
+        }
+
         var config = state.Config;
         var maxLifetime = config.MaxLifetimeTicks > 0 ? config.MaxLifetimeTicks : DefaultLifetimeTicks;
         var nextX = pos.X + vel.X;
@@ -223,7 +229,8 @@ sealed class ProjectileSystem : IGameSystem
             var block = _world.GetBlock(hitBlock.X, hitBlock.Y, hitBlock.Z);
             foreach (var handler in _blockHits) handler.OnBlockHit(hit, block);
             ConcludeImpact(config, hit);
-            Remove(id, online);
+            if (config.StickShakeTicks is { } shake) Plant(id, hitX, hitY, hitZ, hitBlock, shake, online);
+            else Remove(id, online);
             return;
         }
 
@@ -369,6 +376,81 @@ sealed class ProjectileSystem : IGameSystem
     /// </summary>
     private bool TryDamageActor(EntityId id, DamageSource source, float amount, IReadOnlyList<Player.Player> online, ulong currentTick) =>
         _damage.TryApplyDamage(id, source, amount, online, currentTick);
+
+    /// <summary>A stuck arrow is removed after this many ticks (Falcon's <c>STUCK_ARROW_LIFETIME</c>, a minute).</summary>
+    internal const int StuckLifetimeTicks = 1200;
+
+    /// <summary>A player picks a stuck arrow up when it is within their box grown by this much sideways (Falcon's pickup reach).</summary>
+    private const float PickupReachHorizontal = 1f;
+    private const float PickupReachVertical = 0.5f;
+    private const float PlayerWidth = 0.6f;
+    private const float PlayerHeight = 1.8f;
+
+    /// <summary>
+    /// The projectile sticks where it struck the block (ADR §402, the pack's <c>stick_in_ground</c>, Falcon's <c>plantProjectile</c>): it stops,
+    /// loses its critical bonus, and viewers see it quiver for the pack's shake time.
+    /// </summary>
+    private void Plant(EntityId id, float x, float y, float z, (int X, int Y, int Z) block, int shakeTicks, IReadOnlyList<Player.Player> online)
+    {
+        ref var state = ref _projectiles.GetRef(id);
+        state.Stuck = true;
+        (state.StuckX, state.StuckY, state.StuckZ) = block;
+        state.StuckTicks = 0;
+        state.Config = state.Config with { Critical = false };
+        ref var p = ref _stores.Positions.GetRef(id);
+        (p.X, p.Y, p.Z) = (x, y, z);
+        _stores.Velocities.Set(id, default);
+        if (!_stores.Identities.TryGet(id, out var identity)) return;
+        foreach (var peer in online)
+            if (peer.IsInGame) peer.Client.Entity.SendArrowShake(identity.ActorRuntimeId, shakeTicks);
+    }
+
+    /// <summary>
+    /// A stuck projectile's tick (ADR §402, Falcon's <c>tickPlantedProjectile</c>): it falls again when its block no longer stops it, it is
+    /// removed after <see cref="StuckLifetimeTicks"/>, and the first player close enough picks it up. A Creative player takes any stuck arrow
+    /// and gets nothing; anyone else gets the arrow that was shot, if it gives one and their inventory takes it.
+    /// </summary>
+    private void TickStuck(EntityId id, Position pos, in ProjectileState state, IReadOnlyList<Player.Player> online)
+    {
+        ref var tracked = ref _projectiles.GetRef(id);
+        if (!Blocks.BlocksMovement(_world.GetBlock(state.StuckX, state.StuckY, state.StuckZ)))
+        {
+            tracked.Stuck = false;
+            return;
+        }
+
+        if (++tracked.StuckTicks >= StuckLifetimeTicks)
+        {
+            Remove(id, online);
+            return;
+        }
+
+        var config = state.Config;
+        foreach (var player in online)
+        {
+            if (!player.IsInGame || player.IsDead) continue;
+            var reach = PlayerWidth * 0.5f + PickupReachHorizontal;
+            if (MathF.Abs(pos.X - player.PositionX) > reach || MathF.Abs(pos.Z - player.PositionZ) > reach ||
+                pos.Y < player.PositionY - PickupReachVertical || pos.Y > player.PositionY + PlayerHeight + PickupReachVertical)
+                continue;
+
+            var creative = player.GameMode == GameMode.Creative;
+            if (!creative)
+            {
+                // Nothing to give outside Creative: the arrow stays until it expires.
+                if (config.PickupCreativeOnly || config.Pickup.IsEmpty || config.Pickup.Count <= 0) continue;
+                if (!player.Inventory.TryAdd(config.Pickup.Id, config.Pickup.Count)) continue;
+                player.Client.Inventory.SendInventoryContent(player.Inventory);
+                _world.Persistence.PersistInventory(player);
+            }
+
+            if (_stores.Identities.TryGet(id, out var identity))
+                foreach (var peer in online)
+                    if (peer.IsInGame) peer.Client.Entity.SendTakeItemActor(identity.ActorRuntimeId, (ulong)player.RuntimeId);
+            Remove(id, online);
+            return;
+        }
+    }
 
     private void Remove(EntityId id, IReadOnlyList<Player.Player> online)
     {

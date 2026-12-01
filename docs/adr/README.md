@@ -246,5 +246,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 229 | [Movement and chase are the pack's](0229-movement-and-chase-are-the-packs.md) |
 | 400 | [An arrow's damage is its speed, and the player's arrow is the pack's](0400-an-arrows-damage-is-its-speed-and-the-players-arrow-is-the-packs.md) |
 | 401 | [The bow draws on a use and shoots on the release](0401-the-bow-draws-on-a-use-and-shoots-on-the-release.md) |
+| 402 | [An arrow sticks where it lands and is picked up](0402-an-arrow-sticks-where-it-lands-and-is-picked-up.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

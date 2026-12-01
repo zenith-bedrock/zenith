@@ -86,7 +86,13 @@ sealed class RangedWeaponSystem : IGameSystem
         var arrowSlot = RangedWeapons.FindArrowSlot(player);
         if (finite && arrowSlot < 0) return;
 
-        var config = ProjectileConfig.PlayerArrow with { Critical = force >= 1f };
+        // The arrow shot is the one picked up again (ADR §402); a Creative shooter's arrow gives nothing back.
+        var config = ProjectileConfig.PlayerArrow with
+        {
+            Critical = force >= 1f,
+            Pickup = arrowSlot >= 0 ? RangedWeapons.ArrowAt(player, arrowSlot) with { Count = 1 } : InventorySlot.Empty,
+            PickupCreativeOnly = !finite,
+        };
         if (arrowSlot >= 0 && PotionItems.TryResolveTippedArrow(_palette, RangedWeapons.ArrowAt(player, arrowSlot).Id, out var potion))
             config = config with { Potion = potion, OnHit = _potions.OnTippedArrow };
 

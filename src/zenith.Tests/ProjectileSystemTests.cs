@@ -177,11 +177,15 @@ public sealed class ProjectileSystemTests
         var player = fx.AddInGamePlayer("observer");
         var system = CreateSystem(fx, out var zombies, out _, out var spatial);
         var zombieId = zombies.SpawnZombie(20f, player.PositionY, 0f);
-        system.TrySpawnFromActor(player.RuntimeId, 0f, -60.5f, 0f, 0f, -0.1f, 0f, fx.Players.Online);
+        // A snowball is removed by the ground; an arrow sticks in it (ADR §402) and hurts nothing either.
+        system.TrySpawn(ProjectileConfig.Snowball, player.RuntimeId, 0f, -60.5f, 0f, 0f, -0.1f, 0f, fx.Players.Online);
+        system.TrySpawnFromActor(player.RuntimeId, 1f, -60.5f, 0f, 0f, -0.1f, 0f, fx.Players.Online);
 
         Tick(system, spatial, fx);
 
-        Assert.Empty(system.Projectiles);
+        var arrow = Assert.Single(system.Projectiles);
+        Assert.True(system.ProjectileStates.TryGet(arrow, out var stuck));
+        Assert.True(stuck.Stuck);
         Assert.True(zombies.Stores.Health.TryGet(zombieId, out var health));
         Assert.Equal(health.State.Maximum, health.State.Current);
     }
