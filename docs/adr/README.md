@@ -241,5 +241,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 224 | [Projectile and ranged-attack numbers are pack data](0224-projectile-and-ranged-attack-numbers-are-pack-data.md) |
 | 225 | [The damage stages are one ordered list for players and mobs](0225-the-damage-stages-are-one-ordered-list.md) |
 | 226 | [A player's melee on a mob goes through the damage stages](0226-a-players-melee-on-a-mob-goes-through-the-damage-stages.md) |
+| 227 | [A raised shield blocks a hit from the front](0227-a-raised-shield-blocks-a-hit-from-the-front.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

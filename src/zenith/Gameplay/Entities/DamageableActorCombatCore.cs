@@ -53,7 +53,10 @@ internal static class DamageableActorCombatCore
             var inReach = bounds.DistanceSquaredTo(player.PositionX, player.PositionY + Blocks.PlayerEyeHeight,
                 player.PositionZ) <= reachSquared;
             if (!player.Intents.TryConsumeAttackIntent(checked((long)view.RuntimeId), allowUntargeted: inReach)) continue;
-            if (!player.IsInGame || player.IsDead || !inReach) continue;
+            if (!player.IsInGame || player.IsDead) continue;
+            // Attacking lowers a raised shield for a moment (ADR §227), before reach is checked, as in BDS.
+            ShieldSystem.InterruptForAttack(player, currentTick, online);
+            if (!inReach) continue;
             if (tryApplyDamage(DamageSource.MeleeFrom(player.RuntimeId), PlayerMeleeDamage.Resolve(player, itemPalette), online, currentTick))
             {
                 HungerSystem.Exhaust(player, HungerSystem.AttackExhaustion);

@@ -98,6 +98,8 @@ enum ProtocolInfo : int
     UPDATE_ABILITIES_PACKET = 0xbb,
     UPDATE_ADVENTURE_SETTINGS_PACKET = 0xbc,
     DEATH_INFO_PACKET = 0xbd,
+    /// <summary>PlayerStartItemCooldown (176): Falcon's <c>MinecraftPacketIds::PlayerStartItemCooldown</c> and the protocol schema (ADR §227).</summary>
+    PLAYER_START_ITEM_COOLDOWN_PACKET = 0xb0,
     PLAYER_SKIN_PACKET = 0x5d,
     SERVERBOUND_LOADING_SCREEN_PACKET = 0x138,
     /// <summary>Client selection/clear of server-provided camera aim-assist presets; no server aim-assist feature yet.</summary>

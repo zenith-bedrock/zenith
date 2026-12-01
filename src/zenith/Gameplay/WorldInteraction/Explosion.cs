@@ -151,7 +151,8 @@ sealed class Explosion(
             if (!TryImpact(cx, cy, cz, radius, player.PositionX, player.PositionY, player.PositionZ, box, out var impact, out var dirX, out var dirY, out var dirZ))
                 continue;
 
-            var result = PlayerDamage.ApplyCore(player, players, DamageSource.Explosion, DamageFor(impact, radius), tick, dirX, dirZ);
+            var result = PlayerDamage.ApplyCore(
+                player, players, DamageSource.Explosion, DamageFor(impact, radius), tick, dirX, dirZ, new HitOrigin(cx, cz));
             result.Conclude(online);
             if (result.Applied && !player.IsDead)
                 player.Client.Entity.SendKnockback((ulong)player.RuntimeId, dirX * impact, dirY * impact + impact * 0.5f, dirZ * impact);

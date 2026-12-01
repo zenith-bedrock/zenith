@@ -36,13 +36,18 @@ sealed class SetActorDataPacket : DataPacket, IEncodable
     /// </summary>
     public long? RawFlags { get; set; }
 
+    /// <summary>When set, the packet carries only the second flags field (<see cref="EntityMetaKey.Flags2"/>, ADR §227).</summary>
+    public long? Flags2 { get; set; }
+
     public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
         writer.WriteUnsignedVarLong((long)ActorRuntimeId);
 
-        if (AirSupply is { } air)
+        if (Flags2 is { } flags2)
+            EntityMetadataWriter.WriteFlags2Only(ref writer, flags2);
+        else if (AirSupply is { } air)
             EntityMetadataWriter.WriteAirSupply(ref writer, air, AirSupplyMax);
         else if (FreezingStrength is { } freezing)
             EntityMetadataWriter.WriteFreezingEffect(ref writer, freezing);

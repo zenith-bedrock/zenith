@@ -76,7 +76,23 @@ sealed class MobCore
     /// </summary>
     public void ApplyKnockback(EntityId id, float fromX, float fromZ)
     {
-        if (Definition.Knockback is not { } profile || profile.EffectiveStrength <= 0f) return;
+        if (Definition.Knockback is not { } profile) return;
+        Push(id, fromX, fromZ, profile.EffectiveStrength);
+    }
+
+    /// <summary>
+    /// Pushes the actor away from (<paramref name="fromX"/>, <paramref name="fromZ"/>) at <paramref name="force"/>, weakened by its
+    /// species' knockback resistance as BDS's <c>knockBack</c> is: a shield that blocked its melee hit (ADR §227).
+    /// </summary>
+    public void ApplyKnockback(EntityId id, float fromX, float fromZ, float force)
+    {
+        if (Definition.Knockback is not { } profile) return;
+        Push(id, fromX, fromZ, force * (1f - profile.Resistance));
+    }
+
+    private void Push(EntityId id, float fromX, float fromZ, float strength)
+    {
+        if (strength <= 0f) return;
         if (!_stores.Positions.TryGet(id, out var pos) || !_stores.Knockbacks.Has(id)) return;
 
         var dx = pos.X - fromX;
@@ -86,8 +102,8 @@ sealed class MobCore
         var (nx, nz) = lengthSquared > 0.0001f ? (dx / MathF.Sqrt(lengthSquared), dz / MathF.Sqrt(lengthSquared)) : (0f, 1f);
 
         ref var push = ref _stores.Knockbacks.GetRef(id);
-        push.X = nx * profile.EffectiveStrength;
-        push.Z = nz * profile.EffectiveStrength;
+        push.X = nx * strength;
+        push.Z = nz * strength;
     }
 
     /// <summary>Where the species' eyes are above its feet: 0.85 of its pack collision box height (ADR §216).</summary>
@@ -128,7 +144,8 @@ sealed class MobCore
         var dz = target.PositionZ - pos.Z;
 
         var result = PlayerDamage.ApplyCore(
-            target, _players, DamageSource.MeleeFrom(identity.ActorUniqueId), melee.Roll(_random), currentTick, dx, dz);
+            target, _players, DamageSource.MeleeFrom(identity.ActorUniqueId), melee.Roll(_random), currentTick, dx, dz,
+            new HitOrigin(pos.X, pos.Z));
         result.Conclude(online);
         if (!result.Applied) return false;
 
@@ -136,8 +153,18 @@ sealed class MobCore
         foreach (var peer in online)
             if (Replication.Viewers.Contains((identity.ActorUniqueId, peer.RuntimeId)))
                 peer.Client.Entity.SendAttackSwing(identity.ActorRuntimeId);
+        // A shield took the hit (ADR §227): the mob swung and waits, is pushed back, and its hit's own effects do not follow.
+        if (result.Outcome == PlayerDamageOutcome.Blocked)
+        {
+            PushedBackByShield(id, target);
+            return false;
+        }
         return true;
     }
+
+    /// <summary>A player's shield blocked this actor's melee hit: it is pushed back from them (ADR §227).</summary>
+    public void PushedBackByShield(EntityId id, Player.Player blocker) =>
+        ApplyKnockback(id, blocker.PositionX, blocker.PositionZ, ShieldSystem.KnockbackForce);
 
     /// <summary>Whether the player's body is within <paramref name="reach"/> of the attacker's centre, in 3D (ADR §216).</summary>
     public bool InMeleeReach(Position pos, Player.Player target, float reach)

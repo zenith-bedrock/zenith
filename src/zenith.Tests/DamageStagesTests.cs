@@ -17,6 +17,7 @@ public sealed class DamageStagesTests
                 (DamageStage.Gate, DamageBodies.Player),
                 (DamageStage.Difficulty, DamageBodies.Player),
                 (DamageStage.FireImmunity, DamageBodies.Both),
+                (DamageStage.Shield, DamageBodies.Player),
                 (DamageStage.Armor, DamageBodies.Player),
                 (DamageStage.Resistance, DamageBodies.Both),
                 (DamageStage.Totem, DamageBodies.Player),

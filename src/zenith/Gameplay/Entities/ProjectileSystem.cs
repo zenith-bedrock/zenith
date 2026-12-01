@@ -174,7 +174,18 @@ sealed class ProjectileSystem : IGameSystem
                 // Knockback direction follows the arrow's own flight, not the shooter's position —
                 // matches vanilla (an arrow that curved under gravity still knocks the target the way
                 // it was actually travelling at impact).
-                PlayerDamage.ApplyCore(player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), currentTick, vel.X, vel.Z).Conclude(online);
+                // Where it comes from, for a shield: one step back along its flight, where it is now (Falcon: hit position − motion).
+                var result = PlayerDamage.ApplyCore(
+                    player, _players, DamageSource.Projectile(state.OwnerRuntimeId), range.Roll(_world.Level.Difficulty.Value, _random), currentTick,
+                    vel.X, vel.Z, new HitOrigin(pos.X, pos.Z));
+                result.Conclude(online);
+                // A blocked projectile stops there: no fire and no potion reach the player, as in BDS, where only a dealt hit applies them
+                // (ADR §227).
+                if (result.Outcome == PlayerDamageOutcome.Blocked)
+                {
+                    Remove(id, online);
+                    return;
+                }
             }
             if (onFire && !player.IsDead) HazardSystem.Ignite(Living.OfPlayer(player, _players), ProjectileConfig.HitIgniteTicks, online);
             ConcludeImpact(config, new ProjectileHit(state.OwnerRuntimeId, nextX, nextY, nextZ, vel.X, vel.Y, vel.Z, null, player, null, currentTick, online, onFire, config.Potion));

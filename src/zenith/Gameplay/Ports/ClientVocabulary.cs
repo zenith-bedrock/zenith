@@ -25,6 +25,8 @@ enum SoundCue : byte
     Thunder,
     GlassBreak,
     TotemUsed,
+    /// <summary>A shield blocked a hit (ADR §227).</summary>
+    ShieldBlock,
 }
 
 /// <summary>The wire actor kind a projectile spawns as.</summary>

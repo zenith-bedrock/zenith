@@ -81,6 +81,11 @@ interface IEntityChannel
     /// <summary>Powder-snow freezing intensity (0..1) driving the frost vignette and shiver animation.</summary>
     void SendFreezingEffect(ulong actorRuntimeId, float strength);
 
+    /// <summary>The player's shield is up (<paramref name="blocking"/>) and/or going up or down (<paramref name="transitioning"/>) (ADR §227).</summary>
+    void SendBlocking(ulong actorRuntimeId, bool blocking, bool transitioning);
+    /// <summary>The owning client's shield is disabled for <paramref name="durationTicks"/>: its item cooldown (ADR §227).</summary>
+    void SendShieldDisabled(int durationTicks);
+
     /// <summary>The actor used a totem of undying (ADR §222).</summary>
     void SendTotemUsed(ulong actorRuntimeId);
     void SendActorBurning(ulong actorRuntimeId, bool burning);

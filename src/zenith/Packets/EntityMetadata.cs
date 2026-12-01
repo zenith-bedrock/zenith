@@ -18,6 +18,8 @@ static class EntityMetaKey
     public const int Width = 53;
     public const int Height = 54;
     public const int AlwaysShowNameTag = 81;
+    /// <summary>The second flags field (<c>FLAGS_2</c>, a long): flags 64 to 127, bit = flag − 64. Falcon's <c>ActorFlags::FLAGS_2_DATA_ID</c> (ADR §227).</summary>
+    public const int Flags2 = 92;
     public const int FreezingEffectStrength = 120;
 }
 
@@ -50,8 +52,16 @@ static class EntityFlag
     public const int Breathing = 35;
     public const int HasCollision = 48;
     public const int AffectedByGravity = 49;
+    /// <summary>A raised shield (ADR §227); in <see cref="EntityMetaKey.Flags2"/>. Falcon's <c>ActorFlag::Blocking</c>.</summary>
+    public const int Blocking = 72;
+    /// <summary>A shield going up or down (ADR §227); in <see cref="EntityMetaKey.Flags2"/>. Falcon's <c>ActorFlag::TransitionBlocking</c>.</summary>
+    public const int TransitionBlocking = 73;
 
+    /// <summary>The first flags field's bit for <paramref name="index"/> (0 to 63).</summary>
     public static long Bit(int index) => 1L << index;
+
+    /// <summary>The second flags field's bit for <paramref name="index"/> (64 to 127): bit <c>index − 64</c> of <see cref="EntityMetaKey.Flags2"/>.</summary>
+    public static long Bit2(int index) => 1L << (index - 64);
 }
 
 /// <summary>
@@ -85,6 +95,13 @@ sealed class EntityMetadataBuilder
     public EntityMetadataBuilder Flags(long flags)
     {
         _entries.Add(new Entry { Key = EntityMetaKey.Flags, Type = EntityMetaType.Long, LongValue = flags });
+        return this;
+    }
+
+    /// <summary>The second flags field, flags 64 to 127 (ADR §227).</summary>
+    public EntityMetadataBuilder Flags2(long flags)
+    {
+        _entries.Add(new Entry { Key = EntityMetaKey.Flags2, Type = EntityMetaType.Long, LongValue = flags });
         return this;
     }
 
@@ -245,6 +262,14 @@ static class EntityMetadataWriter
             .Byte(EntityMetaKey.AlwaysShowNameTag, 1)
             .WriteTo(ref writer);
     }
+
+    /// <summary>The second flags field for a player's shield (ADR §227): <see cref="EntityFlag.Blocking"/> and <see cref="EntityFlag.TransitionBlocking"/>.</summary>
+    public static long BuildShieldFlags2(bool blocking, bool transitioning) =>
+        (blocking ? EntityFlag.Bit2(EntityFlag.Blocking) : 0) | (transitioning ? EntityFlag.Bit2(EntityFlag.TransitionBlocking) : 0);
+
+    /// <summary>A single <see cref="EntityMetaKey.Flags2"/> entry (ADR §227).</summary>
+    public static void WriteFlags2Only(ref BinaryStream writer, long flags2) =>
+        new EntityMetadataBuilder().Flags2(flags2).WriteTo(ref writer);
 
     /// <summary>Single FLAGS entry for runtime sneak/sprint dirty fan-out (§53).</summary>
     public static void WriteFlagsOnly(ref BinaryStream writer, long flags) =>

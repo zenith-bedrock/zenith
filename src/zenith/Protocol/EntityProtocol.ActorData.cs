@@ -48,6 +48,19 @@ sealed partial class EntityProtocol
         });
     }
 
+    /// <summary>A player's shield flags (ADR §227): the second flags field alone.</summary>
+    public void SendBlocking(ulong actorRuntimeId, bool blocking, bool transitioning) =>
+        _session.SendDataPacket(new SetActorDataPacket
+        {
+            ActorRuntimeId = actorRuntimeId,
+            Flags2 = EntityMetadataWriter.BuildShieldFlags2(blocking, transitioning),
+            Tick = 0
+        });
+
+    /// <summary>A disabled shield's item cooldown (ADR §227), as Falcon's <c>startPlayerItemCooldown</c>.</summary>
+    public void SendShieldDisabled(int durationTicks) =>
+        _session.SendDataPacket(new PlayerStartItemCooldownPacket { ItemCategory = ShieldSystem.CooldownCategory, DurationTicks = durationTicks });
+
     /// <summary>A non-player actor catches fire or is put out (the flame the client draws on it).</summary>
     public void SendActorBurning(ulong actorRuntimeId, bool burning)
     {

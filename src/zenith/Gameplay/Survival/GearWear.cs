@@ -37,6 +37,31 @@ static class GearWear
         attacker.Client.Inventory.SendInventoryContent(attacker.Inventory);
     }
 
+    /// <summary>
+    /// A shield that blocked a hit of <paramref name="damage"/> (ADR §227, Falcon's <c>_damageShield</c>): 1 + floor(damage) when the
+    /// hit was at least <see cref="ShieldSystem.MinDurabilityDamage"/>, the main hand's shield first, then the offhand's. Not in Creative.
+    /// </summary>
+    public static void WearShield(Player.Player holder, float damage)
+    {
+        if (damage < ShieldSystem.MinDurabilityDamage || holder.GameMode == GameMode.Creative) return;
+        var wear = 1 + (int)MathF.Floor(damage);
+        var slot = holder.SelectedHotbarSlot;
+        var held = holder.Inventory.Get(slot);
+        if (ShieldSystem.IsShield(holder, held))
+        {
+            if (ItemWear.Apply(ItemDurability.Current, held, wear, out var after) == ItemWear.Outcome.NotDurable) return;
+            if (!holder.Inventory.TrySet(slot, after.IsEmpty ? StackId.Empty : after.Id, after.IsEmpty ? 0 : after.Count)) return;
+            holder.Client.Inventory.SendInventoryContent(holder.Inventory);
+            return;
+        }
+
+        var offhand = holder.Inventory.Offhand;
+        if (!ShieldSystem.IsShield(holder, offhand)) return;
+        if (ItemWear.Apply(ItemDurability.Current, offhand, wear, out var worn) == ItemWear.Outcome.NotDurable) return;
+        if (!holder.Inventory.TrySetOffhand(worn.IsEmpty ? StackId.Empty : worn.Id, worn.IsEmpty ? 0 : worn.Count)) return;
+        holder.Client.Inventory.SendOffhandContent(holder.Inventory);
+    }
+
     public static void WearArmor(Player.Player wearer, float damage)
     {
         if (wearer.GameMode == GameMode.Creative) return;

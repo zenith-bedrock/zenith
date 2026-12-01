@@ -75,6 +75,9 @@ sealed partial class EntityProtocol
         var inventory = subject.Inventory;
         var runtimeId = (ulong)subject.RuntimeId;
         SendHealth(runtimeId, subject.Health, subject.MaxHealth);
+        // A peer that starts seeing a player with a raised shield sees it (ADR §227).
+        if (subject.Shield.Blocking || subject.Shield.Transitioning)
+            SendBlocking(runtimeId, subject.Shield.Blocking, subject.Shield.Transitioning);
         if (!inventory.GetArmor(PlayerInventory.ArmorHelmetSlot).IsEmpty ||
             !inventory.GetArmor(PlayerInventory.ArmorChestplateSlot).IsEmpty ||
             !inventory.GetArmor(PlayerInventory.ArmorLeggingsSlot).IsEmpty ||

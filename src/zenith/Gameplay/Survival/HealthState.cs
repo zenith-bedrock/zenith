@@ -153,6 +153,20 @@ sealed class HealthState
     /// <summary>True while this body is inside the post-hit window where knockback impulses are expected.</summary>
     public bool IsInDamageWindow(ulong currentTick) => currentTick < _invulnerableUntilTick;
 
+    /// <summary>Whether the invulnerability window would ignore a hit of <paramref name="amount"/> now (the void never is).</summary>
+    public bool WouldIgnore(DamageSource source, float amount, ulong currentTick) =>
+        source.Cause != DamageCause.Void && currentTick < _invulnerableUntilTick && amount <= _lastDamageTaken;
+
+    /// <summary>
+    /// Opens the invulnerability window as a hit of <paramref name="amount"/> would, without changing health: a hit a shield blocked
+    /// (ADR §227; BDS sets the hurt cooldown and nothing else).
+    /// </summary>
+    public void OpenWindow(float amount, ulong currentTick)
+    {
+        _lastDamageTaken = amount;
+        _invulnerableUntilTick = currentTick + InvulnerabilityTicks;
+    }
+
     /// <summary>
     /// Applies one finite, positive damage amount. A lethal transition is emitted exactly once;
     /// later damage cannot re-run death effects or change the recorded fatal source.

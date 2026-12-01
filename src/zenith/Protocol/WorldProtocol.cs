@@ -281,6 +281,13 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
             return;
         }
 
+        if (cue == SoundCue.ShieldBlock)
+        {
+            // BDS plays it as a named sound (Falcon's PlaySoundName::SHIELD_BLOCK), ADR §227.
+            SendPlaySound("item.shield.block", x, y, z);
+            return;
+        }
+
         if (cue == SoundCue.ExperienceOrbPickup)
         {
             SendLevelEvent(LevelEventPacket.EventSoundExperienceOrbPickup, x, y, z);

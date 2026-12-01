@@ -30,6 +30,7 @@ internal static class DamageStage
     public const string Gate = "gate";
     public const string Difficulty = "difficulty";
     public const string FireImmunity = "fire-immunity";
+    public const string Shield = "shield";
     public const string Armor = "armor";
     public const string Resistance = "resistance";
     public const string Totem = "totem";

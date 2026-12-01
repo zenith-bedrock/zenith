@@ -108,6 +108,9 @@ class Player
     /// <summary>Health, attributes and effects of this player as the rules see them (the effects above live here).</summary>
     public Body Body { get; }
 
+    /// <summary>The player's shield: raised, transitioning, lowered by an attack or disabled (ADR §227). Only <c>ShieldSystem</c> writes it.</summary>
+    public ShieldState Shield { get; } = new();
+
     /// <summary>What peers were last told about this player (held item, pose, flags).</summary>
     public PlayerReplicatedState Replicated { get; } = new();
 

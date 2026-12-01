@@ -7,14 +7,18 @@ namespace Zenith.Gameplay.Survival;
 [Flags]
 internal enum DamageBodies { Player = 1, Mob = 2, Both = Player | Mob }
 
-/// <summary>What a stage decided about a hit: go on with an amount, refuse it, or end it some other way (a totem saved the player).</summary>
-internal enum DamageVerdict { Continue, Refused, SavedByTotem, Skip }
+/// <summary>
+/// What a stage decided about a hit: go on with an amount, refuse it, or end it some other way (a totem saved the player, a shield blocked
+/// it, ADR §227).
+/// </summary>
+internal enum DamageVerdict { Continue, Refused, SavedByTotem, Skip, Blocked }
 
 /// <summary>
 /// One hit as the stages see it (ADR §225): the body it lands on, the player when the body is one, the source, and the players online (to
-/// tell a mob's hit from a player's).
+/// tell a mob's hit from a player's); the tick it lands on, and where it comes from when it has a direction (the shield, ADR §227).
 /// </summary>
-internal readonly record struct DamageHit(Body Body, Player.Player? Player, DamageSource Source, PlayerManager? Players);
+internal readonly record struct DamageHit(
+    Body Body, Player.Player? Player, DamageSource Source, PlayerManager? Players, ulong Tick = 0, HitOrigin? Origin = null);
 
 /// <summary>One stage's result: the amount that goes on, and the verdict.</summary>
 internal readonly record struct DamageStageResult(float Amount, DamageVerdict Verdict)
@@ -60,6 +64,14 @@ internal static class DamageStages
         new(DamageStage.FireImmunity, DamageBodies.Both, (hit, amount) =>
             hit.Source.Cause.IsFire() && EffectRules.ImmuneToFire(hit.Body) ? DamageStageResult.Refuse : DamageStageResult.Skip(amount)),
 
+        // A raised shield blocks a hit from the front (ADR §227). BDS checks it after difficulty scaling and the invulnerability window,
+        // before armour; fire, the only thing fire immunity refuses, has no origin, so the two never meet. A blocked hit ends here: the
+        // amount it carries is what the shield took.
+        new(DamageStage.Shield, DamageBodies.Player, (hit, amount) =>
+            hit.Origin is { } origin && ShieldSystem.Blocks(hit.Player!, origin, hit.Source, amount, hit.Tick)
+                ? new DamageStageResult(amount, DamageVerdict.Blocked)
+                : DamageStageResult.Skip(amount)),
+
         // The player's armour: 4% a point, at most 80% (ADR §218).
         new(DamageStage.Armor, DamageBodies.Player, (hit, amount) => DamageStageResult.Go(ArmorMitigation.Apply(hit.Player!, hit.Source, amount))),
 
@@ -86,7 +98,7 @@ internal static class DamageStages
             if ((stage.Bodies & bodies) == 0) continue;
             var result = stage.Decide(hit, amount);
             if (result.Verdict == DamageVerdict.Skip) continue;
-            breakdown.Add(stage.Name, amount, result.Verdict == DamageVerdict.Refused ? 0f : result.Amount);
+            breakdown.Add(stage.Name, amount, result.Verdict is DamageVerdict.Refused or DamageVerdict.Blocked ? 0f : result.Amount);
             if (result.Verdict != DamageVerdict.Continue) return result;
             amount = result.Amount;
         }

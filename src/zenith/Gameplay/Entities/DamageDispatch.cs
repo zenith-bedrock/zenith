@@ -57,7 +57,7 @@ sealed class DamageDispatch(EntityRuntime? stores = null)
     {
         if (stores is not null && stores.TryGetBody(id, out var body))
         {
-            var staged = DamageStages.Run(new DamageHit(body, null, source, null), amount, breakdown ?? new DamageBreakdown(amount));
+            var staged = DamageStages.Run(new DamageHit(body, null, source, null, currentTick), amount, breakdown ?? new DamageBreakdown(amount));
             if (staged.Verdict != DamageVerdict.Continue) return false;
             amount = staged.Amount;
         }

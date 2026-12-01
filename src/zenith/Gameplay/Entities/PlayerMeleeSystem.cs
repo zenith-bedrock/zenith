@@ -51,6 +51,8 @@ sealed class PlayerMeleeSystem : IGameSystem
 
             if (!attacker.IsInGame || attacker.IsDead)
                 continue;
+            // Attacking lowers a raised shield for a moment (ADR §227), before the target is even checked, as in BDS.
+            ShieldSystem.InterruptForAttack(attacker, clock.CurrentTick, online);
 
             var target = _players.GetByRuntimeId(targetRuntimeId);
             if (target is null || ReferenceEquals(attacker, target) || !target.IsInGame || target.IsDead)
@@ -68,13 +70,25 @@ sealed class PlayerMeleeSystem : IGameSystem
                 DamageSource.MeleeFrom(attacker.RuntimeId),
                 PlayerMeleeDamage.Resolve(attacker, _itemPalette),
                 clock.CurrentTick,
-                dx, dz);
+                dx, dz,
+                new HitOrigin(attacker.PositionX, attacker.PositionZ, DisablesShield: HoldsAxe(attacker)));
             result.Conclude(online);
+            // A blocked hit pushes the attacker back (ADR §227); it still counts as an attack for the weapon and hunger, as in BDS.
+            if (result.Outcome == PlayerDamageOutcome.Blocked)
+                ShieldSystem.PushBack(attacker, target);
             if (result.Applied)
             {
                 HungerSystem.Exhaust(attacker, HungerSystem.AttackExhaustion);
                 GearWear.WearHeldWeapon(attacker);
             }
         }
+    }
+
+    /// <summary>An axe in the main hand disables a shield it hits (ADR §227; Falcon: the held item's tool type is an axe).</summary>
+    private bool HoldsAxe(Player.Player attacker)
+    {
+        var held = attacker.Inventory.Get(attacker.SelectedHotbarSlot);
+        return !held.IsEmpty && held.Id.IsItem && _itemPalette.TryGetName(held.Id.Value, out var name)
+               && VanillaItems.Current.ToolOf(name).Kind == ToolKind.Axe;
     }
 }

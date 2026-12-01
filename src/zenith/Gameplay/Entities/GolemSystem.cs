@@ -186,8 +186,10 @@ sealed class GolemSystem : MobSystem<GolemState>
             var dx = player.PositionX - pos.X;
             var dz = player.PositionZ - pos.Z;
             if (dx * dx + dz * dz > radiusSquared) continue;
-            var result = PlayerDamage.ApplyCore(player, _players, DamageSource.MeleeFrom(identity.ActorUniqueId), SlamDamage, clock.CurrentTick, dx, dz);
+            var result = PlayerDamage.ApplyCore(
+                player, _players, DamageSource.MeleeFrom(identity.ActorUniqueId), SlamDamage, clock.CurrentTick, dx, dz, new HitOrigin(pos.X, pos.Z));
             result.Conclude(online);
+            if (result.Outcome == PlayerDamageOutcome.Blocked) _mob.PushedBackByShield(id, player); // ADR §227
             if (result.Applied)
                 hitAny = true;
         }

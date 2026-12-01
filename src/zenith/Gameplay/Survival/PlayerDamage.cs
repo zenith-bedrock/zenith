@@ -7,7 +7,8 @@ using Zenith.Gameplay.Replication;
 
 namespace Zenith.Gameplay.Survival;
 
-internal enum PlayerDamageOutcome { NotApplied, Hurt, Died, SavedByTotem }
+/// <summary>How a player's hit ended. <see cref="Blocked"/>: a raised shield took all of it (ADR §227); it counts as applied, the attack happened.</summary>
+internal enum PlayerDamageOutcome { NotApplied, Hurt, Died, SavedByTotem, Blocked }
 
 /// <summary>
 /// Result of <see cref="PlayerDamage.ApplyCore"/> — the peer-list-independent core of a damage
@@ -25,7 +26,8 @@ internal enum PlayerDamageOutcome { NotApplied, Hurt, Died, SavedByTotem }
 /// name must not imply "purely cosmetic, safe to skip."
 /// </summary>
 internal readonly record struct PlayerDamageResult(
-    PlayerDamageOutcome Outcome, Player.Player Player, PlayerManager Players, DamageBreakdown? Breakdown = null, ulong Tick = 0)
+    PlayerDamageOutcome Outcome, Player.Player Player, PlayerManager Players, DamageBreakdown? Breakdown = null, ulong Tick = 0,
+    HitOrigin? Origin = null)
 {
     public bool Applied => Outcome != PlayerDamageOutcome.NotApplied;
 
@@ -36,6 +38,12 @@ internal readonly record struct PlayerDamageResult(
     public void Conclude(IReadOnlyList<Player.Player> online)
     {
         if (Outcome == PlayerDamageOutcome.NotApplied) return;
+        if (Outcome == PlayerDamageOutcome.Blocked)
+        {
+            // Health did not change and nobody saw a hurt: only the block itself (ADR §227).
+            ShieldSystem.ConcludeBlock(Player, Origin, Tick, online);
+            return;
+        }
 
         PlayerVisibility.RelayHealth(Player, online);
         if (Outcome == PlayerDamageOutcome.SavedByTotem)
@@ -103,15 +111,22 @@ static class PlayerDamage
     /// </summary>
     public static PlayerDamageResult ApplyCore(
         Player.Player player, PlayerManager players, DamageSource source, float amount,
-        ulong currentTick, float knockbackDirX = 0f, float knockbackDirZ = 0f)
+        ulong currentTick, float knockbackDirX = 0f, float knockbackDirZ = 0f, HitOrigin? origin = null)
     {
         var breakdown = new DamageBreakdown(amount);
 
-        // The stages a player's hit goes through, in order (ADR §225): the Creative gate, difficulty, fire immunity, armour, Resistance and
-        // the totem. What is left is applied to health here, absorption first.
-        var staged = DamageStages.Run(new DamageHit(player.Body, player, source, players), amount, breakdown);
+        // The stages a player's hit goes through, in order (ADR §225): the Creative gate, difficulty, fire immunity, the shield (ADR §227),
+        // armour, Resistance and the totem. What is left is applied to health here, absorption first. The origin is where the hit comes
+        // from, for a hit that has one (an attacker, a projectile, an explosion).
+        var staged = DamageStages.Run(new DamageHit(player.Body, player, source, players, currentTick, origin), amount, breakdown);
         if (staged.Verdict == DamageVerdict.Refused)
             return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);
+        if (staged.Verdict == DamageVerdict.Blocked)
+        {
+            // BDS: a blocked hit sets the hurt cooldown and nothing else (no health, no exhaustion, no knockback); the shield wears.
+            ShieldSystem.TakeBlockedHit(player, staged.Amount, currentTick);
+            return new PlayerDamageResult(PlayerDamageOutcome.Blocked, player, players, breakdown, currentTick, origin);
+        }
         if (staged.Verdict == DamageVerdict.SavedByTotem)
         {
             player.HoldAtOneHealth(); // the fire goes out in Conclude, through Living, the owner of burning

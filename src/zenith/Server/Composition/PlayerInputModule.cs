@@ -28,6 +28,9 @@ static class PlayerInputModule
         s.Register(new HeldActionSystem(s.World, s.ItemPalette, s.Buckets));
         // ItemUseOnActor player targets are resolved after movement established this tick's pose.
         s.Register(new PlayerMeleeSystem(s.Players, s.ItemPalette));
+        // After movement (this tick's sneaking) and after a player's attack this tick, which lowers a raised shield first, as in BDS
+        // (ADR §227). A player's attack on a mob is resolved later, by the species; the shield's times are deadlines, so it agrees.
+        s.Register(new ShieldSystem());
         s.Register(new ChatSystem());
         // Commands run on the loop (ADR §205): what a handler reads and writes (weather, the caller's position) is the loop's.
         s.Register(new Zenith.Gameplay.Commands.CommandSystem(s.Commands));
