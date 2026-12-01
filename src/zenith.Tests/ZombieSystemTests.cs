@@ -38,7 +38,6 @@ public sealed class ZombieSystemTests
     public void Zombie_retargets_when_retained_player_becomes_invalid()
     {
         var fx = new IntentTestFixture();
-        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var first = fx.AddInGamePlayer("first-target");
         var second = fx.AddInGamePlayer("second-target");
         first.PositionX = 0;
@@ -60,7 +59,6 @@ public sealed class ZombieSystemTests
     public void Zombie_drops_target_when_no_valid_player_remains()
     {
         var fx = new IntentTestFixture();
-        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var player = fx.AddInGamePlayer("disconnect-target");
         var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
         var id = system.SpawnZombie(4, player.PositionY, 0);
@@ -94,7 +92,6 @@ public sealed class ZombieSystemTests
     public void Zombie_chooses_bounded_local_side_step_around_solid_obstacle()
     {
         var fx = new IntentTestFixture();
-        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var player = fx.AddInGamePlayer("blocked-target");
         player.PositionX = -2;
         player.PositionZ = 0;

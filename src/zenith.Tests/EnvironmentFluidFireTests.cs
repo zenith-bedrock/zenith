@@ -22,7 +22,8 @@ public sealed class EnvironmentFluidFireTests
 
     private static async Task<IntentTestFixture> Ground()
     {
-        var fx = new IntentTestFixture();
+        // One column: the unknown edge around it walls the arena in, so water and fire settle inside it (ADR §223).
+        var fx = new IntentTestFixture(residentRadius: 0);
         await fx.World.GetOrCreateColumnAsync(0, 0);
         for (var x = 0; x < 16; x++)
             for (var z = 0; z < 16; z++)

@@ -16,7 +16,7 @@ public sealed class MobSightAndReachTests
     [Fact]
     public void A_clear_line_is_clear_and_one_solid_cell_blocks_it()
     {
-        var fx = new IntentTestFixture().OpenField();
+        var fx = new IntentTestFixture();
         Assert.True(LineOfSight.IsClear(fx.World, 0.5f, Y + 1.5f, 0.5f, 8.5f, Y + 1.5f, 3.5f));
 
         fx.World.SetBlock(4, Y + 1, 2, Blocks.Stone);
@@ -26,14 +26,14 @@ public sealed class MobSightAndReachTests
     [Fact]
     public void The_unknown_beyond_resident_columns_blocks_sight()
     {
-        var fx = new IntentTestFixture().OpenField(radiusChunks: 0);
+        var fx = new IntentTestFixture(residentRadius: 0);
         Assert.False(LineOfSight.IsClear(fx.World, 8.5f, Y + 1.5f, 8.5f, 40.5f, Y + 1.5f, 8.5f));
     }
 
     [Fact]
     public void A_zombie_does_not_pick_a_player_it_cannot_see()
     {
-        var fx = new IntentTestFixture().OpenField();
+        var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("hidden");
         player.PositionX = 0.5f;
         player.PositionY = Y;
@@ -52,7 +52,7 @@ public sealed class MobSightAndReachTests
     [Fact]
     public void A_zombie_cannot_hit_a_player_far_above_it()
     {
-        var fx = new IntentTestFixture().OpenField();
+        var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("above");
         player.PositionX = 0.5f;
         player.PositionY = Y + 6; // standing on a pillar, horizontally inside reach

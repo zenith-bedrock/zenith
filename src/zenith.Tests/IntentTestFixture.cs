@@ -69,7 +69,12 @@ internal sealed class IntentTestFixture
     private int _nextPort = 20000;
 
     /// <param name="config">The server's config; a test that needs other settings passes them here, since a config is immutable (ADR §197).</param>
-    public IntentTestFixture(ServerConfig? config = null)
+    /// <param name="residentRadius">
+    /// The flat columns within this many chunks of the origin are made resident, so the test world is a world: blocks read as the flat
+    /// terrain, and a mob sees and moves across it (ADR §223). A test about the unknown edge passes -1 for none (ADR §216: a column
+    /// that is not resident reads as the unknown edge).
+    /// </param>
+    public IntentTestFixture(ServerConfig? config = null, int residentRadius = 1)
     {
         Blocks.EnsureLoaded();
         Log = new RecordingLogger();
@@ -78,18 +83,9 @@ internal sealed class IntentTestFixture
         Players = Runtime.Players;
         Clock = Runtime.Clock;
         Context = Runtime.Context;
-    }
-
-    /// <summary>
-    /// Makes the flat columns within <paramref name="radiusChunks"/> of the origin resident, so a mob can see across them (ADR §216: a
-    /// column that is not resident reads as the world's unknown edge, which blocks sight like any solid block).
-    /// </summary>
-    public IntentTestFixture OpenField(int radiusChunks = 1)
-    {
-        for (var cx = -radiusChunks; cx <= radiusChunks; cx++)
-            for (var cz = -radiusChunks; cz <= radiusChunks; cz++)
+        for (var cx = -residentRadius; cx <= residentRadius; cx++)
+            for (var cz = -residentRadius; cz <= residentRadius; cz++)
                 World.GetOrCreateColumnAsync(cx, cz).AsTask().GetAwaiter().GetResult();
-        return this;
     }
 
     /// <summary>Everything the server logged for this fixture.</summary>

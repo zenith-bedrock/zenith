@@ -38,7 +38,6 @@ public sealed class SpiderSystemTests
     public void Spider_retargets_when_retained_player_becomes_invalid()
     {
         var fx = new IntentTestFixture();
-        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var first = fx.AddInGamePlayer("first-target");
         var second = fx.AddInGamePlayer("second-target");
         first.PositionX = 0;
@@ -99,7 +98,6 @@ public sealed class SpiderSystemTests
     public void SpiderInReach_damagesPlayerOncePerCooldown()
     {
         var fx = new IntentTestFixture();
-        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var player = fx.AddInGamePlayer("target");
         var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
         system.SpawnSpider(player.PositionX + 1, player.PositionY, player.PositionZ);

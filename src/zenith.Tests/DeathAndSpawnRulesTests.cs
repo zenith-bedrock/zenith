@@ -25,7 +25,7 @@ public sealed class DeathAndSpawnRulesTests
     [Fact]
     public void A_death_leaves_its_experience_as_orbs_and_clears_it()
     {
-        var fx = new IntentTestFixture().OpenField();
+        var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("dying");
         player.SetExperience(10, 0);
 
@@ -39,7 +39,7 @@ public sealed class DeathAndSpawnRulesTests
     [Fact]
     public void KeepInventory_keeps_the_experience_too()
     {
-        var fx = new IntentTestFixture().OpenField();
+        var fx = new IntentTestFixture();
         Assert.True(fx.World.Level.Rules.TrySet("keepInventory", "true", out _));
         var player = fx.AddInGamePlayer("keeper");
         player.SetExperience(10, 3);

@@ -98,6 +98,7 @@ public sealed class ChunkRadiusNegotiationTests
     {
         var fx = new IntentTestFixture();
         var player = fx.AddPlayer("camera-control");
+        var loadedBefore = fx.World.LoadedColumnCount;
         ISessionHandler handler = phase switch
         {
             0 => new PreSpawnSessionHandler(),
@@ -108,7 +109,7 @@ public sealed class ChunkRadiusNegotiationTests
         Assert.True(handler.HandleDataPacket(player.Session,
             new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.CLIENT_CAMERA_AIM_ASSIST_PACKET }, ref stream));
         Assert.Equal(0UL, fx.Clock.CurrentTick);
-        Assert.Equal(0, fx.World.LoadedColumnCount);
+        Assert.Equal(loadedBefore, fx.World.LoadedColumnCount); // the control loads nothing
     }
 
     private static bool Request(ISessionHandler handler, NetworkSession session, int radius)

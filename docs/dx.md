@@ -60,9 +60,17 @@ Platform-health debt (Online-once, dig/UI on tick, send GC, …) lives in [`robu
 
 **Fast inner loop.** Tests that bind real sockets or run a server carry `[Trait("Category", "Integration")]`, and tests that wait on real wall-clock time carry `[Trait("Category", "Timing")]` (ADR §199). Leave both out while iterating, and run the whole suite before a commit (CI always runs all of it, on Linux and Windows):
 
-```bash
-dotnet test zenith.sln -c Release --filter "Category!=Integration&Category!=Timing"
+One command does it (ADR §223): it builds, stops on a build error before any test runs (so a stale assembly is never tested), then runs the fast loop. `-Full` runs everything, `-Filter` narrows it, and `-MaxCpu` caps the build on a loaded machine:
+
+```powershell
+./build/check.ps1            # or: build/check.sh
+./build/check.ps1 -Full      # before a commit
+./build/check.ps1 -Filter "FullyQualifiedName~Totem"
 ```
+
+Never run `dotnet test --no-build` after a build that failed: it tests the last good build.
+
+**Test world.** `IntentTestFixture` makes the flat columns within one chunk of the origin resident, so blocks read as terrain. A test about the unknown edge asks for it: `new IntentTestFixture(residentRadius: 0)` for the origin's column alone, `-1` for none.
 
 ```text
 1. Read ARCHITECTURE.md + CONTRIBUTING.md. If you use a coding agent, also provide AGENTS.md.

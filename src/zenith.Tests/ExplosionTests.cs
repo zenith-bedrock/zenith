@@ -164,7 +164,6 @@ public sealed class ExplosionTests
     public void A_creeper_blast_leaves_the_creeper_itself_out_of_the_second_hit()
     {
         var fx = new IntentTestFixture();
-        fx.OpenField(); // mobs see across resident columns only (ADR §216)
         var player = fx.AddInGamePlayer("victim");
         var creeper = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, new Random(1));
         var dispatch = new DamageDispatch();
