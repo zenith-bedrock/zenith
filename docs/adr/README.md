@@ -231,5 +231,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 214 | [`/op` and `/deop` change the operator list at runtime, and the change is kept](0214-op-and-deop-change-the-operator-list-at-runtime.md) |
 | 215 | [The target of `/op` and `/deop` is told its new permissions](0215-the-target-of-op-and-deop-is-told-its-new-permissions.md) |
 | 216 | [A mob's reach and range are 3D, and a mob needs sight to pick a target and to hit it](0216-mob-reach-and-range-are-3d-and-need-sight.md) |
+| 217 | [Fall damage counts Jump Boost and the block landed on](0217-fall-damage-counts-jump-boost-and-the-landing-block.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

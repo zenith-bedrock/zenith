@@ -368,7 +368,7 @@ sealed class MovementSystem : IGameSystem
     /// that (ceil, as vanilla and PocketMine) (vanilla-parity, ADR §96). Creative is immune — matches vanilla's creative fall
     /// immunity and Zenith's existing Creative-keeps-inventory convention on death.
     /// </summary>
-    private const float SafeFallDistance = 3f;
+    private const float SafeFallDistance = FallDamage.SafeDistance;
 
     private void ApplyFallDamage(
         global::Zenith.Player.Player player,
@@ -403,7 +403,11 @@ sealed class MovementSystem : IGameSystem
                 !player.Level.Rules.FallDamage)
                 return;
 
-            var damage = MathF.Ceiling(fallDistance - SafeFallDistance);
+            // Jump Boost and the block landed on soften the fall (ADR §217).
+            var landing = player.World.GetBlock(
+                (int)MathF.Floor(player.PositionX), (int)MathF.Floor(player.PositionY - 0.2f), (int)MathF.Floor(player.PositionZ));
+            var damage = FallDamage.Of(fallDistance, player.Effects.LevelOf(EffectType.JumpBoost),
+                Blocks.TryGetName(landing, out var landingName) ? landingName : null);
             if (damage <= 0) return;
 
             ApplyDamage(player, online, DamageSource.Fall, damage, currentTick);
