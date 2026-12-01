@@ -64,6 +64,7 @@ public sealed class WorldWriterInventoryTests
         [("Zenith.Gameplay.Entities.LightningSystem", "TryIgniteCell")] = new(Kind.EnvironmentPoliced, "Fire (lightning bolt ground ignition)"),
         [("Zenith.Gameplay.Entities.PotionSplash", "TryExtinguishCell")] = new(Kind.EnvironmentPoliced, "FluidFlow (water bottle splash dousing fire)"),
         [("Zenith.Gameplay.Inventory.FurnaceSystem", "UpdateLit")] = new(Kind.EnvironmentPoliced, "Smelting (a furnace lighting up or going out)"),
+        [("Zenith.Gameplay.WorldInteraction.Redstone.RedstoneSystem", "Commit")] = new(Kind.EnvironmentPoliced, "Redstone (the circuit's writes, ADR §407)"),
 
         // The world itself.
         [("Zenith.World.World", "SetBlock")] = new(Kind.WorldInternals, "setup-time write API"),

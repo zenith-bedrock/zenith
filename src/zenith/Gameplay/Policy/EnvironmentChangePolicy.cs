@@ -16,7 +16,10 @@ enum EnvironmentCause
     Spread,
 
     /// <summary>A furnace lighting up while its fuel burns, or going out (ADR §188).</summary>
-    Smelting
+    Smelting,
+
+    /// <summary>The redstone circuit changing a block: dust's signal, a torch, a lamp, a door, a rail, a button letting go (ADR §407).</summary>
+    Redstone
 }
 
 /// <summary>One cell, one cause. The unit of decision is a cell; there is no batch form.</summary>

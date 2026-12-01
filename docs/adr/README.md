@@ -251,5 +251,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 404 | [Rails are blocks that join their neighbours when placed](0404-rails-are-blocks-that-join-their-neighbours-when-placed.md) |
 | 405 | [A minecart moves along its rail as BDS moves it](0405-a-minecart-moves-along-its-rail-as-bds-moves-it.md) |
 | 406 | [Enchantments act on hits, weapons, bows, wear and digging](0406-enchantments-act-on-hits-weapons-bows-wear-and-digging.md) |
+| 407 | [A first redstone circuit, evaluated every second tick](0407-a-first-redstone-circuit-evaluated-every-second-tick.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

@@ -35,7 +35,10 @@ sealed class WorldModule(EntityModuleOutputs entities)
             s.World, s.Players, s.ItemPalette, s.EnvironmentPolicies, entities.Projectiles, entities.Transients, entities.Bodies));
         s.Register(Gravity);
         // After edits and gravity: reacts to everything they wrote this tick (a plant whose soil was just dug, a door without ground).
-        s.Register(new BlockUpdateSystem(s.World, s.Players, s.EnvironmentPolicies));
+        var blockUpdates = new BlockUpdateSystem(s.World, s.Players, s.EnvironmentPolicies);
+        s.Register(blockUpdates);
+        // Right after the block updates: it learns its components from the cells they fanned out (ADR §407).
+        s.Register(new Gameplay.WorldInteraction.Redstone.RedstoneSystem(s.World, blockUpdates, s.EnvironmentPolicies));
         s.Register(new RandomTickSystem(s.World, RandomTickBehaviors.Default(), s.EnvironmentPolicies));
         s.Register(new FloorDropSystem(s.World));
         s.Register(new ExperienceOrbSystem(s.World));

@@ -8,6 +8,9 @@ enum TorchFacing : byte { Unknown, West, East, North, South, Top }
 
 enum WallConnection : byte { None, Short, Tall }
 
+/// <summary>Where a lever is mounted and which way it lies (ADR §407): on a floor or ceiling along an axis, or on a wall facing out.</summary>
+enum LeverDirection : byte { DownEastWest, East, West, South, North, UpNorthSouth, UpEastWest, DownNorthSouth }
+
 /// <summary>
 /// Every block-state property the server reads or writes, with the Bedrock wire spelling of its values. This is the
 /// single place that knows property names; shapes use the typed fields.
@@ -56,6 +59,15 @@ static class StateKeys
     public static readonly IntKey RailDirection = new("rail_direction", 10);
     /// <summary>A powered, detector or activator rail's power (ADR §404).</summary>
     public static readonly BitKey RailData = new("rail_data_bit");
+
+    // Redstone (ADR §407).
+    /// <summary>Redstone dust's signal, 0..15.</summary>
+    public static readonly IntKey RedstoneSignal = new("redstone_signal", 16);
+    public static readonly EnumKey<LeverDirection> LeverDirection = new("lever_direction",
+        "down_east_west", "east", "west", "south", "north", "up_north_south", "up_east_west", "down_north_south");
+    /// <summary>The way a button faces out of its support: 0 down, 1 up, 2 north, 3 south, 4 west, 5 east (Bedrock's facing_direction).</summary>
+    public static readonly IntKey FacingDirection = new("facing_direction", 6);
+    public static readonly BitKey ButtonPressed = new("button_pressed_bit");
     public static readonly BitKey BrewingStandSlotA = new("brewing_stand_slot_a_bit");
     public static readonly BitKey BrewingStandSlotB = new("brewing_stand_slot_b_bit");
     public static readonly BitKey BrewingStandSlotC = new("brewing_stand_slot_c_bit");

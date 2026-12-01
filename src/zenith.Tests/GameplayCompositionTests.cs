@@ -56,7 +56,7 @@ public sealed class GameplayCompositionTests
             typeof(TransientActorSystem), typeof(LightningSystem), typeof(EntityCommandSystem),
             typeof(DeathAnimationSystem), typeof(MobSpawner), typeof(NaturalSpawnSystem),
             // world
-            typeof(WorldStateSyncSystem), typeof(WeatherSystem), typeof(BlockDigSystem), typeof(BlockEditSystem), typeof(BucketSystem), typeof(ItemUseSystem), typeof(RangedWeaponSystem), typeof(GravitySystem), typeof(BlockUpdateSystem), typeof(RandomTickSystem), typeof(FloorDropSystem), typeof(ExperienceOrbSystem),
+            typeof(WorldStateSyncSystem), typeof(WeatherSystem), typeof(BlockDigSystem), typeof(BlockEditSystem), typeof(BucketSystem), typeof(ItemUseSystem), typeof(RangedWeaponSystem), typeof(GravitySystem), typeof(BlockUpdateSystem), typeof(Zenith.Gameplay.WorldInteraction.Redstone.RedstoneSystem), typeof(RandomTickSystem), typeof(FloorDropSystem), typeof(ExperienceOrbSystem),
             typeof(InventorySystem), typeof(BrewingStandSystem), typeof(FurnaceSystem), typeof(CampfireSystem), typeof(HungerSystem), typeof(EffectSystem), typeof(EquipmentSystem), typeof(JoinSystem), typeof(ChunkStreamSystem), typeof(ChunkResidencySystem), typeof(PresenceSystem)
         ];
         Assert.Equal(expected, loop.Systems.Select(system => system.GetType()).ToArray());

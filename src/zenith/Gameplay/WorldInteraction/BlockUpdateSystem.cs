@@ -32,6 +32,10 @@ sealed class BlockUpdateSystem : IGameSystem
     private readonly World.World _world;
     private readonly PlayerManager _players;
     private readonly List<(int X, int Y, int Z, int BlockRuntimeId)> _updates = new();
+    private readonly List<(int X, int Y, int Z)> _changed = new();
+
+    /// <summary>The cells written since the last tick that this tick fanned out: the redstone circuit learns its components from them (ADR §407).</summary>
+    internal IReadOnlyList<(int X, int Y, int Z)> ChangedThisTick => _changed;
     private readonly FluidFlow _water;
     private readonly FluidFlow _lava;
     private readonly FireSpread _fire;
@@ -69,9 +73,11 @@ sealed class BlockUpdateSystem : IGameSystem
         _water.CellsWalked = _lava.CellsWalked = 0;
 
         var changed = 0;
+        _changed.Clear();
         while (changed < MaxChangedCellsPerTick && _world.BlockUpdates.TryDequeue(out var x, out var y, out var z))
         {
             changed++;
+            _changed.Add((x, y, z));
             Evaluate(x, y, z, online, updates);
             foreach (var (dx, dy, dz) in BlockFaces.Neighbours)
                 Evaluate(x + dx, y + dy, z + dz, online, updates);

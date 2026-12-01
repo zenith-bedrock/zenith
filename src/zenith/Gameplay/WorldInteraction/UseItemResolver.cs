@@ -240,9 +240,12 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
                 runtimeId = Blocks.Wheat;
             else if (heldItemName == ItemNames.BrewingStand)
                 runtimeId = Blocks.BrewingStand;
+            else if (heldItemName == ItemNames.Redstone && Blocks.TryGetDefaultRuntimeId(ItemNames.RedstoneWire, out var wire))
+                runtimeId = wire; // redstone dust is placed from the redstone item (ADR §407)
             else if (Blocks.TryGetDefaultRuntimeId(heldItemName, out var blockOfItem) &&
-                     (Blocks.Catalog.KindOf(blockOfItem) == BlockKind.Door || CampfireType.IsCampfire(blockOfItem)))
-                runtimeId = blockOfItem; // doors and campfires are items in the catalogue; their block form is placed
+                     (Blocks.Catalog.KindOf(blockOfItem) is BlockKind.Door or BlockKind.Rail or BlockKind.Attached or BlockKind.Torch ||
+                      CampfireType.IsCampfire(blockOfItem)))
+                runtimeId = blockOfItem; // doors, campfires, rails, levers, buttons and torches may be items in the catalogue; their block form is placed
             else
                 return false;
         }
