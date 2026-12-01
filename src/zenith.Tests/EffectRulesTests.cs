@@ -33,17 +33,24 @@ public sealed class EffectRulesTests
         Assert.True(DigPenalty.BreakTicksFor(haste, Blocks.Stone, held) < DigPenalty.BreakTicksFor(plain, Blocks.Stone, held));
     }
 
+    /// <summary>ADR §218: Strength adds 30% of the weapon's damage a level and Weakness takes 20% a level, as Falcon does.</summary>
     [Fact]
-    public void Strength_adds_three_a_level_and_weakness_takes_four_but_never_below_nothing()
+    public void Strength_and_weakness_scale_the_weapons_damage_but_never_below_nothing()
     {
         var fx = new IntentTestFixture();
-        var strong = Give(fx, "strong", EffectType.Strength, 1);
-        var weak = Give(fx, "weak", EffectType.Weakness, 0);
+        var strong = Give(fx, "strong", EffectType.Strength, 1); // level II
+        var weak = Give(fx, "weak", EffectType.Weakness, 0);     // level I
+        var feeble = Give(fx, "feeble", EffectType.Weakness, 5); // level VI
 
-        Assert.Equal(6f, EffectRules.MeleeBonus(strong));
-        Assert.Equal(-4f, EffectRules.MeleeBonus(weak));
-        Assert.Equal(7f, PlayerMeleeDamage.Resolve(strong, fx.Context.ItemPalette)); // a bare hand does 1
-        Assert.Equal(0f, PlayerMeleeDamage.Resolve(weak, fx.Context.ItemPalette));
+        Assert.Equal(1.6f, EffectRules.MeleeMultiplier(strong), 4);
+        Assert.Equal(0.8f, EffectRules.MeleeMultiplier(weak), 4);
+        Assert.Equal(0f, EffectRules.MeleeMultiplier(feeble));
+
+        Assert.True(strong.Inventory.TrySet(0, StackId.FromItem(fx.Context.ItemPalette.Require("minecraft:diamond_sword")), 1));
+        strong.SelectedHotbarSlot = 0;
+        Assert.Equal(12.8f, PlayerMeleeDamage.Resolve(strong, fx.Context.ItemPalette), 4); // 8 × 1.6
+        Assert.Equal(0.8f, PlayerMeleeDamage.Resolve(weak, fx.Context.ItemPalette), 4);    // a bare hand does 1
+        Assert.Equal(0f, PlayerMeleeDamage.Resolve(feeble, fx.Context.ItemPalette));
     }
 
     [Fact]

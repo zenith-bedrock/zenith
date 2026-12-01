@@ -232,5 +232,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 215 | [The target of `/op` and `/deop` is told its new permissions](0215-the-target-of-op-and-deop-is-told-its-new-permissions.md) |
 | 216 | [A mob's reach and range are 3D, and a mob needs sight to pick a target and to hit it](0216-mob-reach-and-range-are-3d-and-need-sight.md) |
 | 217 | [Fall damage counts Jump Boost and the block landed on](0217-fall-damage-counts-jump-boost-and-the-landing-block.md) |
+| 218 | [Strength and Weakness scale the weapon's damage, and armour stays at 4% a point](0218-strength-and-weakness-scale-the-weapon-and-armour-stays-four-percent.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

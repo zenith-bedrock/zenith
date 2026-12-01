@@ -212,8 +212,8 @@ public sealed class BodyTests
         var player = fx.AddInGamePlayer("striker");
         player.Effects.ApplyOrRefreshEffect(EffectType.Strength, 1, 5000, 0);
         var attack = player.Body.Attributes[Attr.AttackDamage];
-        Assert.Equal(7f, attack.Value);
-        Assert.Contains(attack.Modifiers, m => m.Id == "effect:strength" && m.Amount == 6f);
+        Assert.Equal(1.6f, attack.Value, 4); // a share of the base (ADR §218): 1 + 0.3 × 2
+        Assert.Contains(attack.Modifiers, m => m.Id == "effect:strength" && Math.Abs(m.Amount - 0.6f) < 1e-4f);
         player.Effects.RemoveEffect(EffectType.Strength);
         Assert.Empty(attack.Modifiers);
 

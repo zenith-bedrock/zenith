@@ -16,13 +16,17 @@ static class EffectRules
         return speed;
     }
 
-    /// <summary>Added to the damage of a melee hit: what the effects do to the <c>minecraft:attack_damage</c> attribute (Strength +3 a level, Weakness -4).</summary>
-    public static float MeleeBonus(Player.Player player) => MeleeBonus(player.Body);
+    /// <summary>
+    /// What a melee hit's weapon damage is multiplied by: what the effects do to the <c>minecraft:attack_damage</c> attribute, as a share
+    /// of its base. Strength adds 30% of the weapon's damage a level and Weakness takes 20% a level, as Falcon and BDS do (ADR §218);
+    /// never below nothing.
+    /// </summary>
+    public static float MeleeMultiplier(Player.Player player) => MeleeMultiplier(player.Body);
 
-    public static float MeleeBonus(Body body)
+    public static float MeleeMultiplier(Body body)
     {
         var attack = body.Attributes[Attr.AttackDamage];
-        return attack.Unclamped - attack.Base;
+        return MathF.Max(0f, attack.Unclamped / attack.Base);
     }
 
     /// <summary>What is left of a hit after Resistance: a fifth less per level, none at level 5. The void and hunger ignore it.</summary>

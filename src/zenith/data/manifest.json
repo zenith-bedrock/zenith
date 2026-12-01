@@ -43,9 +43,9 @@
    "source": "`bedrock-data catalogs` from bds-reference/out/join (BDS 1.26.63.1 join capture) 039_creative_content.bin (sha256 3a1daef717fca2a507dd74074eccb6d5e35942ad7382b830179ff8c10f704f0a); block states resolved by hash against block_palette.nbt."
   },
   "effects.json": {
-   "sha256": "c34a784e3c1300f44099e919b049456809925fb3c90c6073b39485f53b2dbc87",
-   "bytes": 3144,
-   "source": "hand-authored: status effects with BDS names and wire ids; no pack source exists."
+   "sha256": "13b0c61be6a40496849b9eb27b1cf2bcf72cc9e85bd7d49ae5bf73185b1f3429",
+   "bytes": 3168,
+   "source": "hand-authored: status effects with BDS names and wire ids; no pack source exists. Strength and Weakness scale melee as Falcon does (ADR §218)."
   },
   "enchantment_ids.json": {
    "sha256": "99bff6ade79d9c8821f03873a67390af6d225c9e8429b5d565b5a578966f8dd5",

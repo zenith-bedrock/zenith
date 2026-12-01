@@ -6,15 +6,19 @@ namespace Zenith.Gameplay.Survival;
 /// <summary>Plain melee item damage; independent of the target species (ADR §159).</summary>
 static class PlayerMeleeDamage
 {
-    /// <summary>A hit struck while falling (not on the ground, not in water, not riding) is critical and does half again as much.</summary>
+    /// <summary>
+    /// A hit struck while falling (not on the ground, not in water, not riding, not blind) is critical and does half again as much. Falcon
+    /// adds the Blindness rule (ADR §218).
+    /// </summary>
     public const float CriticalMultiplier = 1.5f;
 
     public static bool IsCritical(Player.Player attacker) =>
         !attacker.IsOnGround && attacker.FallPeakY > attacker.PositionY && attacker.RidingEntityId is null &&
-        SubmersionProbe.AtFeet(attacker) == FluidType.None;
+        SubmersionProbe.AtFeet(attacker) == FluidType.None && attacker.Effects.LevelOf(EffectType.Blindness) <= 0;
 
+    /// <summary>The weapon's damage scaled by Strength and Weakness (ADR §218), then the critical bonus.</summary>
     public static float Resolve(Player.Player attacker, ItemPalette palette) =>
-        MathF.Max(0f, Base(attacker, palette) + EffectRules.MeleeBonus(attacker)) * (IsCritical(attacker) ? CriticalMultiplier : 1f);
+        Base(attacker, palette) * EffectRules.MeleeMultiplier(attacker) * (IsCritical(attacker) ? CriticalMultiplier : 1f);
 
     private static float Base(Player.Player attacker, ItemPalette palette)
     {
