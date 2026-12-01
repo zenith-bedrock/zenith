@@ -96,9 +96,9 @@ class StartGamePacket : DataPacket, IEncodable, IDecodable
     public bool ExperimentsPreviouslyToggled;
     public bool BonusChestEnabled;
     public bool StartWithMapEnabled;
-    // PlayerPermissionLevel's underlying type is int8: one raw byte, not a varint (ADR §93). StartGame says operator while the
-    // abilities say member: that split is the current wire.
-    public byte PlayerPermissions = AbilityBits.PlayerPermissionOperator;
+    // PlayerPermissionLevel's underlying type is int8: one raw byte, not a varint (ADR §93). Member unless the principal is an operator,
+    // and the abilities say the same (ADR §211); BDS's capture says member for an ordinary player.
+    public byte PlayerPermissions = AbilityBits.PlayerPermissionMember;
     public int ServerChunkTickRadius = DefaultServerChunkTickRadius;
     public bool HasLockedBehaviourPack;
     public bool HasLockedTexturePack;

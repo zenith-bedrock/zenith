@@ -10,18 +10,22 @@ sealed class UpdateAbilitiesPacket : DataPacket, IEncodable
     public long UniqueId { get; set; }
     public uint Values { get; set; }
 
-    public static UpdateAbilitiesPacket Create(long uniqueId, int wireGameMode, bool flying = true) =>
+    /// <summary>Member or operator (ADR §211).</summary>
+    public byte PlayerPermission { get; set; } = AbilityBits.PlayerPermissionMember;
+
+    public static UpdateAbilitiesPacket Create(long uniqueId, int wireGameMode, bool flying = true, bool isOperator = false) =>
         new()
         {
             UniqueId = uniqueId,
-            Values = AbilityData.ValuesForGameMode(wireGameMode, flying)
+            Values = AbilityData.ValuesForGameMode(wireGameMode, flying),
+            PlayerPermission = isOperator ? AbilityBits.PlayerPermissionOperator : AbilityBits.PlayerPermissionMember
         };
 
     public Span<byte> Encode()
     {
         var writer = new BinaryStream();
         writer.WriteUnsignedVarInt(Id);
-        AbilityData.Write(ref writer, UniqueId, Values);
+        AbilityData.Write(ref writer, UniqueId, Values, PlayerPermission);
         return writer.GetBufferDisposing();
     }
 }

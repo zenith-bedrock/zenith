@@ -24,6 +24,20 @@ sealed class ChatProtocol : Zenith.Gameplay.Ports.IChatChannel
         _session.SendDataPacket(CreateChatPacket(sourceName, message, xboxUserId));
 
     /// <summary>Server-authored line (no player source) — join/leave announcements, etc.</summary>
+    public void SendCommandOutput(Zenith.Player.CommandRequestOrigin origin, bool success, string message) =>
+        _session.SendDataPacket(new CommandOutputPacket
+        {
+            Origin = new CommandOriginData
+            {
+                Origin = CommandOriginData.OriginPlayer,
+                Uuid = origin.Uuid,
+                RequestId = origin.RequestId,
+                PlayerUniqueId = origin.PlayerUniqueId
+            },
+            SuccessCount = success ? 1u : 0u,
+            Messages = [new CommandOutputMessage(message, success, [])]
+        });
+
     public void SendSystem(string message) =>
         _session.SendDataPacket(new TextPacket
         {

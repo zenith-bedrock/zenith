@@ -41,6 +41,16 @@ sealed class PermissionAuthority
         Volatile.Write(ref _policy, policy);
     }
 
+    /// <summary>
+    /// Whether <paramref name="principal"/> is an operator: listed in the policy and of a trust that may hold durable privilege. This is
+    /// what the client is told its permission level is (StartGame, UpdateAbilities; ADR §211).
+    /// </summary>
+    public bool IsOperator(in Principal principal)
+    {
+        var policy = Policy;
+        return policy.CanHoldPrivilege(principal.Trust) && policy.IsOperator(principal.Subject);
+    }
+
     public bool Has(in Principal principal, string node) => Evaluate(principal, node) is
         PermissionDecision.Granted or PermissionDecision.GrantedByDefault or PermissionDecision.GrantedAsOperator;
 

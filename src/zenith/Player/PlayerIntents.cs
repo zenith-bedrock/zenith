@@ -35,7 +35,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     private readonly PendingMailbox<BucketIntent> _buckets = new(MaxPendingBuckets);
     private readonly PendingMailbox<ItemUseIntent> _itemUses = new(MaxPendingItemUses);
     private readonly PendingMailbox<string> _chat = new(MaxPendingChat);
-    private readonly PendingMailbox<string> _commands = new(MaxPendingCommands);
+    private readonly PendingMailbox<CommandRequest> _commands = new(MaxPendingCommands);
     private readonly PendingMailbox<HeldAction> _heldActions = new(MaxPendingHeldActions);
     private readonly PendingValue<GameModeRequest> _gameMode = new();
     private readonly PendingSignal _respawn = new();
@@ -138,15 +138,13 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
         return false;
     }
 
-    /// <summary>A command line for the loop to run (ADR §205); false when <see cref="MaxPendingCommands"/> are already waiting.</summary>
-    public bool SubmitCommand(string line) => _commands.Submit(line);
+    /// <summary>
+    /// A command line for the loop to run (ADR §205); false when <see cref="MaxPendingCommands"/> are already waiting.
+    /// <paramref name="origin"/> is the CommandRequest's, which the answer echoes (ADR §211); null for a slash line typed in chat.
+    /// </summary>
+    public bool SubmitCommand(string line, CommandRequestOrigin? origin = null) => _commands.Submit(new CommandRequest(line, origin));
 
-    public bool TryConsumeCommand(out string line)
-    {
-        if (_commands.TryConsume(out line)) return true;
-        line = "";
-        return false;
-    }
+    public bool TryConsumeCommand(out CommandRequest request) => _commands.TryConsume(out request);
 
     /// <summary>Overwrite-latest runtime mode (§52). Applied on the GameLoop, not by handlers.</summary>
     public void SubmitGameMode(GameMode mode, Authorization? issuer = null)
@@ -245,3 +243,9 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     public bool TryConsumeInteractIntent(long expectedTargetRuntimeId) =>
         _interact.TryConsumeIf(target => target == expectedTargetRuntimeId, out _);
 }
+
+/// <summary>A command line waiting for the loop, with the request origin its answer echoes (ADR §211).</summary>
+readonly record struct CommandRequest(string Line, CommandRequestOrigin? Origin);
+
+/// <summary>Who asked, as the client named it in CommandRequest: its uuid, request id and unique id.</summary>
+readonly record struct CommandRequestOrigin(Guid Uuid, string RequestId, long PlayerUniqueId);

@@ -42,6 +42,10 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
         _session.SendDataPacket(new StartGamePacket
         {
             Blocks = blocks ?? [],
+            // The principal's permission level, as the abilities say it (ADR §211).
+            PlayerPermissions = _session.Player is { } player && _session.Context.Permissions.IsOperator(player.Principal)
+                ? AbilityBits.PlayerPermissionOperator
+                : AbilityBits.PlayerPermissionMember,
             LevelName = levelName,
             EntityId = entityRuntimeId,
             PositionX = x,

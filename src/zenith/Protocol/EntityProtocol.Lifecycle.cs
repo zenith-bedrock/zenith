@@ -43,7 +43,9 @@ sealed partial class EntityProtocol
     /// <summary>Local UpdateAbilities seed / RequestAbility echo — runtime id = unique id (§37).</summary>
     public void SendLocalAbilities(long uniqueId, int wireGameMode, bool flying = true)
     {
-        _session.SendDataPacket(UpdateAbilitiesPacket.Create(uniqueId, wireGameMode, flying));
+        // The permission level is the principal's, read from the authority at send time (ADR §211).
+        var isOperator = _session.Player is { } player && _session.Context.Permissions.IsOperator(player.Principal);
+        _session.SendDataPacket(UpdateAbilitiesPacket.Create(uniqueId, wireGameMode, flying, isOperator));
     }
 
     /// <summary>LAN UpdateAdventureSettings defaults (§37).</summary>

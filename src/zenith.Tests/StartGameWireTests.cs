@@ -95,7 +95,7 @@ public class StartGameWireTests
     {
         // PlayerPermissionLevel's underlying is int8 -> one raw byte, no zigzag compression.
         // OPERATOR=2 must reach the wire as 0x02, not zigzag(2)=0x04 (ADR §93).
-        var packet = new StartGamePacket { LevelName = "test", EntityId = 1 };
+        var packet = new StartGamePacket { LevelName = "test", EntityId = 1, PlayerPermissions = AbilityBits.PlayerPermissionOperator };
         var bytes = packet.Encode().ToArray();
         Assert.Contains((byte)0x02, bytes);
 

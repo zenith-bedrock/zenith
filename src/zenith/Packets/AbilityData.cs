@@ -41,12 +41,12 @@ static class AbilityData
             ? ValuesForCreative(flying)
             : ValuesForSurvival();
 
-    public static void Write(ref BinaryStream writer, long uniqueId, uint values)
+    public static void Write(ref BinaryStream writer, long uniqueId, uint values, byte playerPermission = AbilityBits.PlayerPermissionMember)
     {
         uint allSet = (1u << AbilityBits.Count) - 1;
 
         writer.WriteULong((ulong)uniqueId, BinaryStream.Endianess.Little);
-        writer.WriteByte(AbilityBits.PlayerPermissionMember);
+        writer.WriteByte(playerPermission);
         writer.WriteByte(AbilityBits.CommandPermissionNormal);
         writer.WriteByte(AbilityBits.LayerCount); // layer count
         writer.WriteUShort(AbilityBits.LayerBase, BinaryStream.Endianess.Little);

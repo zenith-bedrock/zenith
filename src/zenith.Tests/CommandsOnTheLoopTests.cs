@@ -18,11 +18,33 @@ public sealed class CommandsOnTheLoopTests
         player.AttachClient(client);
 
         Assert.True(player.Intents.SubmitCommand("/help"));
-        Assert.Equal(0, client.Count("SendToast")); // recorded, not run
+        Assert.Equal(0, client.Count("SendSystem")); // recorded, not run
 
         new CommandSystem(fx.Context.Commands).Tick(fx.Clock, fx.Players.Online);
 
-        Assert.Equal(1, client.Count("SendToast"));
+        Assert.Equal(1, client.Count("SendSystem")); // a chat slash line has no request to answer
+    }
+
+    /// <summary>ADR §211: a CommandRequest is answered with a CommandOutput that echoes its origin, as BDS does.</summary>
+    [Fact]
+    public void A_command_request_is_answered_with_its_origin()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("requester");
+        var client = new RecordingClientChannel();
+        player.AttachClient(client);
+        var origin = new Zenith.Player.CommandRequestOrigin(Guid.NewGuid(), "req-7", 42);
+
+        Assert.True(player.Intents.SubmitCommand("/help", origin));
+        Assert.True(player.Intents.SubmitCommand("/no-such-command", origin));
+        new CommandSystem(fx.Context.Commands).Tick(fx.Clock, fx.Players.Online);
+
+        var answers = client.Of("SendCommandOutput").ToArray();
+        Assert.Equal(2, answers.Length);
+        Assert.All(answers, a => Assert.Equal(origin, a[0]));
+        Assert.Equal(true, answers[0][1]);
+        Assert.Equal(false, answers[1][1]); // unknown command: not a success
+        Assert.Equal(0, client.Count("SendToast"));
     }
 
     [Fact]

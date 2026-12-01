@@ -90,7 +90,7 @@ Still declared differences:
 | Field | Zenith | BDS | Note |
 |---|---|---|---|
 | `gamerules` | `[]` | 39 entries | see above |
-| `enable_commands` / `permission_level` | `true` / `operator` | `false` / `member` (cheats off) | Every Zenith player is an operator. |
+| `enable_commands` / `permission_level` | `true` / `member`, `operator` for a listed operator (ADR §211) | `false` / `member` (cheats off) | Zenith enables commands; the level follows the principal. |
 | `block_pallette_checksum` | `0, 0` | real checksum | Zenith does not compute it. |
 | `game_version` / `engine` | `1.26.62` | `*` / `1.26.63` | Zenith advertises .62 while the protocol is 2225. |
 | `difficulty` | 0 (peaceful) | 1 (easy) | config |

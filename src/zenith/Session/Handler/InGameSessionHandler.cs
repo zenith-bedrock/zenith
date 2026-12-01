@@ -149,17 +149,19 @@ partial class InGameSessionHandler : ISessionHandler
         var player = session.Player;
         if (player is null) return;
 
-        HandleCommandLine(session, player, packet.CommandLine);
+        var origin = packet.Origin;
+        HandleCommandLine(session, player, packet.CommandLine,
+            new Zenith.Player.CommandRequestOrigin(origin.Uuid, origin.RequestId, origin.PlayerUniqueId));
     }
 
     /// <summary>
     /// Records a command line for the loop (ADR §205). The handler decides nothing: the command runs in <c>CommandSystem</c>. The line
     /// is logged escaped, so a newline the client put in it cannot forge a log line.
     /// </summary>
-    private static void HandleCommandLine(NetworkSession session, Player.Player player, string line)
+    private static void HandleCommandLine(NetworkSession session, Player.Player player, string line, Zenith.Player.CommandRequestOrigin? origin = null)
     {
         session.Context.Logger.Info($"{player.Username} command: {System.Text.Json.JsonSerializer.Serialize(line)}");
-        if (!player.Intents.SubmitCommand(line))
+        if (!player.Intents.SubmitCommand(line, origin))
             session.Protocol.Ui.SendToast("Command", "Too many commands at once; wait a moment.");
     }
 
