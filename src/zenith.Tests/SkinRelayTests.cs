@@ -28,7 +28,7 @@ public sealed class SkinRelayTests
 
         Assert.True(player.Session.QueuePeerRelay(Skin("d")));
         Assert.True(player.Session.QueuePeerRelay(Skin("e")));
-        for (var t = 1; t < PeerRelaySystem.SkinCooldownTicks; t++)
+        for (ulong t = 1; t < PeerRelaySystem.SkinCooldownTicks; t++)
         {
             fx.Clock.Advance();
             relay.Tick(fx.Clock, fx.Players.Online);
