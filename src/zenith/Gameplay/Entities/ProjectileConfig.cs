@@ -52,7 +52,19 @@ readonly record struct ProjectileConfig
     public ProjectileKind Kind { get; init; }
     public float Power { get; init; }
     public float Gravity { get; init; }
+
+    /// <summary>Speed lost a tick: 1 − the pack's <c>inertia</c>, 0.99 by default (Falcon's ProjectileComponent), so 0.01.</summary>
     public float Drag { get; init; }
+
+    /// <summary>Degrees added to the thrower's pitch (the pack's <c>angle_offset</c>): a thrown potion leaves 20 degrees higher.</summary>
+    public float AngleOffset { get; init; }
+
+    /// <summary>The pack's <c>uncertainty_base</c> and <c>uncertainty_multiplier</c>: a mob's shot spreads less on a harder difficulty.</summary>
+    public float UncertaintyBase { get; init; }
+    public float UncertaintyMultiplier { get; init; }
+
+    /// <summary>The pack's default inertia (0.99), as a drag.</summary>
+    public const float DefaultDrag = 0.01f;
     public int MaxLifetimeTicks { get; init; }
     public ImpactDamageRange? ImpactDamage { get; init; }
     public SoundCue? HitSound { get; init; }
@@ -67,20 +79,26 @@ readonly record struct ProjectileConfig
     /// <summary>Ticks a body this projectile hits while burning is set alight for (vanilla: five seconds).</summary>
     public const int HitIgniteTicks = 100;
 
+    /// <summary>A mob's arrow: the pack's <c>minecraft:mob_arrow</c> group (power 1.6, gravity 0.05, uncertainty 16 − 4 a difficulty level, ADR §221).</summary>
     public static ProjectileConfig Arrow => new()
     {
         Kind = ProjectileKind.Arrow,
-        Power = 0.5f,
+        Power = 1.6f,
         Gravity = ProjectileSystem.GravityPerTick,
+        Drag = DefaultDrag,
+        UncertaintyBase = 16f,
+        UncertaintyMultiplier = 4f,
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
         ImpactDamage = ImpactDamageRange.Arrow,
     };
 
+    /// <summary>The pack's snowball: power 1.5, gravity 0.03 (ADR §221).</summary>
     public static ProjectileConfig Snowball => new()
     {
         Kind = ProjectileKind.Snowball,
-        Power = 0.5f,
+        Power = 1.5f,
         Gravity = 0.03f,
+        Drag = DefaultDrag,
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
     };
 
@@ -95,6 +113,8 @@ readonly record struct ProjectileConfig
         Kind = ProjectileKind.SplashPotion,
         Power = 0.5f,
         Gravity = 0.05f,
+        Drag = DefaultDrag,
+        AngleOffset = -20f, // the pack's angle_offset (ADR §221)
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
         HitSound = SoundCue.GlassBreak,
         OnHit = onHit,
@@ -107,6 +127,8 @@ readonly record struct ProjectileConfig
         Kind = ProjectileKind.LingeringPotion,
         Power = 0.5f,
         Gravity = 0.05f,
+        Drag = DefaultDrag,
+        AngleOffset = -20f, // the pack's angle_offset (ADR §221)
         MaxLifetimeTicks = ProjectileSystem.DefaultLifetimeTicks,
         HitSound = SoundCue.GlassBreak,
         OnHit = onHit,

@@ -188,7 +188,9 @@ public sealed class PotionsAndBrewingTests
         for (var x = -2; x <= 4; x++)
         for (var z = -2; z <= 2; z++)
             fx.World.SetBlock(x, 64, z, Blocks.Stone);
-        fx.World.SetBlock(1, 65, 0, Blocks.Fire);
+        // The bottle leaves 20 degrees above the look (the pack's angle_offset, ADR §221), so thrown straight down it lands a block
+        // ahead of the thrower: the fire is there.
+        fx.World.SetBlock(0, 65, 1, Blocks.Fire);
 
         var palette = fx.Context.ItemPalette;
         var stores = new EntityRuntime();
@@ -216,7 +218,7 @@ public sealed class PotionsAndBrewingTests
             spatial.Rebuild(fx.Players.Online);
             projectiles.Tick(fx.Clock, fx.Players.Online);
         }
-        Assert.Equal(World.World.AirRuntimeId, fx.World.GetBlock(1, 65, 0));
+        Assert.Equal(World.World.AirRuntimeId, fx.World.GetBlock(0, 65, 1));
 
         // 2. Splash swiftness -> grants Speed to nearby bystander.
         Assert.True(PotionTable.Default.TryFind("swiftness", out var swiftness));

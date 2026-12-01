@@ -35,8 +35,11 @@ sealed class SkeletonSystem : ISpecies
     private const float ApproachAboveRange = MinimumRange * 2f;
     private const float MovePerTick = 0.07f; // Slower than Zombie's chase (0.08) — repositioning, not pursuit.
     private const float AttackDamage = 4f;
-    private const float ShotSpeed = 0.45f;
-    private const int ShotCooldownTicks = 30;
+
+    /// <summary>The pack's <c>behavior.ranged_attack</c> (ADR §221): a shot every 3 seconds, 2 on Hard, at targets within 15 blocks.</summary>
+    internal const int ShotIntervalTicks = 60;
+    internal const int HardShotIntervalTicks = 40;
+    internal const float AttackRange = 15f;
     private const float DespawnRadius = 64f;
 
     private readonly World.World _world;
@@ -48,10 +51,12 @@ sealed class SkeletonSystem : ISpecies
     private readonly GroundMobBody _body;
     private readonly ActorReplication _replication;
     private readonly List<EntityId> _tickScratch = []; // Reused per tick — see ZombieSystem's identical field for why.
+    private readonly Random _random;
 
     public SkeletonSystem(World.World world, PlayerManager players, EntityRuntime stores, ProjectileSystem projectiles, ItemPalette itemPalette, Random? random = null)
     {
         _world = world;
+        _random = random ?? new Random();
         _players = players;
         _stores = stores;
         _mob = new MobCore(MobDefinitions.Skeleton, world, players, stores, itemPalette, random: random);
@@ -134,9 +139,6 @@ sealed class SkeletonSystem : ISpecies
         }
     }
 
-
-
-
     /// <summary>
     /// Range/cooldown-gated shot: the same decision shape as Zombie's/Spider's <c>TryAttackPlayer</c>
     /// — extracted here to match that sibling naming/structure instead of living inline in <see
@@ -148,33 +150,43 @@ sealed class SkeletonSystem : ISpecies
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         if (!_skeletons.TryGet(id, out var state) || state.NextShotTick > clock.CurrentTick) return;
 
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        var distance = MathF.Sqrt(dx * dx + dz * dz);
-        if (distance < MinimumRange || distance < 0.001f) return;
-
-        // Yaw tracking is owned by MaintainRange (runs every tick, including off-cooldown ticks);
-        // this only aims the projectile itself.
         if (!_stores.Identities.TryGet(id, out var identity)) return;
+        if (GroundMobBody.DistanceSquared(pos, target) > AttackRange * AttackRange) return;
 
-        // Ballistic arc, not a fixed vertical launch (Phase XXIII-B fix — see ProjectileSystem's
-        // GravityPerTick doc comment for why a flat vertical velocity made every real shot fall
-        // short). Solve for the vertical velocity that reaches the target's height in exactly the
-        // number of ticks the horizontal velocity takes to cross the horizontal distance:
-        // dy = v0*T - 0.5*g*T^2  =>  v0 = dy/T + 0.5*g*T.
-        const float launchHeight = 1.2f;
-        const float targetHeight = 1.0f; // aim roughly center-of-mass, not the target's feet.
-        var launchY = pos.Y + launchHeight;
-        var targetY = target.PositionY + targetHeight;
-        var travelTicks = MathF.Max(distance / ShotSpeed, 1f);
-        var verticalVelocity = (targetY - launchY) / travelTicks + 0.5f * ProjectileSystem.GravityPerTick * travelTicks;
+        // Falcon's MobShooter.shootAt with the pack's mob arrow (ADR §221): from the eyes (the anchor) less 0.1 (the offset), at the
+        // target's middle, at the pitch that carries a 1.6 shot there under gravity, spread by the difficulty, and spawned a block ahead.
+        var config = ProjectileConfig.Arrow;
+        var originY = pos.Y + _mob.EyeHeight - 0.1f;
+        var dx = target.PositionX - pos.X;
+        var dy = target.PositionY + MobCore.PlayerHeight * 0.5f - originY;
+        var dz = target.PositionZ - pos.Z;
+        var horizontal = MathF.Sqrt(dx * dx + dz * dz);
+        if (horizontal < MinimumRange || horizontal < 0.001f) return;
 
-        if (_projectiles.TrySpawn(ProjectileConfig.Arrow, identity.ActorUniqueId, pos.X, launchY, pos.Z,
-                dx / distance * ShotSpeed, verticalVelocity, dz / distance * ShotSpeed, online))
+        var pitch = SkeletonAim.Pitch(horizontal, dy, config.Power, config.Gravity);
+        var yaw = MathF.Atan2(dz, dx) * (180f / MathF.PI) - 90f;
+        var (vx, vy, vz) = SkeletonAim.Direction(pitch, yaw);
+        var spread = SkeletonAim.SpreadPerUncertainty *
+                     MathF.Max(config.UncertaintyBase - (int)_world.Level.Difficulty.Value * config.UncertaintyMultiplier, 0f);
+        vx += Gaussian() * spread;
+        vy += Gaussian() * spread;
+        vz += Gaussian() * spread;
+
+        if (_projectiles.TrySpawn(config, identity.ActorUniqueId, pos.X + dx / horizontal, originY, pos.Z + dz / horizontal,
+                vx * config.Power, vy * config.Power, vz * config.Power, online))
         {
             ref var trackedState = ref _skeletons.GetRef(id);
-            trackedState.NextShotTick = clock.CurrentTick + ShotCooldownTicks;
+            trackedState.NextShotTick = clock.CurrentTick +
+                (ulong)(_world.Level.Difficulty.Value == Zenith.Rulebook.Difficulty.Hard ? HardShotIntervalTicks : ShotIntervalTicks);
         }
+    }
+
+    private float Gaussian()
+    {
+        // Box–Muller: one standard normal draw from the system's random.
+        var u1 = 1f - _random.NextSingle();
+        var u2 = _random.NextSingle();
+        return MathF.Sqrt(-2f * MathF.Log(u1)) * MathF.Cos(2f * MathF.PI * u2);
     }
 
 

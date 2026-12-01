@@ -235,5 +235,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 218 | [Strength and Weakness scale the weapon's damage, and armour stays at 4% a point](0218-strength-and-weakness-scale-the-weapon-and-armour-stays-four-percent.md) |
 | 219 | [A death drops its experience, a creeper's blast despawns it, and the world spawn is one point](0219-death-experience-creeper-despawn-and-the-world-spawn.md) |
 | 220 | [What a mob breathes is its pack `minecraft:breathable`](0220-what-a-mob-breathes-is-its-pack-breathable.md) |
+| 221 | [Projectiles and the skeleton's shot take the pack's values](0221-projectiles-and-the-skeleton-shot-take-the-packs-values.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

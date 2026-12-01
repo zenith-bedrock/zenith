@@ -48,7 +48,8 @@ public sealed class SkeletonSystemTests
         Assert.Single(system.Skeletons);
         Assert.Single(projectileSystem.Projectiles);
 
-        for (var i = 0; i < 29; i++)
+        // The pack's attack_interval: 3 seconds (ADR §221).
+        for (var i = 0; i < SkeletonSystem.ShotIntervalTicks - 1; i++)
         {
             fx.Clock.Advance();
             system.Tick(fx.Clock, fx.Players.Online);
@@ -177,12 +178,13 @@ public sealed class SkeletonSystemTests
     [Fact]
     public void A_ranged_shot_at_a_real_distance_actually_reaches_and_damages_the_target()
     {
-        var fx = new IntentTestFixture();
+        var fx = new IntentTestFixture().OpenField(); // mobs see across resident columns only (ADR §216)
         var target = fx.AddInGamePlayer("victim");
-        target.PositionY = 100f;
+        target.PositionY = Blocks.FlatSpawnY; // on the floor: a skeleton spawned in the air falls, and range is 3D
         var stores = new EntityRuntime();
         var projectileSystem = CreateProjectileSystem(fx, stores, out var spatial);
-        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette);
+        // A fixed seed: the pack's shot spreads by the difficulty (ADR §221).
+        var system = new SkeletonSystem(fx.World, fx.Players, stores, projectileSystem, fx.Context.ItemPalette, new Random(7));
         system.SpawnSkeleton(target.PositionX + 10f, target.PositionY, target.PositionZ);
 
         var initialHealth = target.Health;

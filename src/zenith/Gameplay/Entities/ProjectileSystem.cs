@@ -25,7 +25,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("projectile")]
 sealed class ProjectileSystem : IGameSystem
 {
-    private const float LaunchUpwardVelocity = 0.1f;
 
     /// <summary>
     /// Internal (not private) so ranged shooters — currently only <see cref="SkeletonSystem"/> — can
@@ -130,11 +129,12 @@ sealed class ProjectileSystem : IGameSystem
     /// <summary>Launches a configured projectile along <paramref name="player"/>'s look vector at <see cref="ProjectileConfig.Power"/>.</summary>
     public bool LaunchFromPlayer(in ProjectileConfig config, Player.Player player, IReadOnlyList<Player.Player> online)
     {
+        // Along the look, with the pack's angle_offset added to the pitch, at the pack's power (ADR §221; Falcon's throw).
         var yawRad = player.Yaw * (MathF.PI / 180f);
-        var pitchRad = player.Pitch * (MathF.PI / 180f);
+        var pitchRad = (player.Pitch + config.AngleOffset) * (MathF.PI / 180f);
         var cosPitch = MathF.Cos(pitchRad);
         var vx = -MathF.Sin(yawRad) * cosPitch * config.Power;
-        var vy = -MathF.Sin(pitchRad) * config.Power + LaunchUpwardVelocity;
+        var vy = -MathF.Sin(pitchRad) * config.Power;
         var vz = MathF.Cos(yawRad) * cosPitch * config.Power;
         return TrySpawn(config, player.RuntimeId, player.PositionX, player.PositionY + 1.52f, player.PositionZ, vx, vy, vz, online);
     }
