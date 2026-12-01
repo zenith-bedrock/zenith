@@ -4,17 +4,23 @@ using Zenith.World;
 namespace Zenith.Gameplay.Entities;
 
 /// <summary>
-/// How a walking actor moves through the world: one step if the terrain allows it, falling and landing, and the plain
-/// "walk toward a player, sliding around obstacles" chase. Target choice is <see cref="MobTargetSelector"/> (ADR §228); when to chase,
-/// how far and how fast is <see cref="MobChase"/>, from the pack (ADR §229). Terrain validity itself stays in <see cref="GroundMobMovement"/>.
+/// How a walking actor moves through the world: one step if the terrain allows it for a body <paramref name="bodyCells"/> cells tall,
+/// falling and landing. Target choice is <see cref="MobTargetSelector"/> (ADR §228); when to chase, how far and how fast is
+/// <see cref="MobChase"/>, from the pack (ADR §229), along a path (<see cref="MobNavigator"/>, ADR §231). Terrain validity itself stays
+/// in <see cref="GroundMobMovement"/>.
 /// </summary>
-sealed class GroundMobBody(World.World world, EntityRuntime stores)
+sealed class GroundMobBody(World.World world, EntityRuntime stores, int bodyCells = GroundMobMovement.DefaultBodyCells)
 {
+    public EntityRuntime Stores => stores;
+
+    /// <summary>How many cells tall the body is, as the mover and the path search check it (ADR §231).</summary>
+    public int BodyCells => bodyCells;
+
     /// <summary>Moves the actor to (<paramref name="x"/>, <paramref name="z"/>) if the terrain lets it; false (and no change) otherwise.</summary>
     public bool TryMove(EntityId id, float x, float z)
     {
         if (!stores.Positions.TryGet(id, out var pos)) return false;
-        if (!GroundMobMovement.TryMoveHorizontal(world, pos.X, pos.Y, pos.Z, x, z, out var resolvedY)) return false;
+        if (!GroundMobMovement.TryMoveHorizontal(world, pos.X, pos.Y, pos.Z, x, z, out var resolvedY, bodyCells)) return false;
         ref var p = ref stores.Positions.GetRef(id);
         p.X = x;
         p.Y = resolvedY;
@@ -77,24 +83,6 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores)
         return target;
     }
 
-    /// <summary>
-    /// One step of <paramref name="step"/> blocks toward <paramref name="target"/> while it is within <paramref name="maxRange"/> in 3D,
-    /// stopping when it is <paramref name="stopDistance"/> away horizontally: straight first, then sliding to either side when blocked;
-    /// turns the actor toward the way it moved. False when the target is out of range (no step is taken).
-    /// </summary>
-    public bool ChaseTarget(EntityId id, Player.Player target, float maxRange, float stopDistance, float step)
-    {
-        if (!stores.Positions.TryGet(id, out var pos)) return false;
-        if (!IsTargetValid(pos, target, maxRange, out _)) return false;
-
-        var dx = target.PositionX - pos.X;
-        var dz = target.PositionZ - pos.Z;
-        var length = MathF.Sqrt(dx * dx + dz * dz);
-        if (length <= stopDistance || length <= 0.01f) return true;
-        StepAlong(id, pos, dx / length, dz / length, MathF.Min(step, length - stopDistance));
-        return true;
-    }
-
     /// <summary>One step of at most <paramref name="step"/> blocks straight away from <paramref name="target"/>, until <paramref name="distance"/> blocks are covered.</summary>
     public void MoveAway(EntityId id, Player.Player target, float distance, float step)
     {
@@ -104,6 +92,14 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores)
         var length = MathF.Sqrt(dx * dx + dz * dz);
         if (length <= 0.01f || distance <= 0f) return;
         StepAlong(id, pos, dx / length, dz / length, MathF.Min(step, distance));
+    }
+
+    /// <summary>Turns the actor toward the way (<paramref name="dx"/>, <paramref name="dz"/>) it moves, at the usual turn rate.</summary>
+    public void TurnToward(EntityId id, float dx, float dz)
+    {
+        if (dx * dx + dz * dz <= 0.0001f || !stores.Positions.Has(id)) return;
+        ref var p = ref stores.Positions.GetRef(id);
+        p.Yaw = LookMath.MoveYawTowards(p.Yaw, LookMath.YawTowards(dx, dz), LookMath.DefaultMaxTurnDegreesPerTick);
     }
 
     /// <summary>Turns the actor toward <paramref name="target"/> without moving it.</summary>

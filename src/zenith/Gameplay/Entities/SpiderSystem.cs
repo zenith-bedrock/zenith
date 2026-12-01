@@ -29,12 +29,13 @@ sealed class SpiderSystem : MobSystem<SpiderState>
     /// <summary>The pack's movement and melee chase (ADR §229).</summary>
     private readonly MobChase _chase;
 
-    public SpiderSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
+    public SpiderSystem(
+        World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null, PathFinder? paths = null)
         : base(MobDefinitions.Spider, world, players, stores, itemPalette, random: random)
     {
-        _body = new GroundMobBody(world, stores);
+        _body = _mob.CreateBody();
         _targets = _mob.CreateTargetSelector(_body);
-        _chase = _mob.CreateChase(_body);
+        _chase = _mob.CreateChase(_body, paths);
     }
 
     internal IReadOnlyList<EntityId> Spiders => Entities;
@@ -45,9 +46,9 @@ sealed class SpiderSystem : MobSystem<SpiderState>
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
         // The attack goal runs while its target is within the follow range: it walks, looks and tries to hit (ADR §229, §230).
-        if (target is not null && _chase.Melee(id, target))
+        if (target is not null && _chase.Melee(id, target, clock))
             _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
-        _body.ApplyGravity(id);
+        _chase.ApplyGravity(id, clock);
     }
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>

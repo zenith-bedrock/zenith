@@ -41,12 +41,14 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     /// <summary>The blast routine; its <see cref="Explosion.Mobs"/> is wired at composition so a creeper hurts other species too.</summary>
     internal Explosion Explosion { get; }
 
-    public CreeperSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, EnvironmentChangePolicies environment, Random? random = null)
+    public CreeperSystem(
+        World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, EnvironmentChangePolicies environment,
+        Random? random = null, PathFinder? paths = null)
         : base(MobDefinitions.Creeper, world, players, stores, itemPalette, random: random, handledEvents: CreeperEvents)
     {
-        _body = new GroundMobBody(world, stores);
+        _body = _mob.CreateBody();
         _targets = _mob.CreateTargetSelector(_body);
-        _chase = _mob.CreateChase(_body);
+        _chase = _mob.CreateChase(_body, paths);
         _swell = Definition.Swell ?? throw new InvalidDataException($"{MobDefinitions.ResourceName}: '{Definition.Name}' has no swell.");
         Explosion = new Explosion(world, players, stores, environment, random ?? new Random());
     }
@@ -90,12 +92,13 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         {
             var keeps = target is not null && distanceSquared <= _swell.StopDistance * _swell.StopDistance && _body.CanSee(pos, _mob.EyeHeight, target);
             direction = keeps ? 1 : -1;
+            _chase.Stop(id); // the swell goal stops the navigation
             if (target is not null) _body.Face(id, target);
         }
         else
         {
             direction = -1;
-            if (target is not null) _chase.Melee(id, target);
+            if (target is not null) _chase.Melee(id, target, clock);
         }
 
         state = ref States.GetRef(id);
@@ -107,7 +110,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
             return;
         }
 
-        _body.ApplyGravity(id);
+        _chase.ApplyGravity(id, clock);
     }
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>

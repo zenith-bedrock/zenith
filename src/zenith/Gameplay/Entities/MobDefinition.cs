@@ -39,7 +39,8 @@ sealed record MobDefinition(
     TargetingProfile? Targeting = null,
     MovementProfile? Movement = null,
     HitKnockback? KnockbackRules = null,
-    SwellProfile? Swell = null)
+    SwellProfile? Swell = null,
+    NavigationProfile? Navigation = null)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -153,6 +154,25 @@ sealed record HitKnockback(float HorizontalPower, float VerticalPower, float Ver
 sealed record SwellProfile(float StartDistance, float StopDistance, int FuseTicks, float Power, float ChargedPower);
 
 /// <summary>
+/// How a walking species finds its way (ADR §231), the pack's navigation component as Falcon's <c>PathOptions</c> reads it: whether it
+/// climbs walls (<c>navigation.climb</c>), what it keeps away from (water, the sun, damaging blocks), whether it paths over water or
+/// swims, what it may do with doors, whether it may step up, the deepest drop it takes, and its <c>preferred_path</c> costs.
+/// </summary>
+sealed record NavigationProfile(
+    bool Climbs, bool AvoidWater, bool AvoidSun, bool AvoidDamageBlocks, bool CanPathOverWater, bool SwimsThroughWater,
+    bool CanPassDoors, bool CanOpenDoors, bool CanBreakDoors, bool CanJump, int MaxFallBlocks, PreferredPath? Preferred = null)
+{
+    /// <summary>A plain walker: Falcon's defaults (doors passable, steps allowed, drops of up to three blocks).</summary>
+    public static readonly NavigationProfile Walker = new(false, false, false, false, false, false, true, false, false, true, 3);
+}
+
+/// <summary>
+/// The pack's <c>minecraft:preferred_path</c> (ADR §231): what stepping onto each listed block costs, in blocks of walk, the cost of
+/// any other block, and of a step up.
+/// </summary>
+sealed record PreferredPath(float DefaultBlockCost, float JumpCost, IReadOnlyDictionary<string, float> BlockCosts);
+
+/// <summary>
 /// The horizontal push a landed hit gives a species: initial speed in blocks/tick (scaled down by <paramref name="Resistance"/>),
 /// the per-tick multiplier it fades by, and the resistance (0 none, 1 immune).
 /// </summary>
@@ -239,8 +259,9 @@ static class MobDefinitions
             var movement = entry.TryGetProperty("movement", out var movementElement) ? ParseMovement(name, movementElement) : null;
             var rules = entry.TryGetProperty("knockbackRules", out var rulesElement) ? ParseKnockbackRules(name, rulesElement) : null;
             var swell = entry.TryGetProperty("swell", out var swellElement) ? ParseSwell(name, swellElement) : null;
+            var navigation = entry.TryGetProperty("navigation", out var navigationElement) ? ParseNavigation(name, navigationElement) : null;
             if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath,
-                    ranged, targeting, movement, rules, swell)))
+                    ranged, targeting, movement, rules, swell, navigation)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -370,6 +391,26 @@ static class MobDefinitions
             !float.IsFinite(rules.HorizontalPower + rules.VerticalPower + rules.VerticalCap))
             throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible knockbackRules {rules}.");
         return rules;
+    }
+
+    private static NavigationProfile ParseNavigation(string name, JsonElement element)
+    {
+        bool Flag(string field) => element.GetProperty(field).GetBoolean();
+        PreferredPath? preferred = null;
+        if (element.TryGetProperty("preferredPath", out var path))
+        {
+            var costs = new Dictionary<string, float>(StringComparer.Ordinal);
+            foreach (var block in path.GetProperty("blockCosts").EnumerateObject()) costs[block.Name] = block.Value.GetSingle();
+            preferred = new PreferredPath(path.GetProperty("defaultBlockCost").GetSingle(), path.GetProperty("jumpCost").GetSingle(), costs);
+            if (preferred.DefaultBlockCost < 0f || preferred.JumpCost < 0f || costs.Values.Any(c => c < 0f))
+                throw new InvalidDataException($"{ResourceName}: '{name}' has a negative preferredPath cost.");
+        }
+
+        var profile = new NavigationProfile(Flag("climbs"), Flag("avoidWater"), Flag("avoidSun"), Flag("avoidDamageBlocks"), Flag("canPathOverWater"),
+            Flag("swims"), Flag("canPassDoors"), Flag("canOpenDoors"), Flag("canBreakDoors"), Flag("canJump"),
+            element.GetProperty("maxFallBlocks").GetInt32(), preferred);
+        if (profile.MaxFallBlocks < 0) throw new InvalidDataException($"{ResourceName}: '{name}' navigation maxFallBlocks must not be negative.");
+        return profile;
     }
 
     private static SwellProfile ParseSwell(string name, JsonElement element)

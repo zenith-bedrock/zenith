@@ -22,16 +22,18 @@ static class EntityModule
         var damage = new DamageDispatch(entities); // mob hits run the shared body stages from the mob bodies (ADR §191)
         var bodies = new LivingBodies(players, entities, damage);
 
-        var zombie = new ZombieSystem(world, players, entities, palette);
+        // One path finder for every walking species, so the per-tick search budget is the world's (ADR §231).
+        var paths = new PathFinder(world);
+        var zombie = new ZombieSystem(world, players, entities, palette, paths: paths);
         var minecart = new MinecartSystem(world, players, entities, palette);
         var cow = new CowSystem(world, players, entities, palette);
-        var spider = new SpiderSystem(world, players, entities, palette);
+        var spider = new SpiderSystem(world, players, entities, palette, paths: paths);
         var fish = new FishSystem(world, players, entities, palette);
-        var creeper = new CreeperSystem(world, players, entities, palette, s.EnvironmentPolicies);
+        var creeper = new CreeperSystem(world, players, entities, palette, s.EnvironmentPolicies, paths: paths);
         var enderman = new EndermanSystem(world, players, entities, palette);
-        var golem = new GolemSystem(world, players, entities, palette);
+        var golem = new GolemSystem(world, players, entities, palette, paths);
         var projectile = new ProjectileSystem(world, players, entities, damage, s.PlayerSpatial, bodies: bodies);
-        var skeleton = new SkeletonSystem(world, players, entities, projectile, palette);
+        var skeleton = new SkeletonSystem(world, players, entities, projectile, palette, paths: paths);
         var bat = new BatSystem(world, players, entities, palette);
         var villager = new VillagerSystem(world, players, entities, palette);
 

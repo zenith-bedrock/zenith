@@ -42,18 +42,18 @@ static class GroundMobMovement
     /// case limited to "exactly one block tall") before failing. <paramref name="resolvedY"/> equals
     /// <paramref name="y"/> unless a step-up was taken.
     /// </summary>
-    public static bool TryMoveHorizontal(World.World world, float x, float y, float z, float desiredX, float desiredZ, out float resolvedY)
+    public static bool TryMoveHorizontal(
+        World.World world, float x, float y, float z, float desiredX, float desiredZ, out float resolvedY, int bodyCells = DefaultBodyCells)
     {
         var feetY = (int)MathF.Floor(y);
-        if (IsClear(world, desiredX, feetY, desiredZ) && IsClear(world, desiredX, feetY + 1, desiredZ))
+        if (IsClear(world, desiredX, feetY, desiredZ, bodyCells))
         {
             resolvedY = y;
             return true;
         }
 
         var steppedFeetY = feetY + 1;
-        if (IsClear(world, desiredX, steppedFeetY, desiredZ) && IsClear(world, desiredX, steppedFeetY + 1, desiredZ) &&
-            IsClear(world, x, steppedFeetY, z) && IsClear(world, x, steppedFeetY + 1, z))
+        if (IsClear(world, desiredX, steppedFeetY, desiredZ, bodyCells) && IsClear(world, x, steppedFeetY, z, bodyCells))
         {
             resolvedY = steppedFeetY;
             return true;
@@ -62,6 +62,12 @@ static class GroundMobMovement
         resolvedY = y;
         return false;
     }
+
+    /// <summary>The cells a body occupies when its height is not given: feet and head, two.</summary>
+    public const int DefaultBodyCells = 2;
+
+    /// <summary>How many cells tall a body of <paramref name="height"/> blocks is: its collision box rounded up, at least one (ADR §231).</summary>
+    public static int BodyCellsFor(float height) => Math.Max(1, (int)MathF.Ceiling(height - 0.001f));
 
     /// <summary>
     /// Falcon's <c>MoveControl</c> (ADR §229): each tick a walking mob whose horizontal motion is at most
@@ -177,6 +183,12 @@ static class GroundMobMovement
                Blocks.CanSupportGroundActor(world.GetBlock(blockX, blockY - 1, blockZ));
     }
 
-    private static bool IsClear(World.World world, float x, int y, float z) =>
-        Blocks.CanOccupy(world.GetBlock((int)MathF.Floor(x), y, (int)MathF.Floor(z)));
+    private static bool IsClear(World.World world, float x, int y, float z, int cells)
+    {
+        var blockX = (int)MathF.Floor(x);
+        var blockZ = (int)MathF.Floor(z);
+        for (var cell = y; cell < y + cells; cell++)
+            if (!Blocks.CanOccupy(world.GetBlock(blockX, cell, blockZ))) return false;
+        return true;
+    }
 }

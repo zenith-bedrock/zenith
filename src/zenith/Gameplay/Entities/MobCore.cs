@@ -51,8 +51,26 @@ sealed class MobCore
     public MovementProfile Movement => Definition.Movement
         ?? throw new InvalidDataException($"{MobDefinitions.ResourceName}: '{Definition.Name}' has no movement.");
 
-    /// <summary>The species' chase toward a player (ADR §229), stopping where its body touches the player's.</summary>
-    public MobChase CreateChase(GroundMobBody body) => new(body, Movement, (Definition.CollisionBox.Width + PlayerWidth) * 0.5f);
+    /// <summary>How many cells tall the species' body is, from its pack collision box (ADR §231).</summary>
+    public int BodyCells => GroundMobMovement.BodyCellsFor(Definition.CollisionBox.Height);
+
+    /// <summary>The species' walking body, as tall as its collision box (ADR §231).</summary>
+    public GroundMobBody CreateBody() => new(_world, _stores, BodyCells);
+
+    /// <summary>
+    /// The species' chase toward a player (ADR §229), stopping where its body touches the player's, along paths from its pack
+    /// navigation (ADR §231) found by <paramref name="paths"/> (composition shares one between every species; a lone system gets its own).
+    /// A species that chases and has no navigation row is a data error.
+    /// </summary>
+    public MobChase CreateChase(GroundMobBody body, PathFinder? paths = null)
+    {
+        var navigation = Definition.Navigation
+            ?? throw new InvalidDataException($"{MobDefinitions.ResourceName}: '{Definition.Name}' has no navigation.");
+        // The re-path timer draws from its own random, so the species' seeded draws (a shot's spread) stay as they were.
+        var navigator = new MobNavigator(_world, _stores, body, paths ?? new PathFinder(_world), navigation, body.BodyCells, Movement.FollowRange,
+            Random.Shared);
+        return new(body, Movement, (Definition.CollisionBox.Width + PlayerWidth) * 0.5f, navigator);
+    }
 
     public ActorReplication Replication { get; }
 

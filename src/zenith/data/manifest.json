@@ -207,9 +207,9 @@
    "bedrock_version": "1.26.63.1"
   },
   "mobs.json": {
-   "sha256": "434f12aded36a067b4befd215327e02646f0e8b7aa1c1c9754661f81ab7a357f",
-   "bytes": 8329,
-   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor, collision_box, breathable, behavior.ranged_attack, behavior.nearest_attackable_target, follow_range, movement and the speed_multiplier of the goal each species walks with, behavior.melee_box_attack, apply_knockback_rules, behavior.swell and the exploding groups' explode, of the entity and component groups each species names); knockback push, death animation, which species choose targets from the pack, which goal moves and attacks for each species and the group it lives in are Zenith rules (ADR 187, 193, 220, 224, 228, 229, 230).",
+   "sha256": "c7f7602e5763ac1f32743db631c676e5b682246d631a1a2f72981cb1c7d0adc9",
+   "bytes": 14816,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor, collision_box, breathable, behavior.ranged_attack, behavior.nearest_attackable_target, follow_range, movement and the speed_multiplier of the goal each species walks with, behavior.melee_box_attack, apply_knockback_rules, behavior.swell and the exploding groups' explode, the navigation component, its annotations, behavior.flee_sun and preferred_path, of the entity and component groups each species names); knockback push, death animation, which species choose targets from the pack, which goal moves and attacks for each species and the group it lives in, and which species path, are Zenith rules (ADR 187, 193, 220, 224, 228, 229, 230, 231).",
    "bedrock_version": "1.26.63.1",
    "protocol": 2225
   },

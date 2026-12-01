@@ -245,5 +245,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 228 | [Target choice is the pack's `nearest_attackable_target`](0228-target-choice-is-the-packs-nearest-attackable-target.md) |
 | 229 | [Movement and chase are the pack's](0229-movement-and-chase-are-the-packs.md) |
 | 230 | [Melee, the creeper's swell and the golem's throw are the pack's](0230-melee-swell-and-the-golems-throw-are-the-packs.md) |
+| 231 | [Mobs walk a path from their pack's navigation](0231-mobs-walk-a-path-from-their-packs-navigation.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

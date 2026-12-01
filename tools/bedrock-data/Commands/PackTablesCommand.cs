@@ -105,7 +105,9 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(minecraft:attack; a range gives damage and damageMax), melee cooldownTicks, horizontalReach and fieldOfView " +
         "(behavior.melee_box_attack cooldown_time in ticks, 1 s by default, horizontal_reach, 0.8 by default, melee_fov, 90 by default; ADR 230), " +
         "knockbackRules (the first minecraft:apply_knockback_rules preset: horizontal and vertical power, vertical cap; ADR 230), swell " +
-        "(behavior.swell start and stop distances, and the minecraft:explode of the exploding and charged_exploding groups: fuse in ticks, power; ADR 230), knockback resistance (minecraft:knockback_resistance), lootTable " +
+        "(behavior.swell start and stop distances, and the minecraft:explode of the exploding and charged_exploding groups: fuse in ticks, power; ADR 230), " +
+        "navigation (ADR 231; which species path is Zenith's: the first of navigation.walk, generic and climb, its flags with their defaults, " +
+        "the open-door and break-door annotations, behavior.flee_sun as avoidSun, and minecraft:preferred_path's costs and fall limit, 3 by default), knockback resistance (minecraft:knockback_resistance), lootTable " +
         "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
         "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), breathable (minecraft:breathable: breathesAir, breathesWater, totalSupply in seconds, ADR 220), rangedAttack " +
         "(minecraft:behavior.ranged_attack, ADR 224; hardGroup is Zenith's), targeting (minecraft:behavior.nearest_attackable_target, ADR 228; " +
@@ -180,6 +182,9 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
 
             if (old["swell"] is not null)
                 row["swell"] = Swell(Require(entities, entityName + ".json"), groups, entityName, components);
+
+            if (old["navigation"] is not null)
+                row["navigation"] = Navigation(components, entityName);
 
             if (old["knockback"] is JsonObject knockback)
                 row["knockback"] = new JsonObject
@@ -417,6 +422,78 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             ["power"] = (double)explode["power"]!,
             ["chargedPower"] = (double)charged["power"]!,
         };
+    }
+
+    /// <summary>The walking navigation components, in the order Falcon's <c>PathOptions::read</c> looks for them.</summary>
+    private static readonly string[] WalkingNavigations = ["minecraft:navigation.walk", "minecraft:navigation.generic", "minecraft:navigation.climb"];
+
+    private static readonly string[] OtherNavigations =
+        ["minecraft:navigation.swim", "minecraft:navigation.fly", "minecraft:navigation.hover", "minecraft:navigation.float"];
+
+    /// <summary>The navigation flags no species Zenith runs may set: the tool fails a row whose component sets one (ADR 231).</summary>
+    private static readonly string[] UnreadNavigationFlags =
+        ["can_path_from_air", "can_breach", "can_walk_in_lava", "can_path_over_lava", "avoid_portals", "blocks_to_avoid"];
+
+    /// <summary>
+    /// How the species finds its way (ADR 231), as Falcon's <c>PathOptions::read</c> reads it: the first of <c>navigation.walk</c>,
+    /// <c>navigation.generic</c> and <c>navigation.climb</c> (climbs for the last), its flags with their defaults (can_pass_doors and
+    /// can_jump true, the rest false; swims is can_swim or is_amphibious), the open-door and break-door annotations, <c>behavior.flee_sun</c>
+    /// as avoid_sun, and <c>minecraft:preferred_path</c> (its block costs, jump cost and fall limit, 3 by default). A species with only
+    /// another navigation, or a flag Zenith does not read set, fails the run.
+    /// </summary>
+    private static JsonObject Navigation(JsonObject components, string entityName)
+    {
+        var name = WalkingNavigations.FirstOrDefault(n => components[n] is not null);
+        if (name is null)
+        {
+            var other = OtherNavigations.FirstOrDefault(n => components[n] is not null);
+            throw new InvalidDataException($"{entityName} has a navigation row but {(other is null ? "no navigation component" : "only " + other)}.");
+        }
+
+        var nav = components[name]!;
+        foreach (var flag in UnreadNavigationFlags)
+            if (nav[flag] is { } value && !(value is JsonValue v && v.TryGetValue<bool>(out var set) && !set))
+                throw new InvalidDataException($"{entityName}: {name} sets {flag}, which Zenith does not read (ADR 231).");
+
+        bool Flag(string key, bool fallback) => (bool?)nav[key] ?? fallback;
+        var row = new JsonObject
+        {
+            ["climbs"] = name == "minecraft:navigation.climb",
+            ["avoidWater"] = Flag("avoid_water", false),
+            ["avoidSun"] = Flag("avoid_sun", false) || components["minecraft:behavior.flee_sun"] is not null,
+            ["avoidDamageBlocks"] = Flag("avoid_damage_blocks", false),
+            ["canPathOverWater"] = Flag("can_path_over_water", false),
+            ["swims"] = Flag("can_swim", false) || Flag("is_amphibious", false),
+            ["canPassDoors"] = Flag("can_pass_doors", true),
+            ["canOpenDoors"] = Flag("can_open_doors", false) || components["minecraft:annotation.open_door"] is not null,
+            ["canBreakDoors"] = Flag("can_break_doors", false) || components["minecraft:annotation.break_door"] is not null,
+            ["canJump"] = Flag("can_jump", true),
+            ["maxFallBlocks"] = 3,
+        };
+
+        if (components["minecraft:preferred_path"] is { } preferred)
+        {
+            row["maxFallBlocks"] = (int)((double?)preferred["max_fall_blocks"] ?? 3);
+            var costs = new JsonObject();
+            foreach (var set in preferred["preferred_path_blocks"]?.AsArray() ?? [])
+            {
+                var cost = (double)(set!["cost"] ?? 0);
+                foreach (var block in set["blocks"]?.AsArray() ?? [])
+                {
+                    var blockName = block is JsonObject o ? (string)o["name"]! : (string)block!;
+                    if (!blockName.Contains(':')) blockName = "minecraft:" + blockName;
+                    costs.TryAdd(blockName, cost); // a block listed twice keeps its first cost, as Falcon's map does
+                }
+            }
+            row["preferredPath"] = new JsonObject
+            {
+                ["defaultBlockCost"] = (double)(preferred["default_block_cost"] ?? 0),
+                ["jumpCost"] = (double)(preferred["jump_cost"] ?? 0),
+                ["blockCosts"] = costs,
+            };
+        }
+
+        return row;
     }
 
     private static readonly string[] FilterGroups = ["any_of", "all_of", "AND", "OR"];

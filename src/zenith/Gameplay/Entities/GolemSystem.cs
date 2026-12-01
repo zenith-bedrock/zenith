@@ -37,11 +37,11 @@ sealed class GolemSystem : MobSystem<GolemState>
     private readonly MobChase _chase;
     private ulong _currentTick;
 
-    public GolemSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette)
+    public GolemSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, PathFinder? paths = null)
         : base(MobDefinitions.Golem, world, players, stores, itemPalette)
     {
-        _body = new GroundMobBody(world, stores);
-        _chase = _mob.CreateChase(_body);
+        _body = _mob.CreateBody();
+        _chase = _mob.CreateChase(_body, paths);
     }
 
     internal IReadOnlyList<EntityId> Golems => Entities;
@@ -53,10 +53,10 @@ sealed class GolemSystem : MobSystem<GolemState>
     {
         var target = FindProvokedTarget(id, online);
         // Its melee_box_attack: walk, look and hit, throwing the player with its apply_knockback_rules (ADR §229, §230).
-        if (target is not null && _chase.Melee(id, target))
+        if (target is not null && _chase.Melee(id, target, clock))
             _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
 
-        _body.ApplyGravity(id);
+        _chase.ApplyGravity(id, clock);
     }
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>
