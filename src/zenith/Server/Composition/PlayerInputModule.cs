@@ -25,7 +25,7 @@ static class PlayerInputModule
         s.Register(new PlayerSpatialIndexSystem(s.PlayerSpatial));
         // After movement (sneaking is this tick's) and before melee, entities and the world module, which consume what it submits:
         // checks held-stack claims and turns use-item requests into intents on the loop (ADR §183).
-        s.Register(new HeldActionSystem(s.World, s.ItemPalette, s.Buckets));
+        s.RegisterPerDimension(world => new HeldActionSystem(world, s.ItemPalette, s.Buckets)); // each dimension's players against their own world (ADR §301)
         // ItemUseOnActor player targets are resolved after movement established this tick's pose.
         s.Register(new PlayerMeleeSystem(s.Players, s.ItemPalette));
         // After movement (this tick's sneaking) and after a player's attack this tick, which lowers a raised shield first, as in BDS

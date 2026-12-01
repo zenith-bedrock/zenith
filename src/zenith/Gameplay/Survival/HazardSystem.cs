@@ -81,7 +81,7 @@ sealed class HazardSystem(
         Burn(body, sunlit, tick, online);
         if (!body.IsAlive) return;
 
-        if (Burning.TryContactDamage(world, body.Feet.X, body.Feet.Y, body.Feet.Z, tick, out var contactSource, out var contactDamage))
+        if (Burning.TryContactDamage(WorldOf(body), body.Feet.X, body.Feet.Y, body.Feet.Z, tick, out var contactSource, out var contactDamage))
         {
             body.Damage(contactSource, contactDamage, tick, online);
             if (!body.IsAlive) return;
@@ -90,7 +90,7 @@ sealed class HazardSystem(
         Freeze(body, tick, online);
         if (!body.IsAlive) return;
 
-        if (body.FluidAt(world, head: false) == FluidType.Lava && body.Body is { } lavaBody && !EffectRules.ImmuneToFire(lavaBody))
+        if (body.FluidAt(WorldOf(body), head: false) == FluidType.Lava && body.Body is { } lavaBody && !EffectRules.ImmuneToFire(lavaBody))
         {
             body.Damage(DamageSource.Lava, LavaDamage, tick, online);
             if (!body.IsAlive) return;
@@ -98,6 +98,9 @@ sealed class HazardSystem(
 
         Breathe(body, tick, online);
     }
+
+    /// <summary>The world a body stands in: a player's own dimension, a mob's the overworld (ADR §301).</summary>
+    private World.World WorldOf(Living body) => body.AsPlayer?.World ?? world;
 
     /// <summary>A Creative player: not alight, thawed, full breath.</summary>
     private static void Calm(Living body, IReadOnlyList<Player.Player> online)
@@ -125,7 +128,7 @@ sealed class HazardSystem(
         else
         {
             var (x, y, z) = body.Feet;
-            var contact = Burning.ContactAt(world, x, y, z, alight: before > 0);
+            var contact = Burning.ContactAt(WorldOf(body), x, y, z, alight: before > 0);
             if (contact == 0 && sunlit) contact = Burning.FireIgniteTicks;
             if (before == 0 && contact <= 0) return;
             remaining = Burning.Step(before, contact, tick, out hurt);
@@ -146,7 +149,7 @@ sealed class HazardSystem(
         else
         {
             var (x, y, z) = body.Feet;
-            var inSnow = Freezing.InPowderSnowAt(world, x, y, z);
+            var inSnow = Freezing.InPowderSnowAt(WorldOf(body), x, y, z);
             if (!inSnow && before == 0) return;
             var immune = body.AsPlayer is { } player && ArmorItems.WearsAnyLeather(items, player.Inventory);
             next = Freezing.Step(before, inSnow, immune, tick, out hurt);
@@ -167,7 +170,7 @@ sealed class HazardSystem(
         var breath = body.IsPlayer || breathOf is null ? Zenith.Gameplay.Entities.BreathProfile.Default : breathOf(body.AsMob);
         if (breath is null) return;
 
-        var underwater = body.FluidAt(world, head: true) == FluidType.Water;
+        var underwater = body.FluidAt(WorldOf(body), head: true) == FluidType.Water;
         var breathing = underwater
             ? breath.BreathesWater || (body.Body is { } b && b.Effects.LevelOf(EffectType.WaterBreathing) > 0)
             : breath.BreathesAir;

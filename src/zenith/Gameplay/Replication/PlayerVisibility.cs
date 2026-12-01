@@ -15,11 +15,11 @@ static class PlayerVisibility
             .Where(p => p.IsInGame && !ReferenceEquals(p, joiner))
             .ToArray();
 
-        // 1. Joiner vê peers já in-game
+        // 1. Joiner vê peers já in-game: everyone in the player list, only its own dimension's as actors (ADR §301)
         foreach (var peer in peers)
         {
             joiner.Client.Entity.SendPlayerListEntryOf(peer);
-            joiner.Client.Entity.SendPlayerActorOf(peer);
+            if (SameDimension(peer, joiner)) joiner.Client.Entity.SendPlayerActorOf(peer);
         }
 
         // 2. Peers recebem PlayerList(ADD joiner). The joining client has no AddPlayer(self),
@@ -30,8 +30,11 @@ static class PlayerVisibility
 
         // 3. Cada peer recebe AddPlayer(joiner) — não enviar AddPlayer de self pra self
         foreach (var peer in peers)
-            peer.Client.Entity.SendPlayerActorOf(joiner);
+            if (SameDimension(peer, joiner)) peer.Client.Entity.SendPlayerActorOf(joiner);
     }
+
+    /// <summary>Whether two players stand in the same dimension, so each has the other's actor (ADR §301).</summary>
+    public static bool SameDimension(Player.Player a, Player.Player b) => a.SharesDimensionWith(b);
 
     public static void AnnounceLeave(Player.Player leaving, IReadOnlyCollection<Player.Player> online)
     {
@@ -51,7 +54,7 @@ static class PlayerVisibility
     {
         foreach (var peer in online)
         {
-            if (!peer.IsInGame || ReferenceEquals(peer, subject)) continue;
+            if (!peer.IsInGame || ReferenceEquals(peer, subject) || !SameDimension(peer, subject)) continue;
             peer.Client.Entity.SendRemoveActor(subject.RuntimeId);
             peer.Client.Entity.SendPlayerActorOf(subject);
         }

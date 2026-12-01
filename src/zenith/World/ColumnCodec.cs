@@ -42,7 +42,7 @@ static class ColumnCodec
             column.ForEachEntity((lx, y, lz, entity) =>
             {
                 w.Write((byte)lx);
-                w.Write7BitEncodedInt(y - WorldColumn.MinY);
+                w.Write7BitEncodedInt(y - column.Height.MinY);
                 w.Write((byte)lz);
                 w.Write(entity.Type.Id);
                 var bytes = entity.Type.Encode(entity);
@@ -55,7 +55,7 @@ static class ColumnCodec
             {
                 w.Write((byte)fall.LocalX);
                 w.Write((byte)fall.LocalZ);
-                w.Write7BitEncodedInt(fall.OriginY - WorldColumn.MinY);
+                w.Write7BitEncodedInt(fall.OriginY - column.Height.MinY);
                 w.Write(KeyOf(palette, fall.BlockRuntimeId));
             }
 
@@ -67,8 +67,8 @@ static class ColumnCodec
 
     private static void WriteSections(BinaryWriter w, WorldColumn column, BlockLayer layer, BlockPalette palette)
     {
-        var present = new List<int>(WorldColumn.SectionCount);
-        for (var i = 0; i < WorldColumn.SectionCount; i++)
+        var present = new List<int>(column.SectionCount);
+        for (var i = 0; i < column.SectionCount; i++)
             if (column.SectionAt(i, layer) is { IsAllAir: false }) present.Add(i);
         w.Write7BitEncodedInt(present.Count);
         var cells = ArrayPool<ushort>.Shared.Rent(Section.Volume);
@@ -190,12 +190,13 @@ static class ColumnCodec
             for (var e = 0; e < entityCount; e++)
             {
                 var lx = r.ReadByte();
-                var y = r.Read7BitEncodedInt() + WorldColumn.MinY;
+                var y = r.Read7BitEncodedInt() + column.Height.MinY;
                 var lz = r.ReadByte();
                 var typeId = r.ReadString();
                 var length = r.Read7BitEncodedInt();
                 var bytes = r.ReadBytes(length);
                 if (bytes.Length != length) throw new InvalidDataException("Block entity data is truncated.");
+                if (lx >= 16 || lz >= 16 || !column.InRange(y)) throw new InvalidDataException("Block entity is outside its column.");
                 if (!BlockEntityTypes.TryGet(typeId, out var type))
                 {
                     if (lost is null) throw new InvalidDataException($"Unknown block entity type '{typeId}'.");
@@ -213,9 +214,9 @@ static class ColumnCodec
                 {
                     var lx = r.ReadByte();
                     var lz = r.ReadByte();
-                    var originY = r.Read7BitEncodedInt() + WorldColumn.MinY;
+                    var originY = r.Read7BitEncodedInt() + column.Height.MinY;
                     var key = r.ReadString();
-                    if (lx >= 16 || lz >= 16 || !WorldColumn.InRange(originY))
+                    if (lx >= 16 || lz >= 16 || !column.InRange(originY))
                         throw new InvalidDataException("Fall record is outside its column.");
                     if (!palette.TryGetByCanonicalKey(key, out var blockRuntimeId))
                     {
@@ -244,7 +245,7 @@ static class ColumnCodec
         for (var s = 0; s < sections; s++)
         {
             var index = r.ReadByte();
-            if (index >= WorldColumn.SectionCount) throw new InvalidDataException($"Section index {index} out of range.");
+            if (index >= column.SectionCount) throw new InvalidDataException($"Section index {index} out of range.");
             var bits = r.ReadByte();
             var entries = r.Read7BitEncodedInt();
             if (entries is < 1 or > Section.Volume) throw new InvalidDataException($"Bad palette size {entries}.");

@@ -157,7 +157,7 @@ sealed class LightningSystem : IGameSystem
         x = originX + lx;
         y = surfaceY + 1;
         z = originZ + lz;
-        return y <= WorldColumn.MaxY && _world.Environment.IsRainingAt(x, y, z);
+        return y <= _world.Height.MaxY && _world.Environment.IsRainingAt(x, y, z);
     }
 
     private void SpreadBoltFire(int x, int y, int z, IReadOnlyList<Player.Player> online, ulong currentTick)

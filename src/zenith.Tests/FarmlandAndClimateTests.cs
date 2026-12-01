@@ -46,7 +46,7 @@ public sealed class FarmlandAndClimateTests
             for (var z = 0; z < 16; z++)
             {
                 world.SetBlock(x, floorY, z, Blocks.Stone);
-                for (var y = floorY + 1; y <= WorldColumn.MaxY; y++)
+                for (var y = floorY + 1; y <= DimensionHeight.Overworld.MaxY; y++)
                     world.SetBlock(x, y, z, Blocks.Air);
             }
 
@@ -139,7 +139,7 @@ public sealed class FarmlandAndClimateTests
         await fx.World.GetOrCreateColumnAsync(0, 0);
         for (var x = 0; x < 16; x++)
             for (var z = 0; z < 16; z++)
-                for (var y = 60; y <= WorldColumn.MaxY; y++)
+                for (var y = 60; y <= DimensionHeight.Overworld.MaxY; y++)
                     fx.World.SetBlock(x, y, z, Blocks.Air);
 
         var wetFarmland = Blocks.Farmland;
@@ -216,7 +216,7 @@ public sealed class FarmlandAndClimateTests
         await fx.World.GetOrCreateColumnAsync(0, 0);
         for (var x = 0; x < 16; x++)
             for (var z = 0; z < 16; z++)
-                for (var y = 60; y <= WorldColumn.MaxY; y++)
+                for (var y = 60; y <= DimensionHeight.Overworld.MaxY; y++)
                     fx.World.SetBlock(x, y, z, Blocks.Air);
 
         var behavior = new FarmlandBehavior();
@@ -320,7 +320,7 @@ public sealed class FarmlandAndClimateTests
         // Carve a 1-block pond at (8, 99, 8) over a stone floor surrounded by stone shores; verify water section itself has zero random-tickable cells.
         hills.SetBlock(8, 98, 8, Blocks.Stone);
         hills.SetBlock(8, 99, 8, Blocks.Water);
-        var pondSectionIndex = (99 - WorldColumn.MinY) >> 4;
+        var pondSectionIndex = (99 - DimensionHeight.Overworld.MinY) >> 4;
         var pondSection = col.SectionAt(pondSectionIndex)!;
         Assert.Equal(0, pondSection.RandomTickableCount);
         Assert.Equal(0, col.RandomTickMask & (1 << pondSectionIndex));

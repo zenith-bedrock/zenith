@@ -44,10 +44,45 @@ sealed record ServerServices(
     FurnaceFuels FurnaceFuels,
     Zenith.Gameplay.Commands.CommandRuntime Commands)
 {
-    /// <summary>Registers <paramref name="system"/> on the loop under the timing name its class declares with <see cref="GameSystemAttribute"/>.</summary>
-    public void Register(IGameSystem system) =>
-        Loop.Register(system, Diagnostics.System(GameSystemAttribute.NameOf(system.GetType())
-            ?? throw new InvalidOperationException($"{system.GetType().Name} is registered as a game system but has no [GameSystem(\"name\")].")));
+    /// <summary>
+    /// When set, every <see cref="Register"/> runs its system with only the players of this dimension (ADR §301): the entity module
+    /// registers under the overworld, where its actors live. Set with <c>with</c> for one module; the composition's own copy has none.
+    /// </summary>
+    public World.World? Scope { get; init; }
+
+    /// <summary>
+    /// Registers <paramref name="system"/> on the loop under the timing name its class declares with <see cref="GameSystemAttribute"/>,
+    /// scoped to <see cref="Scope"/> when there is one.
+    /// </summary>
+    public void Register(IGameSystem system)
+    {
+        if (Scope is { } scope) RegisterScoped(system, scope);
+        else RegisterUnscoped(system);
+    }
+
+    /// <summary>Registers <paramref name="system"/> for every online player, whatever <see cref="Scope"/> says.</summary>
+    public void RegisterUnscoped(IGameSystem system) => Loop.Register(system, Diagnostics.System(NameOf(system)));
+
+    /// <summary>
+    /// Registers one instance of a world system per dimension of the level, the overworld first, each ticked with only the players
+    /// standing in its dimension (ADR §301). The instances sit together, so the module's order holds within every dimension.
+    /// </summary>
+    public void RegisterPerDimension<T>(Func<World.World, T> create) where T : IGameSystem
+    {
+        foreach (var dimension in World.Level.Dimensions)
+            RegisterScoped(create(dimension), dimension);
+    }
+
+    /// <summary>
+    /// The instances of one system share its timing (the diagnostics layout has one metric per system class): a sample is one
+    /// dimension's tick of it.
+    /// </summary>
+    private void RegisterScoped(IGameSystem system, World.World dimension) =>
+        Loop.Register(new DimensionScopedSystem(system, dimension), Diagnostics.System(NameOf(system)));
+
+    private static string NameOf(IGameSystem system) =>
+        GameSystemAttribute.NameOf(system.GetType())
+        ?? throw new InvalidOperationException($"{system.GetType().Name} is registered as a game system but has no [GameSystem(\"name\")].");
 }
 
 /// <summary>
@@ -80,7 +115,8 @@ static class GameplayComposition
     public static WorldModule Register(ServerServices services)
     {
         Run(PlayerInputModule.Name, () => PlayerInputModule.Register(services));
-        var entities = Run(EntityModule.Name, () => EntityModule.Register(services));
+        // Actors live in the overworld (ADR §301): the entity systems see, target and replicate to its players only.
+        var entities = Run(EntityModule.Name, () => EntityModule.Register(services with { Scope = services.World.Level.Overworld }));
         var world = new WorldModule(entities);
         Run(WorldModule.Name, () => world.Register(services));
 

@@ -65,7 +65,7 @@ sealed class RandomTickSystem : IGameSystem
             mask &= mask - 1;
             if (column.SectionAt(sectionIndex) is not { } section) continue;
 
-            var originY = WorldColumn.MinY + ChunkMath.ChunkOrigin(sectionIndex);
+            var originY = column.Height.MinY + ChunkMath.ChunkOrigin(sectionIndex);
             for (var n = 0; n < _speed; n++)
             {
                 var cell = _random.Next(Section.Volume);

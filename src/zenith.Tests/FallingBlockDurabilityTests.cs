@@ -73,7 +73,7 @@ public sealed class FallingBlockDurabilityTests
         public int Count(int block)
         {
             var found = 0;
-            for (var y = WorldColumn.MinY; y <= WorldColumn.MaxY; y++)
+            for (var y = DimensionHeight.Overworld.MinY; y <= DimensionHeight.Overworld.MaxY; y++)
                 if (World.GetBlock(X, y, Z) == block) found++;
             return found;
         }
@@ -144,7 +144,7 @@ public sealed class FallingBlockDurabilityTests
         // A block still sitting at its origin was never re-queued (that queue is memory only); it is still one block.
         static int placedAt(Rig r)
         {
-            for (var y = WorldColumn.MinY; y <= WorldColumn.MaxY; y++)
+            for (var y = DimensionHeight.Overworld.MinY; y <= DimensionHeight.Overworld.MaxY; y++)
                 if (r.World.GetBlock(X, y, Z) == Blocks.Sand) return y;
             return int.MinValue;
         }
@@ -266,7 +266,7 @@ public sealed class FallingBlockDurabilityTests
         first.TickUntilQuiet();
         second.TickUntilQuiet();
 
-        for (var y = WorldColumn.MinY; y <= WorldColumn.MaxY; y++)
+        for (var y = DimensionHeight.Overworld.MinY; y <= DimensionHeight.Overworld.MaxY; y++)
             Assert.Equal(first.World.GetBlock(X, y, Z), second.World.GetBlock(X, y, Z));
     }
 
@@ -373,7 +373,7 @@ public sealed class FallingBlockDurabilityTests
     {
         var rig = SandAtOrigin();
         rig.Tick();
-        for (var y = Rest; y <= WorldColumn.MaxY; y++) rig.World.SetBlock(X, y, Z, Blocks.Stone); // the whole column above the ground, filled
+        for (var y = Rest; y <= DimensionHeight.Overworld.MaxY; y++) rig.World.SetBlock(X, y, Z, Blocks.Stone); // the whole column above the ground, filled
 
         for (var i = 0; i < 3 * GravitySystem.StuckRetryTicks; i++) rig.Tick();
 
@@ -390,10 +390,10 @@ public sealed class FallingBlockDurabilityTests
         Assert.Single(rebooted.Column.PendingFalls);
 
         // Room appears: it lands within one retry period.
-        rebooted.World.SetBlock(X, WorldColumn.MaxY, Z, Blocks.Air);
+        rebooted.World.SetBlock(X, DimensionHeight.Overworld.MaxY, Z, Blocks.Air);
         for (var i = 0; i < GravitySystem.StuckRetryTicks + 1; i++) rebooted.Tick();
         Assert.True(rebooted.IsQuiet());
-        Assert.Equal(Blocks.Sand, rebooted.World.GetBlock(X, WorldColumn.MaxY, Z));
+        Assert.Equal(Blocks.Sand, rebooted.World.GetBlock(X, DimensionHeight.Overworld.MaxY, Z));
         Assert.Empty(rebooted.Column.PendingFalls);
     }
 
@@ -401,9 +401,9 @@ public sealed class FallingBlockDurabilityTests
     public void Falling_into_the_void_is_the_one_exit_and_it_clears_the_record_with_it()
     {
         var rig = Rig.Boot(new InMemoryChunkStorage());
-        for (var y = WorldColumn.MinY; y <= Ground; y++) rig.World.SetBlock(X, y, Z, Blocks.Air);
-        rig.World.SetQuietly(X, WorldColumn.MinY + 4, Z, Blocks.Sand);
-        rig.World.GravityPending.TryEnqueue(X, WorldColumn.MinY + 4, Z);
+        for (var y = DimensionHeight.Overworld.MinY; y <= Ground; y++) rig.World.SetBlock(X, y, Z, Blocks.Air);
+        rig.World.SetQuietly(X, DimensionHeight.Overworld.MinY + 4, Z, Blocks.Sand);
+        rig.World.GravityPending.TryEnqueue(X, DimensionHeight.Overworld.MinY + 4, Z);
         rig.Save();
 
         rig.TickUntilQuiet();

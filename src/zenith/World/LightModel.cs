@@ -82,7 +82,7 @@ static class LightModel
     /// <summary>Whether nothing but clear air above the cell blocks the sky (water and leaves do not count as clear).</summary>
     public static bool SeesSky(World world, int x, int y, int z)
     {
-        for (var up = y + 1; up <= WorldColumn.MaxY; up++)
+        for (var up = y + 1; up <= world.Height.MaxY; up++)
         {
             if (!world.TryGetBlock(x, up, z, out var block)) return false;
             if (FilterOf(block) != 0) return false;
@@ -95,7 +95,7 @@ static class LightModel
     private static int SkySource(World world, int x, int y, int z)
     {
         var level = Max;
-        for (var up = y + 1; up <= WorldColumn.MaxY; up++)
+        for (var up = y + 1; up <= world.Height.MaxY; up++)
         {
             if (!world.TryGetBlock(x, up, z, out var block)) return 0;
             var filter = FilterOf(block);

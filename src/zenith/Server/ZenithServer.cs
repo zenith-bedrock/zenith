@@ -34,7 +34,7 @@ class ZenithServer
     private readonly ILogger _logger;
     private readonly GameSessionHost _sessionHost;
     private readonly IReadOnlyList<IGameTransport> _transports;
-    private readonly GravitySystem _gravity;
+    private readonly IReadOnlyList<GravitySystem> _gravities;
     private readonly RuntimeTelemetry _telemetry;
     private readonly AsyncLogSink _logSink;
     private readonly TextWriter? _logFileWriter;
@@ -138,7 +138,7 @@ class ZenithServer
 
             Context = runtime.Context;
             GameLoop = runtime.Loop;
-            _gravity = worldModule.Gravity;
+            _gravities = worldModule.Gravities;
             var players = runtime.Players;
             var clock = runtime.Clock;
             var entities = runtime.Entities;
@@ -451,7 +451,7 @@ class ZenithServer
             // Settle in-flight sand/gravel into overlays before LevelDB flush (ADR §57).
             try
             {
-                _gravity.SettleAllPending();
+                foreach (var gravity in _gravities) gravity.SettleAllPending();
             }
             catch (Exception ex)
             {

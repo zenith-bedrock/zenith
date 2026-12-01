@@ -191,7 +191,7 @@ sealed class BlockEditSystem : IGameSystem
         if (IsPlaceObstructedByPlayers(player, edit.X, edit.Y, edit.Z, online))
             return RejectPlace(player, edit);
 
-        if (!World.WorldColumn.InRange(edit.Y))
+        if (!_world.Height.Contains(edit.Y))
         {
             player.World.Logger?.Debug(
                 $"Place refused (outside the world's height) for {player.Username} @ {edit.X},{edit.Y},{edit.Z}");
@@ -203,7 +203,7 @@ sealed class BlockEditSystem : IGameSystem
         var placedId = edit.BlockRuntimeId;
         _extra.Clear();
         BlockShapes.OnPlaced(_world, edit.X, edit.Y, edit.Z, placedId, _extra);
-        _extra.RemoveAll(write => !World.WorldColumn.InRange(write.Y));
+        _extra.RemoveAll(write => !_world.Height.Contains(write.Y));
         var decision = Evaluate(player, BlockEditKind.Place, edit, existing);
         if (!decision.IsAllowed)
             return DenyPlace(player, edit, decision);
@@ -280,7 +280,7 @@ sealed class BlockEditSystem : IGameSystem
         // Plan the whole edit (a door takes its other half along) without touching anything, and let the policies judge it.
         _extra.Clear();
         BlockShapes.OnRemoved(_world, edit.X, edit.Y, edit.Z, previous, _extra);
-        _extra.RemoveAll(write => !World.WorldColumn.InRange(write.Y));
+        _extra.RemoveAll(write => !_world.Height.Contains(write.Y));
         var decision = Evaluate(player, BlockEditKind.Break, edit, previous);
         if (!decision.IsAllowed)
             return DenyBreak(player, online, edit, decision);
@@ -529,7 +529,7 @@ sealed class BlockEditSystem : IGameSystem
 
         var before = _world.GetBlock(edit.X, edit.Y, edit.Z);
         if ((before != Blocks.Dirt && before != Blocks.GrassBlock) ||
-            (edit.Y < World.WorldColumn.MaxY && !Blocks.IsAir(_world.GetBlock(edit.X, edit.Y + 1, edit.Z))))
+            (edit.Y < _world.Height.MaxY && !Blocks.IsAir(_world.GetBlock(edit.X, edit.Y + 1, edit.Z))))
         {
             ResyncCellToBreaker(player, edit.X, edit.Y, edit.Z);
             return false;

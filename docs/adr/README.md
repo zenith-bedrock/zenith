@@ -245,5 +245,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 228 | [Target choice is the pack's `nearest_attackable_target`](0228-target-choice-is-the-packs-nearest-attackable-target.md) |
 | 229 | [Movement and chase are the pack's](0229-movement-and-chase-are-the-packs.md) |
 | 300 | [The storage format names the dimension, a 64-bit seed and a generator version](0300-the-storage-format-names-the-dimension-seed-and-generator.md) |
+| 301 | [The level holds a world per dimension, each with its own height, and the world's systems run per dimension](0301-the-level-holds-a-world-per-dimension.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

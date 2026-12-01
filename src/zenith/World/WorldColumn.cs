@@ -3,8 +3,8 @@ using Zenith.Binary;
 namespace Zenith.World;
 
 /// <summary>
-/// One 16×16 column of the world, owned by <see cref="World"/> while it is resident (ADR §167): 24 sections from
-/// <see cref="MinY"/> up, a biome, and the <see cref="BlockEntity"/> of every cell that has one. It is born complete —
+/// One 16×16 column of the world, owned by <see cref="World"/> while it is resident (ADR §167): one section per 16 blocks of
+/// its dimension's <see cref="Height"/> (ADR §301), a biome, and the <see cref="BlockEntity"/> of every cell that has one. It is born complete —
 /// generated from terrain or decoded from storage — and published once; afterwards only the GameLoop writes it.
 /// <para/>
 /// What a client receives (<see cref="GetWire"/>) is serialised from the live sections, so a late joiner sees every edit
@@ -12,18 +12,14 @@ namespace Zenith.World;
 /// </summary>
 sealed class WorldColumn
 {
-    public const int MinY = -64;
-    public const int SectionCount = 24;
-    public const int MaxY = MinY + SectionCount * Section.Edge - 1;
-    private const int MinSectionIndex = MinY >> ChunkMath.ChunkSizeShift;
     private const int BiomeNetworkBorderBlocksEmpty = 0;
     private const byte BiomePaletteHeader = 1;
 
-    private readonly Section?[] _sections = new Section?[SectionCount];
+    private readonly Section?[] _sections;
 
     // The liquid layer (Bedrock's block layer 1, ADR §189): water held inside the block of the main layer. Sparse: a section exists only
     // once one of its cells has held something there.
-    private readonly Section?[] _liquid = new Section?[SectionCount];
+    private readonly Section?[] _liquid;
     private readonly Dictionary<int, BlockEntity> _entities = new();
     private readonly Lock _wireGate = new();
     private int _editVersion;
@@ -36,11 +32,20 @@ sealed class WorldColumn
         Coord = coord;
         DimensionId = dimensionId;
         BiomeNetworkId = biomeNetworkId;
+        Height = DimensionHeight.Of(dimensionId);
+        _sections = new Section?[Height.SectionCount];
+        _liquid = new Section?[Height.SectionCount];
     }
 
     public ChunkCoord Coord { get; }
     public int DimensionId { get; }
     public int BiomeNetworkId { get; }
+
+    /// <summary>The vertical range of this column: its dimension's (ADR §301).</summary>
+    public DimensionHeight Height { get; }
+
+    /// <summary>How many section slots the column has (its dimension's height in sections).</summary>
+    public int SectionCount => _sections.Length;
 
     /// <summary>Edited since it was generated or loaded, so storage no longer matches it.</summary>
     public bool IsDirty => _dirty;
@@ -66,10 +71,10 @@ sealed class WorldColumn
         else _randomTickMask &= ~(1 << index);
     }
 
-    public Section? SectionAt(int index) => (uint)index < SectionCount ? _sections[index] : null;
+    public Section? SectionAt(int index) => (uint)index < (uint)_sections.Length ? _sections[index] : null;
 
     public Section? SectionAt(int index, BlockLayer layer) =>
-        (uint)index >= SectionCount ? null : layer == BlockLayer.Main ? _sections[index] : _liquid[index];
+        (uint)index >= (uint)_sections.Length ? null : layer == BlockLayer.Main ? _sections[index] : _liquid[index];
 
     /// <summary>Install a section while the column is still being built (generation, decode) — never on a published column.</summary>
     public void SetSection(int index, Section section)
@@ -96,14 +101,14 @@ sealed class WorldColumn
         }
     }
 
-    public static bool InRange(int y) => y is >= MinY and <= MaxY;
+    public bool InRange(int y) => Height.Contains(y);
 
     public int Get(int x, int y, int z) => Get(x, y, z, BlockLayer.Main);
 
     public int Get(int x, int y, int z, BlockLayer layer)
     {
         if (!InRange(y)) return Blocks.Air;
-        var section = (layer == BlockLayer.Main ? _sections : _liquid)[(y - MinY) >> ChunkMath.ChunkSizeShift];
+        var section = (layer == BlockLayer.Main ? _sections : _liquid)[Height.SectionIndexOf(y)];
         return section is null ? Blocks.Air : section.Get(ChunkMath.ToLocal(x), ChunkMath.ToLocal(y), ChunkMath.ToLocal(z));
     }
 
@@ -114,7 +119,7 @@ sealed class WorldColumn
     public bool Set(int x, int y, int z, int runtimeId, BlockLayer layer)
     {
         if (!InRange(y)) return false;
-        var index = (y - MinY) >> ChunkMath.ChunkSizeShift;
+        var index = Height.SectionIndexOf(y);
         var sections = layer == BlockLayer.Main ? _sections : _liquid;
         var section = sections[index];
         if (section is null)
@@ -136,8 +141,8 @@ sealed class WorldColumn
     public int EntityCount => _entities.Count;
 
     /// <summary>Y above the floor, then z, then x: unlike a section cell index, y here spans the whole column.</summary>
-    private static int EntityKey(int x, int y, int z) =>
-        ((y - MinY) << EntityYShift) | (ChunkMath.ToLocal(z) << ChunkMath.ChunkSizeShift) | ChunkMath.ToLocal(x);
+    private int EntityKey(int x, int y, int z) =>
+        ((y - Height.MinY) << EntityYShift) | (ChunkMath.ToLocal(z) << ChunkMath.ChunkSizeShift) | ChunkMath.ToLocal(x);
 
     private const int EntityYShift = 2 * ChunkMath.ChunkSizeShift;
 
@@ -162,7 +167,7 @@ sealed class WorldColumn
     {
         foreach (var (key, entity) in _entities)
             {
-            visitor(ChunkMath.ToLocal(key), (key >> EntityYShift) + MinY, ChunkMath.ToLocal(key >> ChunkMath.ChunkSizeShift), entity);
+            visitor(ChunkMath.ToLocal(key), (key >> EntityYShift) + Height.MinY, ChunkMath.ToLocal(key >> ChunkMath.ChunkSizeShift), entity);
         }
     }
 
@@ -214,7 +219,7 @@ sealed class WorldColumn
     private WirePayload BuildWire(int version)
     {
         var highest = 0;
-        for (var i = SectionCount - 1; i >= 0; i--)
+        for (var i = _sections.Length - 1; i >= 0; i--)
         {
             if (_sections[i] is not { IsAllAir: false } && _liquid[i] is not { IsAllAir: false }) continue;
             highest = i;
@@ -223,9 +228,10 @@ sealed class WorldColumn
 
         var writer = new BinaryStream();
         for (var i = 0; i <= highest; i++)
-            SubChunkWire.Write(ref writer, _sections[i], _liquid[i], MinSectionIndex + i);
+            SubChunkWire.Write(ref writer, _sections[i], _liquid[i], Height.MinSectionIndex + i);
 
-        for (var i = 0; i < SectionCount; i++)
+        // One biome section per section of the dimension: the client reads exactly its range (ADR §301).
+        for (var i = 0; i < _sections.Length; i++)
         {
             writer.WriteByte(BiomePaletteHeader);
             writer.WriteVarInt(BiomeNetworkId);

@@ -110,8 +110,8 @@ public sealed class BlockLayerTests
         var before = column.GetWire();
         Assert.Equal(1, FirstSubChunkLayers(before));
 
-        fx.World.SetBlock(X, WorldColumn.MinY, Z, Block("minecraft:oak_fence"));
-        Assert.True(fx.World.TrySetLiquid(X, WorldColumn.MinY, Z, Water));
+        fx.World.SetBlock(X, DimensionHeight.Overworld.MinY, Z, Block("minecraft:oak_fence"));
+        Assert.True(fx.World.TrySetLiquid(X, DimensionHeight.Overworld.MinY, Z, Water));
         var after = column.GetWire();
         Assert.True(after.Version > before.Version);
         Assert.Equal(2, FirstSubChunkLayers(after));

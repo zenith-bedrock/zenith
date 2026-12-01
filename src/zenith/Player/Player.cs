@@ -57,6 +57,12 @@ class Player
     /// <summary>The dimension this player is in (ADR §192); gameplay resolves positions and storage against it.</summary>
     public World.World World => _level ?? throw new InvalidOperationException($"Player '{Username}' was created without a world.");
 
+    /// <summary>Whether this player stands in <paramref name="world"/> (false for a player made without one).</summary>
+    public bool IsIn(World.World world) => ReferenceEquals(_level, world);
+
+    /// <summary>Whether both players stand in the same dimension (ADR §301).</summary>
+    public bool SharesDimensionWith(Player other) => ReferenceEquals(_level, other._level);
+
     /// <summary>The level the player plays in: its game rules, difficulty and weather (ADR §192).</summary>
     public World.Level Level => World.Level;
 

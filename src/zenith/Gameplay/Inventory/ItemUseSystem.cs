@@ -83,7 +83,16 @@ sealed class ItemUseSystem : IGameSystem
         }
 
         if (ItemCapabilities.TryPlanThrow(_itemPalette, held.Id, out var throwPlan))
+        {
+            // Projectiles live in the overworld's actors only (ADR §301): one thrown elsewhere would fly through the overworld.
+            if (_world.Dimension.WireId != World.Dimension.OverworldWireId)
+            {
+                player.Client.Inventory.SendInventoryContent(player.Inventory);
+                return;
+            }
+
             ApplyThrow(player, in use, in throwPlan, online);
+        }
     }
 
     private void ApplyGlassBottle(Player.Player player, in ItemUseIntent use, InventorySlot held, IReadOnlyList<Player.Player> online)

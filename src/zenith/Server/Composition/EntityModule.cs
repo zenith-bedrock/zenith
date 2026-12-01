@@ -56,7 +56,8 @@ static class EntityModule
         // What the world does to every living body, players and mobs alike (ADR §191): fish are aquatic, zombies and skeletons undead.
         // What each mob breathes is its species' pack minecraft:breathable (ADR §220).
         ISpecies[] breathers = [zombie, minecart, skeleton, cow, creeper, enderman, bat, spider, villager, golem, fish];
-        s.Register(new HazardSystem(bodies, world, palette, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id),
+        // Unscoped: it judges every player against its own dimension, and the mobs against theirs (ADR §301).
+        s.RegisterUnscoped(new HazardSystem(bodies, world, palette, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id),
             breathOf: id => Array.Find(breathers, sp => sp.Owns(id))?.Definition.Breath));
         var transients = new TransientActorSystem(players, entities, bodies);
         s.Register(transients);

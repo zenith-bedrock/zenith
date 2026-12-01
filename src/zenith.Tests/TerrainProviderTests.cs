@@ -10,7 +10,7 @@ public class TerrainProviderTests
     /// <summary>A terrain with one recognisable layer: dirt at Y=0, air everywhere else.</summary>
     private sealed class MarkerTerrain : ITerrainProvider
     {
-        public const int DirtLayerSection = (0 - WorldColumn.MinY) >> 4;
+        public static readonly int DirtLayerSection = (0 - DimensionHeight.Overworld.MinY) >> 4;
 
         public TerrainColumn GetBaseColumn(int chunkX, int chunkZ)
         {
@@ -22,7 +22,7 @@ public class TerrainProviderTests
                 for (var z = 0; z < 16; z++)
                     ids[Section.IndexOf(x, 0, z)] = Blocks.Dirt;
 
-            var sections = new Section?[WorldColumn.SectionCount];
+            var sections = new Section?[DimensionHeight.Overworld.SectionCount];
             sections[DirtLayerSection] = Section.FromIds(ids);
             return new TerrainColumn(sections, BiomeNetworkId: 1);
         }
