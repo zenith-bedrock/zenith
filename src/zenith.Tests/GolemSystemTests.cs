@@ -135,7 +135,9 @@ public sealed class GolemSystemTests
         var id = system.SpawnGolem(player.PositionX + 1.5f, player.PositionY, player.PositionZ);
         Assert.True(system.TryApplyDamage(id, DamageSource.MeleeFrom(player.RuntimeId), 1f, fx.Players.Online, fx.Clock.CurrentTick));
 
-        for (var i = 0; i < MobDefinitions.Golem.Melee!.CooldownTicks && player.Health >= 20f; i++)
+        // The golem walks to the player on a path whose re-path timer is random (4–11 ticks, ADR §231), so the first hit can land after
+        // one cooldown: the bound is the cooldown plus the longest re-path wait, twice over, not the cooldown alone.
+        for (var i = 0; i < MobDefinitions.Golem.Melee!.CooldownTicks + 2 * 11 && player.Health >= 20f; i++)
         {
             fx.Clock.AdvanceBy(1);
             system.Tick(fx.Clock, fx.Players.Online);
