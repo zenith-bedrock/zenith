@@ -21,7 +21,7 @@ public class DimensionIdAlignmentTests
     {
         Blocks.EnsureLoaded();
         var world = new World.World(new InMemoryChunkStorage(), terrain: FlatTerrainProvider.Instance);
-        Assert.Equal(DimensionId.Overworld, world.Overworld.WireId);
+        Assert.Equal(DimensionId.Overworld, world.Dimension.WireId);
         var col = await world.GetOrCreateColumnAsync(0, 0);
         Assert.Equal(DimensionId.Overworld, col.DimensionId);
     }

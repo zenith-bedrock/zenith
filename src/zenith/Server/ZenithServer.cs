@@ -119,8 +119,8 @@ class ZenithServer
             if (_chunkStorage is IDisposable storage) startupCleanup.Push(storage.Dispose);
             var worldIdentity = WorldIdentity.Reconcile(
                 _chunkStorage, new WorldMetadata(config.World.Terrain, config.World.Seed), serverLogger);
-            var terrain = TerrainProviders.Create(worldIdentity.Terrain, worldIdentity.Seed, diagnostics.Worldgen);
-            serverLogger.Info($"world.terrain={worldIdentity.Terrain} seed={worldIdentity.Seed}");
+            var terrain = TerrainProviders.Create(worldIdentity.Terrain, worldIdentity.Seed, worldIdentity.GeneratorVersion, diagnostics.Worldgen);
+            serverLogger.Info($"world.terrain={worldIdentity.Terrain} seed={worldIdentity.Seed} generator={worldIdentity.GeneratorVersion}");
             var world = new World.World(
                 _chunkStorage,
                 serverLogger,

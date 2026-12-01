@@ -59,8 +59,8 @@ sealed record ServerConfig
         /// <summary>Base terrain generator: <c>flat</c> (default) or <c>noise</c> (ADR §63).</summary>
         public string Terrain { get; init; } = "flat";
 
-        /// <summary>Seed for <c>noise</c> terrain; ignored for flat.</summary>
-        public int Seed { get; init; } = 1;
+        /// <summary>Seed for <c>noise</c> terrain; ignored for flat. An int64, as BDS's level seed (ADR §300).</summary>
+        public long Seed { get; init; } = 1;
 
         /// <summary>
         /// Maximum concurrent CPU-bound base-column generations. The broker (not the thread pool)

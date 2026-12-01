@@ -111,7 +111,8 @@ sealed class PlayerPersistence
             health,
             player.Hunger,
             player.Saturation,
-            player.Exhaustion);
+            player.Exhaustion,
+            player.World.Dimension.WireId);
         _writes.Observe(_storage.PutPlayerDataAsync(player.StorageId, blob), "PutPlayerData");
     }
 
@@ -121,8 +122,17 @@ sealed class PlayerPersistence
     public bool TryLoadPlayerData(
         Guid uuid, out float x, out float y, out float z, out float yaw, out float pitch, out Player.GameMode mode,
         out int experienceLevel, out int experiencePoints,
-        out float health, out float hunger, out float saturation, out float exhaustion)
+        out float health, out float hunger, out float saturation, out float exhaustion) =>
+        TryLoadPlayerData(uuid, out x, out y, out z, out yaw, out pitch, out mode, out experienceLevel, out experiencePoints,
+            out health, out hunger, out saturation, out exhaustion, out _);
+
+    /// <summary>As above, with the dimension the player was saved in (ADR §300; the overworld for a record older than v4).</summary>
+    public bool TryLoadPlayerData(
+        Guid uuid, out float x, out float y, out float z, out float yaw, out float pitch, out Player.GameMode mode,
+        out int experienceLevel, out int experiencePoints,
+        out float health, out float hunger, out float saturation, out float exhaustion, out int dimension)
     {
+        dimension = 0;
         x = y = z = yaw = pitch = 0;
         mode = Player.GameMode.Survival;
         experienceLevel = 0;
@@ -135,7 +145,7 @@ sealed class PlayerPersistence
         if (blob is null) return false;
         var loaded = PlayerDataBlob.TryUnpack(
             blob, out x, out y, out z, out yaw, out pitch, out mode, out experienceLevel, out experiencePoints,
-            out health, out hunger, out saturation, out exhaustion);
+            out health, out hunger, out saturation, out exhaustion, out dimension);
         // A record that fails its checks is kept aside before the player's next save replaces it; a loaded one is not re-encoded here.
         if (!loaded) KeepIfLossy(RecordKey.Player(RecordKind.PlayerData, uuid), blob, loaded: false, () => []);
         return loaded;

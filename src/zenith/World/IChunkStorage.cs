@@ -6,8 +6,11 @@ namespace Zenith.World;
 
 readonly record struct ChunkCoord(int X, int Z);
 
-/// <summary>World generator identity — see <see cref="ChunkStorageExtensions.GetWorldMetadataAsync"/>.</summary>
-readonly record struct WorldMetadata(string Terrain, int Seed);
+/// <summary>
+/// World generator identity — see <see cref="ChunkStorageExtensions.GetWorldMetadataAsync"/>. The seed is an int64 as BDS's, and the
+/// generator version names the algorithm that generates the world's unedited columns (ADR §300).
+/// </summary>
+readonly record struct WorldMetadata(string Terrain, long Seed, int GeneratorVersion = TerrainProviders.CurrentGeneratorVersion);
 
 /// <summary>
 /// The world's storage seam (ADR §168): records addressed by <see cref="RecordKey"/>, values opaque to the store.
@@ -38,12 +41,19 @@ interface IChunkStorage
 /// <summary>What each <see cref="RecordKind"/> means, as calls the game can read.</summary>
 static class ChunkStorageExtensions
 {
-    /// <summary>The stored blob of a column, or null when it was never saved (the world then generates it).</summary>
+    /// <summary>The stored blob of an overworld column, or null when it was never saved (the world then generates it).</summary>
     public static ValueTask<byte[]?> GetColumnAsync(this IChunkStorage storage, ChunkCoord coord, CancellationToken ct = default) =>
         storage.GetAsync(RecordKey.Column(coord), ct);
 
+    /// <summary>The stored blob of a column of <paramref name="dimension"/>, or null when it was never saved (ADR §300).</summary>
+    public static ValueTask<byte[]?> GetColumnAsync(this IChunkStorage storage, ChunkCoord coord, int dimension, CancellationToken ct = default) =>
+        storage.GetAsync(RecordKey.Column(coord, dimension), ct);
+
     public static ValueTask PutColumnAsync(this IChunkStorage storage, ChunkCoord coord, byte[] blob, CancellationToken ct = default) =>
         storage.PutAsync(RecordKey.Column(coord), blob, ct);
+
+    public static ValueTask PutColumnAsync(this IChunkStorage storage, ChunkCoord coord, int dimension, byte[] blob, CancellationToken ct = default) =>
+        storage.PutAsync(RecordKey.Column(coord, dimension), blob, ct);
 
     public static ValueTask<byte[]?> GetInventoryAsync(this IChunkStorage storage, Guid uuid, CancellationToken ct = default) =>
         storage.GetAsync(RecordKey.Player(RecordKind.Inventory, uuid), ct);
@@ -83,26 +93,60 @@ static class ChunkStorageExtensions
     public static ValueTask PutModuleStateAsync(this IChunkStorage storage, string module, byte[] blob, CancellationToken ct = default) =>
         storage.PutAsync(RecordKey.Module(module), blob, ct);
 
+    private const byte WorldIdentityFormat = 1;
+
     /// <summary>
-    /// World identity (generator mode + seed): set once, the first time a world is opened, and never overwritten
-    /// (Phase XXIV: the seed is world identity, not a per-restart config knob). Null means a brand-new world.
+    /// World identity (generator mode, seed, generator version): set once, the first time a world is opened, and never overwritten
+    /// (Phase XXIV: the seed is world identity, not a per-restart config knob). Null means a brand-new world. A world that has only the
+    /// first, int32 format answers from it, with generator version 1 (ADR §300); <see cref="WorldIdentity.Reconcile"/> then writes the
+    /// current record beside it.
     /// </summary>
-    public static async ValueTask<WorldMetadata?> GetWorldMetadataAsync(this IChunkStorage storage, CancellationToken ct = default)
+    public static async ValueTask<WorldMetadata?> GetWorldMetadataAsync(this IChunkStorage storage, CancellationToken ct = default) =>
+        (await ReadWorldIdentityAsync(storage, ct).ConfigureAwait(false)).Metadata;
+
+    /// <summary>The identity and whether it came from the first (int32) format only, so it still needs its current record.</summary>
+    internal static async ValueTask<(WorldMetadata? Metadata, bool Legacy)> ReadWorldIdentityAsync(IChunkStorage storage, CancellationToken ct = default)
     {
-        var bytes = await storage.GetAsync(RecordKey.Singleton(RecordKind.WorldMetadata), ct).ConfigureAwait(false);
-        if (bytes is null || bytes.Length < sizeof(int) + 1) return null;
-        return new WorldMetadata(
-            Encoding.UTF8.GetString(bytes.AsSpan(sizeof(int))),
-            BinaryPrimitives.ReadInt32LittleEndian(bytes));
+        var current = await storage.GetAsync(RecordKey.Singleton(RecordKind.WorldIdentity), ct).ConfigureAwait(false);
+        if (current is not null) return (DecodeWorldIdentity(current), false);
+
+        var legacy = await storage.GetAsync(RecordKey.Singleton(RecordKind.WorldMetadata), ct).ConfigureAwait(false);
+        if (legacy is null || legacy.Length < sizeof(int) + 1) return (null, false);
+        return (new WorldMetadata(
+            Encoding.UTF8.GetString(legacy.AsSpan(sizeof(int))),
+            BinaryPrimitives.ReadInt32LittleEndian(legacy),
+            TerrainProviders.FirstGeneratorVersion), true);
     }
 
+    /// <summary>
+    /// The current identity record: format byte, int64 seed (LE), generator version (7-bit), terrain mode (UTF-8). A record this build
+    /// cannot read stops the boot: treating it as a new world would commit another identity over it.
+    /// </summary>
+    private static WorldMetadata DecodeWorldIdentity(byte[] bytes)
+    {
+        using var reader = new BinaryReader(new MemoryStream(bytes, writable: false), Encoding.UTF8);
+        var format = reader.ReadByte();
+        if (format != WorldIdentityFormat)
+            throw new InvalidDataException($"The world identity record has format {format}; this build reads format {WorldIdentityFormat}.");
+        var seed = reader.ReadInt64();
+        var generatorVersion = reader.Read7BitEncodedInt();
+        var terrain = Encoding.UTF8.GetString(bytes, (int)reader.BaseStream.Position, bytes.Length - (int)reader.BaseStream.Position);
+        return new WorldMetadata(terrain, seed, generatorVersion);
+    }
+
+    /// <summary>Writes the current identity record. The first-format record, if the world has one, is left as it is (ADR §300).</summary>
     public static ValueTask PutWorldMetadataAsync(this IChunkStorage storage, WorldMetadata metadata, CancellationToken ct = default)
     {
-        var terrain = Encoding.UTF8.GetBytes(metadata.Terrain);
-        var blob = new byte[sizeof(int) + terrain.Length];
-        BinaryPrimitives.WriteInt32LittleEndian(blob, metadata.Seed);
-        terrain.CopyTo(blob.AsSpan(sizeof(int)));
-        return storage.PutAsync(RecordKey.Singleton(RecordKind.WorldMetadata), blob, ct);
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write(WorldIdentityFormat);
+            writer.Write(metadata.Seed);
+            writer.Write7BitEncodedInt(metadata.GeneratorVersion);
+            writer.Write(Encoding.UTF8.GetBytes(metadata.Terrain));
+        }
+
+        return storage.PutAsync(RecordKey.Singleton(RecordKind.WorldIdentity), stream.ToArray(), ct);
     }
 }
 

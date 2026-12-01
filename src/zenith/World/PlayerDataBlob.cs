@@ -11,16 +11,22 @@ namespace Zenith.World;
 /// audit finding that only XP+pose survived a reconnect while health/hunger/effects silently reset
 /// to defaults. Effects themselves are still not persisted (timed, expected to lapse naturally;
 /// see the Phase XXV findings doc for why that's a smaller, deliberately deferred gap).
+/// v4 (ADR §300): v3 + i32 dimension (a <c>DimensionId</c>). Earlier versions are in the overworld, the only dimension there was.
 /// </summary>
 static class PlayerDataBlob
 {
     public const byte Version1 = 1;
     public const byte Version2 = 2;
     public const byte Version3 = 3;
-    public const byte Version = Version3;
+    public const byte Version4 = 4;
+    public const byte Version = Version4;
     public const int V1ByteLength = 1 + 5 * sizeof(float) + 1;
     public const int V2ByteLength = V1ByteLength + 2 * sizeof(int);
     public const int V3ByteLength = V2ByteLength + 4 * sizeof(float);
+    public const int V4ByteLength = V3ByteLength + sizeof(int);
+
+    /// <summary>The dimensions a record may name: BDS's overworld (0), Nether (1) and End (2) ids.</summary>
+    public static bool IsKnownDimension(int dimension) => dimension is >= 0 and <= 2;
 
     /// <summary>Same horizontal/vertical bounds as <see cref="BlockEditIntent.IsInWorldBounds"/>.</summary>
     public static bool IsPoseInWorldBounds(float x, float y, float z) =>
@@ -35,10 +41,11 @@ static class PlayerDataBlob
     public static byte[] Pack(
         float x, float y, float z, float yaw, float pitch, GameMode mode,
         int experienceLevel = 0, int experiencePoints = 0,
-        float health = 20f, float hunger = 20f, float saturation = 5f, float exhaustion = 0f)
+        float health = 20f, float hunger = 20f, float saturation = 5f, float exhaustion = 0f, int dimension = 0)
     {
-        var bytes = new byte[V3ByteLength];
-        bytes[0] = Version3;
+        if (!IsKnownDimension(dimension)) throw new ArgumentOutOfRangeException(nameof(dimension), dimension, "Not a known dimension.");
+        var bytes = new byte[V4ByteLength];
+        bytes[0] = Version4;
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(1, 4), x);
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(5, 4), y);
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(9, 4), z);
@@ -51,8 +58,27 @@ static class PlayerDataBlob
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(34, 4), hunger);
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(38, 4), saturation);
         BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(42, 4), exhaustion);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(46, 4), dimension);
         return bytes;
     }
+
+    /// <summary>As the full overload, for a caller that does not need the dimension.</summary>
+    public static bool TryUnpack(
+        ReadOnlySpan<byte> data,
+        out float x,
+        out float y,
+        out float z,
+        out float yaw,
+        out float pitch,
+        out GameMode mode,
+        out int experienceLevel,
+        out int experiencePoints,
+        out float health,
+        out float hunger,
+        out float saturation,
+        out float exhaustion) =>
+        TryUnpack(data, out x, out y, out z, out yaw, out pitch, out mode, out experienceLevel, out experiencePoints,
+            out health, out hunger, out saturation, out exhaustion, out _);
 
     public static bool TryUnpack(
         ReadOnlySpan<byte> data,
@@ -67,8 +93,10 @@ static class PlayerDataBlob
         out float health,
         out float hunger,
         out float saturation,
-        out float exhaustion)
+        out float exhaustion,
+        out int dimension)
     {
+        dimension = 0;
         x = y = z = yaw = pitch = 0;
         mode = GameMode.Survival;
         experienceLevel = 0;
@@ -77,7 +105,7 @@ static class PlayerDataBlob
         hunger = 20f;
         saturation = 5f;
         exhaustion = 0f;
-        if (data.Length < 1 || data[0] is not (Version1 or Version2 or Version3) || data.Length < V1ByteLength)
+        if (data.Length < 1 || data[0] is not (Version1 or Version2 or Version3 or Version4) || data.Length < V1ByteLength)
             return false;
 
         x = BinaryPrimitives.ReadSingleLittleEndian(data.Slice(1, 4));
@@ -118,6 +146,14 @@ static class PlayerDataBlob
             if (!float.IsFinite(hunger) || hunger < 0f || hunger > 20f) return false;
             if (!float.IsFinite(saturation) || saturation < 0f || saturation > 20f) return false;
             if (!float.IsFinite(exhaustion) || exhaustion < 0f || exhaustion > 40f) return false;
+        }
+
+        // v1..v3 blobs were all saved in the overworld (ADR §300).
+        if (data[0] >= Version4)
+        {
+            if (data.Length < V4ByteLength) return false;
+            dimension = BinaryPrimitives.ReadInt32LittleEndian(data.Slice(46, 4));
+            if (!IsKnownDimension(dimension)) return false;
         }
 
         return true;

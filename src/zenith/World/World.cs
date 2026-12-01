@@ -15,7 +15,7 @@ namespace Zenith.World;
 sealed class World
 {
     private readonly IChunkStorage _storage;
-    private readonly Dimension _overworld;
+    private readonly Dimension _dimension;
     private readonly ConcurrentDictionary<ChunkCoord, WorldColumn> _columns = new();
     private readonly WorldGenerationBroker _generationBroker;
     private readonly int _generationWorkers;
@@ -58,8 +58,8 @@ sealed class World
     /// <summary>Per-chunk viewer refcount driving eviction (ADR §114) — see <see cref="ChunkResidencyIndex"/>.</summary>
     public ChunkResidencyIndex ChunkResidency { get; } = new();
 
-    /// <summary>Default playable dimension (only one until Nether/End ADR).</summary>
-    public Dimension Overworld => _overworld;
+    /// <summary>Which dimension this world is: its wire id, its terrain generator.</summary>
+    public Dimension Dimension => _dimension;
 
     /// <summary>Columns resident in RAM now.</summary>
     public int LoadedColumnCount => _columns.Count;
@@ -78,7 +78,7 @@ sealed class World
     public int SyncLoadCount => Volatile.Read(ref _syncLoads);
 
     /// <summary>Feet Y for join/respawn above generated terrain at (x,z) — ignores player edits.</summary>
-    public int SampleSpawnFeetY(int x, int z) => _overworld.Terrain.SampleSpawnFeetY(x, z);
+    public int SampleSpawnFeetY(int x, int z) => _dimension.Terrain.SampleSpawnFeetY(x, z);
 
     /// <summary>
     /// The world spawn block (ADR §219): the terrain surface at the origin. A first join and every respawn stand on its centre, and
@@ -89,7 +89,7 @@ sealed class World
     /// <summary>Where a player stands at the world spawn: the centre of <see cref="SpawnBlock"/>, as Falcon's getSpawnPositionForPlayer.</summary>
     public (float X, float Y, float Z) SpawnFeet => (SpawnBlock.X + 0.5f, SpawnBlock.Y, SpawnBlock.Z + 0.5f);
 
-    public OverworldBiomeKind SampleBiome(int x, int z) => _overworld.Terrain.SampleBiome(x, z);
+    public OverworldBiomeKind SampleBiome(int x, int z) => _dimension.Terrain.SampleBiome(x, z);
 
     public World(
         IChunkStorage storage,
@@ -106,7 +106,7 @@ sealed class World
         // A dimension made without a level (a test, a tool) gets a level of its own, as its overworld.
         Level = level ?? new Level();
         Level.Adopt(this);
-        _overworld = Dimension.CreateOverworld(terrain ?? FlatTerrainProvider.Instance);
+        _dimension = Dimension.CreateOverworld(terrain ?? FlatTerrainProvider.Instance);
         _logger = logger;
         _writes = new WriteBehind(logger);
         Environment = new WorldEnvironment(this);
@@ -208,7 +208,7 @@ sealed class World
         try
         {
             if (_columns.TryGetValue(coord, out var resident)) return resident;
-            var stored = await _storage.GetColumnAsync(coord, CancellationToken.None).ConfigureAwait(false);
+            var stored = await _storage.GetColumnAsync(coord, _dimension.WireId, CancellationToken.None).ConfigureAwait(false);
             var column = Publish(BuildColumn(coord, stored));
             _ = column.GetWire(); // serialise here, on the worker, so the tick that queues it for a client finds the bytes ready
             return column;
@@ -230,10 +230,10 @@ sealed class World
             var lost = new List<string>();
             try
             {
-                var column = ColumnCodec.Decode(stored, coord, _overworld.WireId, Blocks.Palette, lost);
+                var column = ColumnCodec.Decode(stored, coord, _dimension.WireId, Blocks.Palette, lost);
                 if (lost.Count > 0)
                 {
-                    RecordQuarantine.Keep(_storage, RecordKey.Column(coord), stored);
+                    RecordQuarantine.Keep(_storage, RecordKey.Column(coord, _dimension.WireId), stored);
                     _logger?.Warning(
                         $"Stored column {coord.X},{coord.Z} has what this build cannot read ({string.Join(", ", lost.Distinct().Take(5))}" +
                         $"{(lost.Count > 5 ? ", ..." : "")}); its original bytes are quarantined and the rest is loaded.");
@@ -244,15 +244,15 @@ sealed class World
             catch (Exception exception) when (exception is InvalidDataException or FormatException or EndOfStreamException
                                                   or ArgumentException or OverflowException or IOException)
             {
-                RecordQuarantine.Keep(_storage, RecordKey.Column(coord), stored);
+                RecordQuarantine.Keep(_storage, RecordKey.Column(coord, _dimension.WireId), stored);
                 _logger?.Warning(
                     $"Stored column {coord.X},{coord.Z} is unreadable ({exception.Message}); its bytes are quarantined and it is regenerated.");
             }
         }
 
         _generationDiagnostics?.RecordGenerated();
-        var terrain = _overworld.Terrain.GetBaseColumn(coord.X, coord.Z);
-        var generated = new WorldColumn(coord, _overworld.WireId, terrain.BiomeNetworkId);
+        var terrain = _dimension.Terrain.GetBaseColumn(coord.X, coord.Z);
+        var generated = new WorldColumn(coord, _dimension.WireId, terrain.BiomeNetworkId);
         for (var i = 0; i < terrain.Sections.Length; i++)
             if (terrain.Sections[i] is { } section) generated.SetSection(i, section);
         return generated;
@@ -288,7 +288,7 @@ sealed class World
         if (WorldThread.IsGameLoop) return null;
 
         Interlocked.Increment(ref _syncLoads);
-        var stored = _storage.GetColumnAsync(coord).AsTask().GetAwaiter().GetResult();
+        var stored = _storage.GetColumnAsync(coord, _dimension.WireId).AsTask().GetAwaiter().GetResult();
         return Publish(BuildColumn(coord, stored));
     }
 
@@ -530,7 +530,7 @@ sealed class World
         // Cleared before encoding: an edit that lands while the blob is being built marks it dirty again.
         column.ClearDirty();
         var blob = ColumnCodec.Encode(column, Blocks.Palette);
-        _writes.Observe(_storage.PutColumnAsync(column.Coord, blob), "PutColumn");
+        _writes.Observe(_storage.PutColumnAsync(column.Coord, _dimension.WireId, blob), "PutColumn");
     }
 
     /// <summary>
