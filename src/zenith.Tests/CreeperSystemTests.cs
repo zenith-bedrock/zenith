@@ -85,18 +85,23 @@ public sealed class CreeperSystemTests
         var player = fx.AddInGamePlayer("victim");
         // ADR §228: a mob without a target scans with a 1 in 10 chance; every scan happens here, so it finds its target on the first tick.
         var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans());
-        var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2.9f); // a blast that hurts without killing
+        var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2.4f);
 
-        system.Tick(fx.Clock, fx.Players.Online); // tick 0: ignites
+        system.Tick(fx.Clock, fx.Players.Online); // the first tick lights the fuse: its count is 1
         Assert.True(IsFusing(system, id));
+        player.PositionZ -= 0.5f; // 2.9 away, still within the swell's stop distance (6): a blast that hurts without killing
 
-        fx.Clock.AdvanceBy(29);
-        system.Tick(fx.Clock, fx.Players.Online); // tick 29: not yet 30 ticks since ignite
+        // ADR §230: the fuse counts one a tick and explodes at the pack's fuse_length, 1.5 s: the 30th tick.
+        for (var tick = 2; tick < 30; tick++)
+        {
+            fx.Clock.AdvanceBy(1);
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
         Assert.True(system.Stores.Entities.IsAlive(id));
         Assert.Contains(id, system.Creepers);
 
         fx.Clock.AdvanceBy(1);
-        system.Tick(fx.Clock, fx.Players.Online); // tick 30: explodes
+        system.Tick(fx.Clock, fx.Players.Online); // the 30th: explodes
 
         Assert.False(system.Stores.Entities.IsAlive(id));
         Assert.Empty(system.Creepers);
@@ -120,11 +125,64 @@ public sealed class CreeperSystemTests
         system.Tick(fx.Clock, fx.Players.Online);
         Assert.True(IsFusing(system, id));
 
-        player.PositionZ += 10f; // still within detection (16) but outside ignite (3)
+        player.PositionZ += 10f; // still within detection (16) but beyond the swell's stop_distance (6)
         system.Tick(fx.Clock, fx.Players.Online);
 
+        // ADR §230: the fuse counts back down, one a tick; it had one tick, so it is out at once.
         Assert.False(IsFusing(system, id));
         Assert.True(system.Stores.Entities.IsAlive(id));
+    }
+
+    [Fact]
+    public void The_swell_is_the_packs_start_and_stop_distance_and_fuse()
+    {
+        // ADR §230: behavior.swell starts at 2.5 and stops at 6; minecraft:exploding fuses 1.5 s at power 3, charged_exploding power 6.
+        Assert.Equal(new SwellProfile(2.5f, 6f, 30, 3f, 6f), MobDefinitions.Creeper.Swell);
+    }
+
+    [Fact]
+    public void The_fuse_starts_under_the_start_distance_and_keeps_counting_up_to_the_stop_distance()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("swell");
+        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans());
+        var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2.6f);
+
+        system.Tick(fx.Clock, fx.Players.Online); // 2.6 is beyond the start distance (2.5): it walks closer instead
+        Assert.False(IsFusing(system, id));
+        Assert.True(system.CreeperStates.TryGet(id, out var walked));
+        Assert.Equal(0, walked.Swell);
+
+        player.PositionZ += 0.2f; // now 2.6 less the step it took, less 0.2: within the start distance
+        system.Tick(fx.Clock, fx.Players.Online);
+        Assert.True(IsFusing(system, id));
+
+        player.PositionZ -= 3f; // about 5.4 away: beyond the start distance but within stop_distance 6, so it keeps counting up
+        for (var tick = 0; tick < 3; tick++) system.Tick(fx.Clock, fx.Players.Online);
+        Assert.True(system.CreeperStates.TryGet(id, out var swelling));
+        Assert.Equal(4, swelling.Swell);
+    }
+
+    [Fact]
+    public void A_fuse_runs_down_while_the_target_is_out_of_sight()
+    {
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("hidden");
+        var system = new CreeperSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, ScriptedRandom.Scans());
+        var id = system.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2f);
+        for (var tick = 0; tick < 5; tick++) system.Tick(fx.Clock, fx.Players.Online);
+        Assert.True(system.CreeperStates.TryGet(id, out var lit));
+        Assert.Equal(5, lit.Swell);
+
+        // A wall between them: Falcon's SwellGoal needs sight, so the count goes down while the creeper still keeps its target.
+        var (bx, by, bz) = ((int)MathF.Floor(player.PositionX), (int)MathF.Floor(player.PositionY), (int)MathF.Floor(player.PositionZ + 1f));
+        fx.World.SetBlock(bx, by, bz, Blocks.Stone);
+        fx.World.SetBlock(bx, by + 1, bz, Blocks.Stone);
+        system.Tick(fx.Clock, fx.Players.Online);
+
+        Assert.True(system.CreeperStates.TryGet(id, out var dimmed));
+        Assert.Equal(4, dimmed.Swell);
+        Assert.Equal(player.RuntimeId, dimmed.Target.PlayerRuntimeId);
     }
 
     [Fact]

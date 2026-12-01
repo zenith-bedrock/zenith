@@ -184,7 +184,7 @@ public sealed class WeatherTests
         var damage = new DamageDispatch();
         damage.Register(zombies);
         var id = zombies.SpawnZombie(8.5f, Level, 8.5f);
-        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false, zombies.Owns);
+        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, SpeciesRegistry.Of(zombies));
         fx.World.Level.Weather.Set(1, 100000);
         fx.Clock.AdvanceBy(2000);
 

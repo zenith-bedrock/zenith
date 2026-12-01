@@ -18,7 +18,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("minecart")]
 sealed class MinecartSystem : ISpecies
 {
-    private const float SpawnDistance = 5f;
     private const float InteractDistance = 2.25f;
     private const float RideForwardImpulse = 0.06f; // Constant creep while occupied — steering comes entirely from the rider's Yaw, not from analog input.
     private const float FrictionPerTick = 0.9f; // Multiplicative decay — rolls further than a mob's knockback, less abrupt stop.
@@ -93,9 +92,13 @@ sealed class MinecartSystem : ISpecies
     }
 
 
-    internal EntityId SpawnMinecart(float x, float y, float z)
+    internal EntityId SpawnMinecart(float x, float y, float z) => Spawn(x, y, z);
+
+    public int Count => _minecarts.Count;
+
+    public EntityId Spawn(float x, float y, float z, bool baby = false)
     {
-        var id = _mob.Spawn(x, y, z);
+        var id = _mob.Spawn(x, y, z, baby);
         _minecarts.Set(id, new VehicleOccupancy());
         return id;
     }

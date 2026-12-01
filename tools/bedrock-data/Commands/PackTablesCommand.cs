@@ -15,7 +15,7 @@ namespace Zenith.BedrockData.Commands;
 /// <summary>
 /// Regenerates the pack-owned parts of <c>mobs.json</c>, <c>loot_tables.json</c>, <c>spawns.json</c> and <c>biome_tags.json</c> from a
 /// stock BDS install's behaviour packs (ADR §187). What the server decides stays in those files and is read back: which species exist and
-/// which BDS entity and component groups each one is, their reach, cooldown, knockback push and death animation, which species spawn
+/// which BDS entity and component groups each one is, which goals and groups their behaviour comes from, knockback push and death animation, which species spawn
 /// naturally and the spawn categories, which biomes Zenith generates. Everything the pack states is rewritten from the pack, with the
 /// rewrites listed in each file's note, so <c>refresh --check</c> fails when a hand edit or a new BDS version makes them differ.
 /// </summary>
@@ -97,12 +97,21 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
     // ---- mobs --------------------------------------------------------------------------------------------------------------------
 
     private const string MobsNote =
-        "Species data. Zenith's choices: name, entity and groups (the BDS entity file and the component groups that make the species' " +
-        "default form, merged over its components in that order), whether it has a melee attack and its reach and cooldown (blocks, " +
-        "ticks), the knockback push (strength in blocks/tick, decayPerTick), deathAnimationTicks (how long the corpse stays so the client " +
+        "Species data. Zenith's choices: name, id (the name /summon, the type= selector and spawns.json use, ADR 232), entity and groups (the BDS entity file and the component groups that make the species' " +
+        "default form, merged over its components in that order), whether it has a melee attack, its goal and the group it lives in, " +
+        "the knockback push (strength in blocks/tick, decayPerTick), deathAnimationTicks (how long the corpse stays so the client " +
         "plays its death animation; default 20, 0 = removed at once), and lootTable for a species with no entity. From the pack " +
         "(`bedrock-data pack-tables`, ADR 187): maxHealth (minecraft:health max), families (minecraft:type_family), melee damage " +
-        "(minecraft:attack; a range gives damage and damageMax), knockback resistance (minecraft:knockback_resistance), lootTable " +
+        "(minecraft:attack; a range gives damage and damageMax), melee cooldownTicks, horizontalReach and fieldOfView " +
+        "(behavior.melee_box_attack cooldown_time in ticks, 1 s by default, horizontal_reach, 0.8 by default, melee_fov, 90 by default; ADR 230), " +
+        "melee effect (minecraft:attack effect_name, effect_duration in ticks, effect_amplifier; ADR 234), burnsInDaylight (minecraft:burns_in_daylight; ADR 234), " +
+        "knockbackRules (the first minecraft:apply_knockback_rules preset: horizontal and vertical power, vertical cap; ADR 230), swell " +
+        "(behavior.swell start and stop distances, and the minecraft:explode of the exploding and charged_exploding groups: fuse in ticks, power; ADR 230), " +
+        "baby (ADR 233; which species have one, the groups that make it and the group that marks it are Zenith's: chance from " +
+        "minecraft:entity_spawned's weights, speed, collision box times scale, scale, experience, whether it drops the loot, growTicks from " +
+        "minecraft:ageable's duration, -1 when it never grows up), " +
+        "navigation (ADR 231; which species path is Zenith's: the first of navigation.walk, generic and climb, its flags with their defaults, " +
+        "the open-door and break-door annotations, behavior.flee_sun as avoidSun, and minecraft:preferred_path's costs and fall limit, 3 by default), knockback resistance (minecraft:knockback_resistance), lootTable " +
         "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
         "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), breathable (minecraft:breathable: breathesAir, breathesWater, totalSupply in seconds, ADR 220), rangedAttack " +
         "(minecraft:behavior.ranged_attack, ADR 224; hardGroup is Zenith's), targeting (minecraft:behavior.nearest_attackable_target, ADR 228; " +
@@ -133,7 +142,7 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             var entityName = (string)old["entity"]!;
             var groups = old["groups"]?.AsArray().Select(g => (string)g!).ToArray() ?? [];
             var components = Components(Require(entities, entityName + ".json"), groups, entityName);
-            var row = new JsonObject { ["name"] = name, ["entity"] = entityName };
+            var row = new JsonObject { ["name"] = name, ["id"] = (string?)old["id"] ?? throw new InvalidDataException($"{name} has no id."), ["entity"] = entityName };
             if (groups.Length > 0) row["groups"] = new JsonArray(groups.Select(g => (JsonNode)g).ToArray());
             row["maxHealth"] = (double)components["minecraft:health"]!["max"]!;
 
@@ -159,6 +168,8 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             row["families"] = components["minecraft:type_family"]!["family"]!.DeepClone();
             var box = components["minecraft:collision_box"] ?? throw new InvalidDataException($"{name}'s entity has no minecraft:collision_box.");
             row["collisionBox"] = new JsonObject { ["width"] = (double)box["width"]!, ["height"] = (double)box["height"]! };
+            // minecraft:burns_in_daylight (ADR 234): the sun sets the species alight.
+            if (components["minecraft:burns_in_daylight"] is not null) row["burnsInDaylight"] = true;
             // minecraft:breathable (ADR 220): what the body breathes and how long its breath lasts, with the component's own defaults (air, not
             // water, 15 seconds). An entity without the component does not breathe at all (the iron golem), so the row has no field.
             if (components["minecraft:breathable"] is { } breathable)
@@ -170,15 +181,19 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
                 };
 
             if (old["melee"] is JsonObject melee)
-            {
-                var attack = components["minecraft:attack"]?["damage"] ?? throw new InvalidDataException($"{name} has a melee attack but its entity no minecraft:attack.");
-                var m = new JsonObject();
-                if (attack is JsonObject range) { m["damage"] = (double)range["range_min"]!; m["damageMax"] = (double)range["range_max"]!; }
-                else m["damage"] = (double)attack;
-                m["reach"] = (double)melee["reach"]!;
-                m["cooldownTicks"] = (int)melee["cooldownTicks"]!;
-                row["melee"] = m;
-            }
+                row["melee"] = Melee(Require(entities, entityName + ".json"), groups, entityName, components, melee);
+
+            if (old["knockbackRules"] is not null)
+                row["knockbackRules"] = KnockbackRules(components, entityName);
+
+            if (old["swell"] is not null)
+                row["swell"] = Swell(Require(entities, entityName + ".json"), groups, entityName, components);
+
+            if (old["navigation"] is not null)
+                row["navigation"] = Navigation(components, entityName);
+
+            if (old["baby"] is JsonObject baby)
+                row["baby"] = Baby(Require(entities, entityName + ".json"), entityName, components, baby, name);
 
             if (old["knockback"] is JsonObject knockback)
                 row["knockback"] = new JsonObject
@@ -349,6 +364,234 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         return row;
     }
 
+    /// <summary>
+    /// The species' melee attack (ADR 230), as Falcon's <c>BehaviorGoals</c> builds <c>MeleeBoxAttackGoal</c> from
+    /// <c>minecraft:behavior.melee_box_attack</c>: from the merged components, or with the row's <c>group</c> merged over them when the goal
+    /// lives only in a group (the spider's <c>minecraft:spider_angry</c>, the enderman's <c>minecraft:enderman_angry</c>). damage (and
+    /// damageMax for a range) is <c>minecraft:attack</c>; cooldownTicks is <c>cooldown_time</c> × 20, rounded (1 s by default);
+    /// horizontalReach is <c>horizontal_reach</c> (0.8 by default); fieldOfView is <c>melee_fov</c> (90 by default). The goal is Zenith's
+    /// choice; only <c>melee_box_attack</c> is read, and a row naming another goal fails the run.
+    /// </summary>
+    private static JsonObject Melee(JsonObject entity, string[] groups, string entityName, JsonObject components, JsonObject old)
+    {
+        var goalName = (string?)old["goal"] ?? throw new InvalidDataException($"{entityName}: the melee row names no goal.");
+        if (goalName != "minecraft:behavior.melee_box_attack")
+            throw new InvalidDataException($"{entityName}: the melee row names {goalName}; only minecraft:behavior.melee_box_attack is read (ADR 230).");
+        var group = (string?)old["group"];
+        var merged = group is null ? components : Components(entity, [.. groups, group], entityName);
+        var goal = merged[goalName] ?? throw new InvalidDataException($"{entityName} has a melee row but no {goalName}.");
+        var attack = merged["minecraft:attack"]?["damage"] ?? throw new InvalidDataException($"{entityName} has a melee attack but no minecraft:attack.");
+
+        var m = new JsonObject { ["goal"] = goalName };
+        if (group is not null) m["group"] = group;
+        if (attack is JsonObject range) { m["damage"] = (double)range["range_min"]!; m["damageMax"] = (double)range["range_max"]!; }
+        else m["damage"] = (double)attack;
+        // minecraft:attack's effect (ADR 234), as Falcon's MobAttack::attackEffect reads it: seconds truncated to ticks; a zero duration is none.
+        var attackComponent = merged["minecraft:attack"]!;
+        if (attackComponent["effect_name"] is { } effectName && (int)((double)(attackComponent["effect_duration"] ?? 0) * 20) is var effectTicks && effectTicks > 0)
+            m["effect"] = new JsonObject
+            {
+                ["name"] = (string)effectName!,
+                ["durationTicks"] = effectTicks,
+                ["amplifier"] = (int)(attackComponent["effect_amplifier"] ?? 0),
+            };
+        m["cooldownTicks"] = (int)Math.Round((double)(goal["cooldown_time"] ?? 1.0) * 20);
+        m["horizontalReach"] = (double)(goal["horizontal_reach"] ?? 0.8);
+        m["fieldOfView"] = (double)(goal["melee_fov"] ?? 90.0);
+        return m;
+    }
+
+    /// <summary>
+    /// The first preset of <c>minecraft:apply_knockback_rules</c> (ADR 230): the push a landed melee hit gives its target, as Falcon's
+    /// <c>KnockbackRules::select</c> reads it. Only an unfiltered preset is read; one with a filter or a water check fails the run.
+    /// </summary>
+    private static JsonObject KnockbackRules(JsonObject components, string entityName)
+    {
+        var presets = components["minecraft:apply_knockback_rules"]?["presets"] as JsonArray
+            ?? throw new InvalidDataException($"{entityName} has a knockbackRules row but no minecraft:apply_knockback_rules presets.");
+        var preset = presets[0] ?? throw new InvalidDataException($"{entityName}: an empty knockback preset.");
+        if (preset["filter"] is not null || preset["check_if_target_is_immersed_in_water"] is not null)
+            throw new InvalidDataException($"{entityName}: the first knockback preset has a filter or a water check, which Zenith does not read.");
+        return new JsonObject
+        {
+            ["horizontalPower"] = (double)(preset["horizontal_power"] ?? 0),
+            ["verticalPower"] = (double)(preset["vertical_power"] ?? 0),
+            ["verticalCap"] = (double)(preset["vertical_velocity_cap"] ?? 0),
+        };
+    }
+
+    /// <summary>
+    /// The creeper's fuse (ADR 230): <c>minecraft:behavior.swell</c>'s <c>start_distance</c> and <c>stop_distance</c>, and the
+    /// <c>minecraft:explode</c> of the groups its events add when it starts to explode: <c>minecraft:exploding</c> (fuseTicks from
+    /// <c>fuse_length</c> × 20, power) and <c>minecraft:charged_exploding</c> (chargedPower).
+    /// </summary>
+    private static JsonObject Swell(JsonObject entity, string[] groups, string entityName, JsonObject components)
+    {
+        var swell = components["minecraft:behavior.swell"] ?? throw new InvalidDataException($"{entityName} has a swell row but no minecraft:behavior.swell.");
+        var explode = Components(entity, [.. groups, "minecraft:exploding"], entityName)["minecraft:explode"]
+            ?? throw new InvalidDataException($"{entityName}: minecraft:exploding has no minecraft:explode.");
+        var charged = Components(entity, [.. groups, "minecraft:charged_exploding"], entityName)["minecraft:explode"]
+            ?? throw new InvalidDataException($"{entityName}: minecraft:charged_exploding has no minecraft:explode.");
+        return new JsonObject
+        {
+            ["startDistance"] = (double)swell["start_distance"]!,
+            ["stopDistance"] = (double)swell["stop_distance"]!,
+            ["fuseTicks"] = (int)Math.Round((double)(explode["fuse_length"] ?? 0) * 20),
+            ["power"] = (double)explode["power"]!,
+            ["chargedPower"] = (double)charged["power"]!,
+        };
+    }
+
+    /// <summary>The walking navigation components, in the order Falcon's <c>PathOptions::read</c> looks for them.</summary>
+    private static readonly string[] WalkingNavigations = ["minecraft:navigation.walk", "minecraft:navigation.generic", "minecraft:navigation.climb"];
+
+    private static readonly string[] OtherNavigations =
+        ["minecraft:navigation.swim", "minecraft:navigation.fly", "minecraft:navigation.hover", "minecraft:navigation.float"];
+
+    /// <summary>The navigation flags no species Zenith runs may set: the tool fails a row whose component sets one (ADR 231).</summary>
+    private static readonly string[] UnreadNavigationFlags =
+        ["can_path_from_air", "can_breach", "can_walk_in_lava", "can_path_over_lava", "avoid_portals", "blocks_to_avoid"];
+
+    /// <summary>
+    /// How the species finds its way (ADR 231), as Falcon's <c>PathOptions::read</c> reads it: the first of <c>navigation.walk</c>,
+    /// <c>navigation.generic</c> and <c>navigation.climb</c> (climbs for the last), its flags with their defaults (can_pass_doors and
+    /// can_jump true, the rest false; swims is can_swim or is_amphibious), the open-door and break-door annotations, <c>behavior.flee_sun</c>
+    /// as avoid_sun, and <c>minecraft:preferred_path</c> (its block costs, jump cost and fall limit, 3 by default). A species with only
+    /// another navigation, or a flag Zenith does not read set, fails the run.
+    /// </summary>
+    private static JsonObject Navigation(JsonObject components, string entityName)
+    {
+        var name = WalkingNavigations.FirstOrDefault(n => components[n] is not null);
+        if (name is null)
+        {
+            var other = OtherNavigations.FirstOrDefault(n => components[n] is not null);
+            throw new InvalidDataException($"{entityName} has a navigation row but {(other is null ? "no navigation component" : "only " + other)}.");
+        }
+
+        var nav = components[name]!;
+        foreach (var flag in UnreadNavigationFlags)
+            if (nav[flag] is { } value && !(value is JsonValue v && v.TryGetValue<bool>(out var set) && !set))
+                throw new InvalidDataException($"{entityName}: {name} sets {flag}, which Zenith does not read (ADR 231).");
+
+        bool Flag(string key, bool fallback) => (bool?)nav[key] ?? fallback;
+        var row = new JsonObject
+        {
+            ["climbs"] = name == "minecraft:navigation.climb",
+            ["avoidWater"] = Flag("avoid_water", false),
+            ["avoidSun"] = Flag("avoid_sun", false) || components["minecraft:behavior.flee_sun"] is not null,
+            ["avoidDamageBlocks"] = Flag("avoid_damage_blocks", false),
+            ["canPathOverWater"] = Flag("can_path_over_water", false),
+            ["swims"] = Flag("can_swim", false) || Flag("is_amphibious", false),
+            ["canPassDoors"] = Flag("can_pass_doors", true),
+            ["canOpenDoors"] = Flag("can_open_doors", false) || components["minecraft:annotation.open_door"] is not null,
+            ["canBreakDoors"] = Flag("can_break_doors", false) || components["minecraft:annotation.break_door"] is not null,
+            ["canJump"] = Flag("can_jump", true),
+            ["maxFallBlocks"] = 3,
+        };
+
+        if (components["minecraft:preferred_path"] is { } preferred)
+        {
+            row["maxFallBlocks"] = (int)((double?)preferred["max_fall_blocks"] ?? 3);
+            var costs = new JsonObject();
+            foreach (var set in preferred["preferred_path_blocks"]?.AsArray() ?? [])
+            {
+                var cost = (double)(set!["cost"] ?? 0);
+                foreach (var block in set["blocks"]?.AsArray() ?? [])
+                {
+                    var blockName = block is JsonObject o ? (string)o["name"]! : (string)block!;
+                    if (!blockName.Contains(':')) blockName = "minecraft:" + blockName;
+                    costs.TryAdd(blockName, cost); // a block listed twice keeps its first cost, as Falcon's map does
+                }
+            }
+            row["preferredPath"] = new JsonObject
+            {
+                ["defaultBlockCost"] = (double)(preferred["default_block_cost"] ?? 0),
+                ["jumpCost"] = (double)(preferred["jump_cost"] ?? 0),
+                ["blockCosts"] = costs,
+            };
+        }
+
+        return row;
+    }
+
+    /// <summary>
+    /// The species' baby form (ADR 233). The row names the groups that make it (<c>groups</c>, Zenith's choice, as the spawn event adds
+    /// them) and the group that marks a baby (<c>group</c>). From the pack: chance, the share of <c>minecraft:entity_spawned</c>'s weights
+    /// that add that group (directly or through a triggered event, through nested randomize lists); speed, <c>minecraft:movement</c> of the
+    /// baby form; collisionBox, its <c>minecraft:collision_box</c> times <c>minecraft:scale</c>; scale; killExperience, its
+    /// <c>experience_reward</c> on death (none: 0); drops, whether the form has the adult's <c>minecraft:loot</c> (a different table fails the
+    /// run); growTicks, <c>minecraft:ageable</c>'s duration in ticks, -1 for a baby that never grows up.
+    /// </summary>
+    private static JsonObject Baby(JsonObject entity, string entityName, JsonObject adult, JsonObject old, string species)
+    {
+        var groups = old["groups"]?.AsArray().Select(g => (string)g!).ToArray() ?? throw new InvalidDataException($"{species}: the baby row names no groups.");
+        var group = (string?)old["group"] ?? throw new InvalidDataException($"{species}: the baby row names no marking group.");
+        if (!groups.Contains(group)) throw new InvalidDataException($"{species}: the baby's marking group {group} is not among its groups.");
+        var form = Components(entity, groups, entityName);
+        if (form["minecraft:is_baby"] is null) throw new InvalidDataException($"{species}: the baby form has no minecraft:is_baby.");
+
+        var events = entity["minecraft:entity"]!["events"] as JsonObject ?? new JsonObject();
+        var spawned = events["minecraft:entity_spawned"] ?? throw new InvalidDataException($"{entityName} has no minecraft:entity_spawned event.");
+        var chance = BabyChance(spawned, events, group, 0);
+        if (!(chance > 0)) throw new InvalidDataException($"{species}: minecraft:entity_spawned never adds {group}.");
+
+        var speed = form["minecraft:movement"]?["value"] ?? throw new InvalidDataException($"{species}: the baby form has no minecraft:movement.");
+        var box = form["minecraft:collision_box"]!;
+        var scale = (double)(form["minecraft:scale"]?["value"] ?? 1.0);
+        var (xp, xpMax) = Experience(form["minecraft:experience_reward"]?["on_death"], species);
+        var adultLoot = (string?)adult["minecraft:loot"]?["table"];
+        var babyLoot = (string?)form["minecraft:loot"]?["table"];
+        if (babyLoot is not null && babyLoot != adultLoot) throw new InvalidDataException($"{species}: the baby has its own loot table {babyLoot}.");
+        var ageable = form["minecraft:ageable"];
+
+        var row = new JsonObject
+        {
+            ["groups"] = new JsonArray(groups.Select(g => (JsonNode)g).ToArray()),
+            ["group"] = group,
+            ["chance"] = Math.Round(chance, 6),
+            ["speed"] = (double)speed,
+            ["collisionBox"] = new JsonObject
+            {
+                ["width"] = Math.Round((double)box["width"]! * scale, 6),
+                ["height"] = Math.Round((double)box["height"]! * scale, 6),
+            },
+            ["scale"] = scale,
+            ["killExperience"] = xp,
+        };
+        if (xpMax is { } max) row["killExperienceMax"] = max;
+        row["drops"] = babyLoot is not null;
+        row["growTicks"] = ageable is null ? -1 : (int)Math.Round((double)(ageable["duration"] ?? 1200) * 20);
+        return row;
+    }
+
+    /// <summary>The chance that an event node adds <paramref name="group"/>: directly, through the event it triggers, or by its randomize weights.</summary>
+    private static double BabyChance(JsonNode node, JsonObject events, string group, int depth)
+    {
+        if (depth > 16) throw new InvalidDataException("minecraft:entity_spawned nests events too deeply.");
+        if (node["add"]?["component_groups"] is JsonArray added && added.Any(g => (string?)g == group)) return 1;
+        if (node["trigger"] is { } trigger)
+        {
+            var name = (string)trigger!;
+            var triggered = events[name] ?? events["minecraft:" + name];
+            if (triggered is not null && BabyChance(triggered, events, group, depth + 1) is var viaTrigger && viaTrigger > 0) return viaTrigger;
+        }
+        if (node["randomize"] is JsonArray choices)
+        {
+            double total = 0, baby = 0;
+            foreach (var choice in choices)
+            {
+                var weight = (double)(choice!["weight"] ?? 1);
+                total += weight;
+                baby += weight * BabyChance(choice, events, group, depth + 1);
+            }
+            return total > 0 ? baby / total : 0;
+        }
+        if (node["sequence"] is JsonArray steps)
+            foreach (var step in steps)
+                if (BabyChance(step!, events, group, depth + 1) is var viaStep && viaStep > 0) return viaStep;
+        return 0;
+    }
+
     private static readonly string[] FilterGroups = ["any_of", "all_of", "AND", "OR"];
 
     /// <summary>
@@ -458,10 +701,14 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(the minecart awards itself). Rewritten because the system behind them does not exist yet: looting_enchant and furnace_smelt are " +
         "dropped (no enchantments, mobs do not burn), killed_by_player_or_pets is killed_by_player (no pets), random_chance_with_looting is " +
         "random_chance at its base chance, and a pool gated on killed_by_entity, passenger_of_entity or is_baby is dropped (creeper discs, " +
-        "the baby-zombie-on-a-chicken disc). Legacy item names are resolved to the current registry. Built by `bedrock-data pack-tables` (ADR 187).";
+        "the baby-zombie-on-a-chicken disc), as is a pool whose entry sets a potion (the stray's tipped arrow: Zenith's loot carries no item " +
+        "data; ADR 234). Legacy item names are resolved to the current registry. Built by `bedrock-data pack-tables` (ADR 187).";
 
     private static readonly HashSet<string> DroppedFunctions = new(StringComparer.Ordinal) { "looting_enchant", "furnace_smelt" };
     private static readonly HashSet<string> DroppedPoolConditions = new(StringComparer.Ordinal) { "killed_by_entity", "passenger_of_entity", "is_baby" };
+
+    /// <summary>Item data Zenith's loot cannot carry (a tipped arrow's potion, ADR 234): a pool with an entry that sets it is dropped.</summary>
+    private static readonly HashSet<string> DroppedPoolFunctions = new(StringComparer.Ordinal) { "set_potion", "minecraft:set_potion" };
 
     private static SortedDictionary<string, JsonObject> LootTables(
         JsonObject current, Dictionary<string, string?> sources, Dictionary<string, JsonObject> pack, List<string> report)
@@ -480,6 +727,13 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
                 if (conditions.FirstOrDefault(c => DroppedPoolConditions.Contains((string)c["condition"]!)) is { } blocked)
                 {
                     report.Add($"{name}: pool dropped ({(string)blocked["condition"]!})");
+                    continue;
+                }
+                var itemData = pool["entries"]!.AsArray().SelectMany(e => e!["functions"]?.AsArray() ?? [])
+                    .Select(f => (string)f!["function"]!).FirstOrDefault(DroppedPoolFunctions.Contains);
+                if (itemData is not null)
+                {
+                    report.Add($"{name}: pool dropped ({itemData})");
                     continue;
                 }
                 var p = new JsonObject();

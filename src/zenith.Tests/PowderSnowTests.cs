@@ -176,7 +176,7 @@ public sealed class PowderSnowTests
         var zombie = new ZombieSystem(fx.World, fx.Players, stores, fx.Context.ItemPalette);
         var damage = new DamageDispatch();
         damage.Register(zombie);
-        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false);
+        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette);
 
         var id = zombie.SpawnZombie(4.5f, Level, 4.5f);
         fx.World.SetBlock(4, Level, 4, Blocks.Fire);

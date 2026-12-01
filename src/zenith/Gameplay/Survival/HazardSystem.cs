@@ -24,10 +24,8 @@ sealed class HazardSystem(
     LivingBodies bodies,
     World.World world,
     ItemPalette items,
-    Func<EntityId, bool>? isAquatic = null,
-    Func<EntityId, bool>? isUndead = null,
-    EntityRules? rules = null,
-    Func<EntityId, Zenith.Gameplay.Entities.BreathProfile?>? breathOf = null) : IGameSystem
+    SpeciesRegistry? species = null,
+    EntityRules? rules = null) : IGameSystem
 {
     public const float LavaDamage = 4f;
 
@@ -55,14 +53,14 @@ sealed class HazardSystem(
         {
             if (bodies.Stores.Corpses.Has(id)) continue;
             var mob = bodies.Mob(id);
-            if (isAquatic?.Invoke(id) == true)
+            if (species?.IsAquatic(id) == true)
             {
                 // An aquatic species lives in water: no hazard touches it, and flames from a strike go out at once.
                 Extinguish(mob, online);
                 continue;
             }
 
-            var sunlit = isUndead is not null && clock.CurrentTick % SunCheckEvery == 0 && isUndead(id) && !bodies.Stores.Headgear.Has(id) &&
+            var sunlit = species is not null && clock.CurrentTick % SunCheckEvery == 0 && species.BurnsInDaylight(id) && !bodies.Stores.Headgear.Has(id) &&
                          InSun(mob, clock.WorldTime);
             Step(mob, sunlit, clock, online);
         }
@@ -167,7 +165,7 @@ sealed class HazardSystem(
     /// </summary>
     private void Breathe(Living body, ulong tick, IReadOnlyList<Player.Player> online)
     {
-        var breath = body.IsPlayer || breathOf is null ? Zenith.Gameplay.Entities.BreathProfile.Default : breathOf(body.AsMob);
+        var breath = body.IsPlayer || species is null ? Zenith.Gameplay.Entities.BreathProfile.Default : species.BreathOf(body.AsMob);
         if (breath is null) return;
 
         var underwater = body.FluidAt(WorldOf(body), head: true) == FluidType.Water;

@@ -244,6 +244,11 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 227 | [A raised shield blocks a hit from the front](0227-a-raised-shield-blocks-a-hit-from-the-front.md) |
 | 228 | [Target choice is the pack's `nearest_attackable_target`](0228-target-choice-is-the-packs-nearest-attackable-target.md) |
 | 229 | [Movement and chase are the pack's](0229-movement-and-chase-are-the-packs.md) |
+| 230 | [Melee, the creeper's swell and the golem's throw are the pack's](0230-melee-swell-and-the-golems-throw-are-the-packs.md) |
+| 231 | [Mobs walk a path from their pack's navigation](0231-mobs-walk-a-path-from-their-packs-navigation.md) |
+| 232 | [One species registry answers by capability](0232-one-species-registry-answers-by-capability.md) |
+| 233 | [A baby is its pack's baby component groups](0233-a-baby-is-its-packs-baby-component-groups.md) |
+| 234 | [The husk and the stray join on the registry, and the sun burns by the pack](0234-the-husk-and-the-stray-join-on-the-registry.md) |
 | 300 | [The storage format names the dimension, a 64-bit seed and a generator version](0300-the-storage-format-names-the-dimension-seed-and-generator.md) |
 | 301 | [The level holds a world per dimension, each with its own height, and the world's systems run per dimension](0301-the-level-holds-a-world-per-dimension.md) |
 | 302 | [The Nether and the End generate their vanilla terrain](0302-the-nether-and-the-end-generate-their-vanilla-terrain.md) |

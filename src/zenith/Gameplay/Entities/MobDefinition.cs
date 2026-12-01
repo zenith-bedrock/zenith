@@ -22,8 +22,8 @@ sealed record DamageSensorTrigger(string? Cause, bool DealsDamage, Filter Filter
 /// <summary>
 /// What distinguishes one ECS actor species from another as plain data: its name (used in logs and loot messages; also the
 /// <see cref="MobKind"/> clients are told it is), its
-/// health, the loot table it rolls and the experience a kill gives. Target choice (ADR §228) and movement (ADR §229) are pack data; the
-/// attacks are not yet data and stay in each species' system.
+/// health, the loot table it rolls and the experience a kill gives. Target choice (ADR §228), movement (ADR §229) and the attacks
+/// (ADR §224, §230) are pack data.
 /// </summary>
 sealed record MobDefinition(
     string Name, MobKind Kind, float MaxHealth, string LootTable, int KillExperience,
@@ -37,7 +37,13 @@ sealed record MobDefinition(
     BreathProfile? Breathable = null,
     RangedAttackProfile? Ranged = null,
     TargetingProfile? Targeting = null,
-    MovementProfile? Movement = null)
+    MovementProfile? Movement = null,
+    HitKnockback? KnockbackRules = null,
+    SwellProfile? Swell = null,
+    NavigationProfile? Navigation = null,
+    string Id = "",
+    BabyForm? Baby = null,
+    bool BurnsInDaylight = false)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -122,12 +128,76 @@ sealed record BreathProfile(bool BreathesAir, bool BreathesWater, int TotalSuppl
     public int TotalSupplyTicks => TotalSupplySeconds * 20;
 }
 
-/// <summary>A species' contact attack on a player: damage per hit, horizontal reach in blocks, and ticks between hits.</summary>
-sealed record MeleeProfile(float Damage, float Reach, int CooldownTicks, float DamageMax = 0f)
+/// <summary>
+/// A species' melee attack, the pack's <c>minecraft:behavior.melee_box_attack</c> with its <c>minecraft:attack</c> (ADR §230): damage
+/// per hit (a roll up to <see cref="DamageMax"/> for a range), how far beyond its own box it reaches sideways, ticks between hits, and
+/// the cone (degrees from where it looks) the target must be in.
+/// </summary>
+sealed record MeleeProfile(float Damage, float HorizontalReach, int CooldownTicks, float FieldOfView, float DamageMax = 0f, AttackEffect? Effect = null)
 {
     /// <summary>One hit's damage: fixed, or a roll in [Damage, DamageMax] (the iron golem hits for 7 to 21).</summary>
     public float Roll(Random random) => DamageMax > Damage ? Damage + random.NextSingle() * (DamageMax - Damage) : Damage;
 }
+
+/// <summary>
+/// The status effect a species' landed melee hit gives (ADR §234): <c>minecraft:attack</c>'s <c>effect_name</c>, its duration in ticks and
+/// its amplifier (the husk's hunger).
+/// </summary>
+sealed record AttackEffect(Survival.EffectType Type, int DurationTicks, int Amplifier);
+
+/// <summary>
+/// The push a species' landed melee hit gives a player, the first preset of the pack's <c>minecraft:apply_knockback_rules</c> (ADR §230):
+/// horizontal and vertical power, and the cap on the vertical speed.
+/// </summary>
+sealed record HitKnockback(float HorizontalPower, float VerticalPower, float VerticalCap)
+{
+    /// <summary>The upward speed it gives a body at rest: the vertical power, at most the cap (Falcon's <c>Actor::knockBack</c>).</summary>
+    public float Lift => MathF.Min(VerticalPower, VerticalCap);
+}
+
+/// <summary>
+/// The creeper's fuse (ADR §230): <c>minecraft:behavior.swell</c> starts it with the target nearer than <see cref="StartDistance"/> and
+/// lets it run down with the target farther than <see cref="StopDistance"/> or out of sight; the <c>minecraft:explode</c> of its
+/// exploding groups gives the fuse in ticks and the blast's power, plain and charged.
+/// </summary>
+sealed record SwellProfile(float StartDistance, float StopDistance, int FuseTicks, float Power, float ChargedPower);
+
+/// <summary>
+/// A species' baby form (ADR §233), from the component groups its spawn event adds: how often a new mob is one
+/// (<see cref="Chance"/>, from <c>minecraft:entity_spawned</c>'s weights), its <c>minecraft:movement</c>, its collision box (already
+/// scaled), its <c>minecraft:scale</c>, the experience its death gives, whether it drops the species' loot, and the ticks until it grows
+/// up (<c>minecraft:ageable</c>; -1 when it never does).
+/// </summary>
+sealed record BabyForm(
+    float Chance, float Speed, (float Width, float Height) CollisionBox, float Scale, int KillExperience, int KillExperienceMax, bool Drops,
+    int GrowTicks)
+{
+    /// <summary>Whether the baby grows up into the adult.</summary>
+    public bool GrowsUp => GrowTicks > 0;
+
+    /// <summary>Points its death gives: fixed, or a roll in [KillExperience, KillExperienceMax].</summary>
+    public int RollKillExperience(Random random) =>
+        KillExperienceMax > KillExperience ? random.Next(KillExperience, KillExperienceMax + 1) : KillExperience;
+}
+
+/// <summary>
+/// How a walking species finds its way (ADR §231), the pack's navigation component as Falcon's <c>PathOptions</c> reads it: whether it
+/// climbs walls (<c>navigation.climb</c>), what it keeps away from (water, the sun, damaging blocks), whether it paths over water or
+/// swims, what it may do with doors, whether it may step up, the deepest drop it takes, and its <c>preferred_path</c> costs.
+/// </summary>
+sealed record NavigationProfile(
+    bool Climbs, bool AvoidWater, bool AvoidSun, bool AvoidDamageBlocks, bool CanPathOverWater, bool SwimsThroughWater,
+    bool CanPassDoors, bool CanOpenDoors, bool CanBreakDoors, bool CanJump, int MaxFallBlocks, PreferredPath? Preferred = null)
+{
+    /// <summary>A plain walker: Falcon's defaults (doors passable, steps allowed, drops of up to three blocks).</summary>
+    public static readonly NavigationProfile Walker = new(false, false, false, false, false, false, true, false, false, true, 3);
+}
+
+/// <summary>
+/// The pack's <c>minecraft:preferred_path</c> (ADR §231): what stepping onto each listed block costs, in blocks of walk, the cost of
+/// any other block, and of a step up.
+/// </summary>
+sealed record PreferredPath(float DefaultBlockCost, float JumpCost, IReadOnlyDictionary<string, float> BlockCosts);
 
 /// <summary>
 /// The horizontal push a landed hit gives a species: initial speed in blocks/tick (scaled down by <paramref name="Resistance"/>),
@@ -183,6 +253,8 @@ static class MobDefinitions
     public static MobDefinition Minecart => Get("Minecart");
     public static MobDefinition Bat => Get("Bat");
     public static MobDefinition Villager => Get("Villager");
+    public static MobDefinition Husk => Get("Husk");
+    public static MobDefinition Stray => Get("Stray");
 
     internal static IReadOnlyDictionary<string, MobDefinition> Parse(Stream json, FilterRegistry? filterRegistry = null)
     {
@@ -214,7 +286,18 @@ static class MobDefinitions
             var ranged = entry.TryGetProperty("rangedAttack", out var rangedElement) ? ParseRanged(name, rangedElement) : null;
             var targeting = entry.TryGetProperty("targeting", out var targetingElement) ? ParseTargeting(name, targetingElement) : null;
             var movement = entry.TryGetProperty("movement", out var movementElement) ? ParseMovement(name, movementElement) : null;
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath, ranged, targeting, movement)))
+            var rules = entry.TryGetProperty("knockbackRules", out var rulesElement) ? ParseKnockbackRules(name, rulesElement) : null;
+            var swell = entry.TryGetProperty("swell", out var swellElement) ? ParseSwell(name, swellElement) : null;
+            var navigation = entry.TryGetProperty("navigation", out var navigationElement) ? ParseNavigation(name, navigationElement) : null;
+            // The name /summon and the type= selector use (ADR §232); a row without one goes by its name in lower case.
+            var id = entry.TryGetProperty("id", out var idElement) ? idElement.GetString() : name.ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(id) || id != id.ToLowerInvariant())
+                throw new InvalidDataException($"{ResourceName}: '{name}' needs a lower-case id (the name /summon uses).");
+            if (byName.Values.Any(other => other.Id == id)) throw new InvalidDataException($"{ResourceName}: the id '{id}' is used twice.");
+            var baby = entry.TryGetProperty("baby", out var babyElement) ? ParseBaby(name, babyElement) : null;
+            var burns = entry.TryGetProperty("burnsInDaylight", out var burnsElement) && burnsElement.GetBoolean();
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath,
+                    ranged, targeting, movement, rules, swell, navigation, id, baby, burns)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -324,14 +407,78 @@ static class MobDefinitions
     private static MeleeProfile ParseMelee(string name, JsonElement element)
     {
         var damage = element.GetProperty("damage").GetSingle();
-        var reach = element.GetProperty("reach").GetSingle();
+        var reach = element.GetProperty("horizontalReach").GetSingle();
         var cooldown = element.GetProperty("cooldownTicks").GetInt32();
+        var fov = element.GetProperty("fieldOfView").GetSingle();
         if (!float.IsFinite(damage) || damage <= 0f) throw new InvalidDataException($"{ResourceName}: '{name}' melee damage {damage} must be positive.");
-        if (!float.IsFinite(reach) || reach <= 0f) throw new InvalidDataException($"{ResourceName}: '{name}' melee reach {reach} must be positive.");
+        if (!float.IsFinite(reach) || reach < 0f) throw new InvalidDataException($"{ResourceName}: '{name}' melee horizontalReach {reach} must not be negative.");
         if (cooldown <= 0) throw new InvalidDataException($"{ResourceName}: '{name}' melee cooldownTicks {cooldown} must be positive.");
+        if (!(fov > 0f) || fov > 360f) throw new InvalidDataException($"{ResourceName}: '{name}' melee fieldOfView {fov} must be in (0, 360].");
         var max = element.TryGetProperty("damageMax", out var maxElement) ? maxElement.GetSingle() : 0f;
         if (max != 0f && (!float.IsFinite(max) || max < damage)) throw new InvalidDataException($"{ResourceName}: '{name}' melee damageMax {max} is below damage {damage}.");
-        return new MeleeProfile(damage, reach, cooldown, max);
+        AttackEffect? effect = null;
+        if (element.TryGetProperty("effect", out var effectElement))
+        {
+            var effectName = effectElement.GetProperty("name").GetString() ?? "";
+            if (!Enum.TryParse<Survival.EffectType>(effectName.Replace("_", ""), ignoreCase: true, out var type))
+                throw new InvalidDataException($"{ResourceName}: '{name}' melee effect '{effectName}' is not an effect Zenith knows.");
+            effect = new AttackEffect(type, effectElement.GetProperty("durationTicks").GetInt32(), effectElement.GetProperty("amplifier").GetInt32());
+            if (effect.DurationTicks <= 0 || effect.Amplifier < 0) throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible melee effect {effect}.");
+        }
+        return new MeleeProfile(damage, reach, cooldown, fov, max, effect);
+    }
+
+    private static HitKnockback ParseKnockbackRules(string name, JsonElement element)
+    {
+        var rules = new HitKnockback(element.GetProperty("horizontalPower").GetSingle(), element.GetProperty("verticalPower").GetSingle(),
+            element.GetProperty("verticalCap").GetSingle());
+        if (!(rules.HorizontalPower >= 0f) || !(rules.VerticalPower >= 0f) || !(rules.VerticalCap >= 0f) ||
+            !float.IsFinite(rules.HorizontalPower + rules.VerticalPower + rules.VerticalCap))
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible knockbackRules {rules}.");
+        return rules;
+    }
+
+    private static BabyForm ParseBaby(string name, JsonElement element)
+    {
+        var box = element.GetProperty("collisionBox");
+        var baby = new BabyForm(element.GetProperty("chance").GetSingle(), element.GetProperty("speed").GetSingle(),
+            (box.GetProperty("width").GetSingle(), box.GetProperty("height").GetSingle()), element.GetProperty("scale").GetSingle(),
+            element.GetProperty("killExperience").GetInt32(),
+            element.TryGetProperty("killExperienceMax", out var max) ? max.GetInt32() : -1,
+            element.GetProperty("drops").GetBoolean(), element.GetProperty("growTicks").GetInt32());
+        if (!(baby.Chance is > 0f and <= 1f) || !(baby.Speed > 0f) || !(baby.CollisionBox.Width > 0f) || !(baby.CollisionBox.Height > 0f) ||
+            !(baby.Scale > 0f) || baby.KillExperience < 0 || baby.GrowTicks < -1 || baby.GrowTicks == 0)
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible baby {baby}.");
+        return baby;
+    }
+
+    private static NavigationProfile ParseNavigation(string name, JsonElement element)
+    {
+        bool Flag(string field) => element.GetProperty(field).GetBoolean();
+        PreferredPath? preferred = null;
+        if (element.TryGetProperty("preferredPath", out var path))
+        {
+            var costs = new Dictionary<string, float>(StringComparer.Ordinal);
+            foreach (var block in path.GetProperty("blockCosts").EnumerateObject()) costs[block.Name] = block.Value.GetSingle();
+            preferred = new PreferredPath(path.GetProperty("defaultBlockCost").GetSingle(), path.GetProperty("jumpCost").GetSingle(), costs);
+            if (preferred.DefaultBlockCost < 0f || preferred.JumpCost < 0f || costs.Values.Any(c => c < 0f))
+                throw new InvalidDataException($"{ResourceName}: '{name}' has a negative preferredPath cost.");
+        }
+
+        var profile = new NavigationProfile(Flag("climbs"), Flag("avoidWater"), Flag("avoidSun"), Flag("avoidDamageBlocks"), Flag("canPathOverWater"),
+            Flag("swims"), Flag("canPassDoors"), Flag("canOpenDoors"), Flag("canBreakDoors"), Flag("canJump"),
+            element.GetProperty("maxFallBlocks").GetInt32(), preferred);
+        if (profile.MaxFallBlocks < 0) throw new InvalidDataException($"{ResourceName}: '{name}' navigation maxFallBlocks must not be negative.");
+        return profile;
+    }
+
+    private static SwellProfile ParseSwell(string name, JsonElement element)
+    {
+        var swell = new SwellProfile(element.GetProperty("startDistance").GetSingle(), element.GetProperty("stopDistance").GetSingle(),
+            element.GetProperty("fuseTicks").GetInt32(), element.GetProperty("power").GetSingle(), element.GetProperty("chargedPower").GetSingle());
+        if (!(swell.StartDistance > 0f) || swell.StopDistance < swell.StartDistance || swell.FuseTicks <= 0 || !(swell.Power > 0f) || !(swell.ChargedPower > 0f))
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible swell {swell}.");
+        return swell;
     }
 
     private static KnockbackProfile ParseKnockback(string name, JsonElement element)

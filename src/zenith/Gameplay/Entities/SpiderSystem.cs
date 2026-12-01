@@ -22,7 +22,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("spider")]
 sealed class SpiderSystem : MobSystem<SpiderState>
 {
-    private const float SpawnDistance = 6f;
 
     private readonly GroundMobBody _body;
     /// <summary>The pack's nearest_attackable_target (ADR §228).</summary>
@@ -30,12 +29,13 @@ sealed class SpiderSystem : MobSystem<SpiderState>
     /// <summary>The pack's movement and melee chase (ADR §229).</summary>
     private readonly MobChase _chase;
 
-    public SpiderSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
+    public SpiderSystem(
+        World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null, PathFinder? paths = null)
         : base(MobDefinitions.Spider, world, players, stores, itemPalette, random: random)
     {
-        _body = new GroundMobBody(world, stores);
+        _body = _mob.CreateBody();
         _targets = _mob.CreateTargetSelector(_body);
-        _chase = _mob.CreateChase(_body);
+        _chase = _mob.CreateChase(_body, paths);
     }
 
     internal IReadOnlyList<EntityId> Spiders => Entities;
@@ -45,19 +45,12 @@ sealed class SpiderSystem : MobSystem<SpiderState>
     {
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
-        if (target is not null)
-            _chase.Melee(id, target);
-        TryAttackPlayer(id, target, clock, online);
-        _body.ApplyGravity(id);
+        // The attack goal runs while its target is within the follow range: it walks, looks and tries to hit (ADR §229, §230).
+        if (target is not null && _chase.Melee(id, target, clock))
+            _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
+        _chase.ApplyGravity(id, clock);
     }
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>
     internal EntityId SpawnSpider(float x, float y, float z) => SpawnWith(x, y, z);
-
-    private void TryAttackPlayer(EntityId id, Player.Player? target, GameClock clock, IReadOnlyList<Player.Player> online)
-    {
-        if (target is null || !_mob.IsMeleeReady(id, clock.CurrentTick)) return;
-        if (!_stores.Positions.TryGet(id, out var pos) || !GroundMobBody.IsTargetValid(pos, target, _targets.Profile.MaxRange, out _)) return;
-        _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
-    }
 }

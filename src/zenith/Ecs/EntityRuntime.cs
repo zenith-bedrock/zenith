@@ -30,6 +30,8 @@ sealed class EntityRuntime
     public ComponentStore<Knockback> Knockbacks { get; }
     public ComponentStore<BodyComponent> Bodies { get; }
     public ComponentStore<Headgear> Headgear { get; }
+    /// <summary>Mobs in their species' baby form (ADR §233).</summary>
+    public ComponentStore<Baby> Babies { get; }
     public ComponentStore<HazardState> Hazards { get; }
 
     /// <summary>Which living mobs are near a point, built once per tick (ADR §193).</summary>
@@ -47,6 +49,7 @@ sealed class EntityRuntime
         Knockbacks = new ComponentStore<Knockback>(Entities);
         Bodies = new ComponentStore<BodyComponent>(Entities);
         Headgear = new ComponentStore<Headgear>(Entities);
+        Babies = new ComponentStore<Baby>(Entities);
         Hazards = new ComponentStore<HazardState>(Entities);
         Actors = new Gameplay.Entities.ActorSpatialIndex(this);
     }

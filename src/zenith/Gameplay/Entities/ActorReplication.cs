@@ -19,11 +19,14 @@ namespace Zenith.Gameplay.Entities;
 /// </summary>
 sealed class ActorReplication(EntityRuntime stores, ActorAnnouncer announce, bool trackPoses = true)
 {
-    /// <summary>A mob species: announced as <paramref name="kind"/> and followed by its current health.</summary>
-    public static ActorReplication ForMob(EntityRuntime stores, MobKind kind, bool trackPoses = true) =>
+    /// <summary>
+    /// A mob species: announced as <paramref name="kind"/>, in its form (<paramref name="formOf"/>: a baby, ADR §233), and followed by its
+    /// current health.
+    /// </summary>
+    public static ActorReplication ForMob(EntityRuntime stores, MobKind kind, bool trackPoses = true, Func<EntityId, MobForm>? formOf = null) =>
         new(stores, (entity, id, identity, pos) =>
         {
-            entity.SendAddMob(kind, identity.ActorUniqueId, identity.ActorRuntimeId, pos.X, pos.Y, pos.Z, pos.Yaw);
+            entity.SendAddMob(kind, identity.ActorUniqueId, identity.ActorRuntimeId, pos.X, pos.Y, pos.Z, pos.Yaw, formOf?.Invoke(id) ?? default);
             if (stores.Health.TryGet(id, out var health))
                 entity.SendHealth(identity.ActorRuntimeId, health.State.Current, health.State.Maximum);
         }, trackPoses);

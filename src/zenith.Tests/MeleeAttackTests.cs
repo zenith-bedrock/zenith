@@ -43,6 +43,13 @@ public sealed class MeleeAttackTests
         zombies.SpawnZombie(target.PositionX + 1f, target.PositionY, target.PositionZ);
         var healthBefore = target.Health;
 
+        // ADR §230: melee_box_attack's cooldown starts full and counts down while the goal runs, so the first hit lands on its 20th tick.
+        for (var i = 0; i < melee.CooldownTicks - 1; i++)
+        {
+            zombies.Tick(fx.Clock, fx.Players.Online);
+            fx.Clock.AdvanceBy(1);
+        }
+        Assert.Equal(healthBefore, target.Health);
         zombies.Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(healthBefore - melee.Damage, target.Health);
         Assert.Equal(1, client.Count("SendAttackSwing"));
@@ -84,19 +91,70 @@ public sealed class MeleeAttackTests
         state.AggroTicksRemaining = 100;
         var healthBefore = target.Health;
 
-        endermen.Tick(fx.Clock, fx.Players.Online);
+        // ADR §230: the cooldown starts full, so the first hit lands on the goal's 20th tick.
+        for (var i = 0; i < MobDefinitions.Enderman.Melee!.CooldownTicks; i++)
+        {
+            fx.Clock.AdvanceBy(1);
+            endermen.Tick(fx.Clock, fx.Players.Online);
+        }
 
         Assert.Equal(healthBefore - MobDefinitions.Enderman.Melee!.Damage, target.Health);
         Assert.Equal(1, client.Count("SendAttackSwing"));
     }
 
     [Fact]
-    public void Melee_profiles_come_from_the_data_file()
+    public void Melee_profiles_are_the_packs_melee_box_attack()
     {
-        Assert.Equal(new MeleeProfile(3f, 2.25f, 20), MobDefinitions.Zombie.Melee);
-        Assert.Equal(new MeleeProfile(2f, 2.25f, 20), MobDefinitions.Spider.Melee);
-        Assert.Equal(new MeleeProfile(7f, 2.5f, 20, 21f), MobDefinitions.Golem.Melee);
-        Assert.Equal(new MeleeProfile(7f, 2.25f, 20), MobDefinitions.Enderman.Melee);
+        // ADR §230: minecraft:attack's damage, and melee_box_attack's defaults (cooldown_time 1 s, horizontal_reach 0.8, melee_fov 90): the
+        // spider's goal lives in minecraft:spider_angry, the enderman's in minecraft:enderman_angry, the golem's damage is a 7..21 range.
+        Assert.Equal(new MeleeProfile(3f, 0.8f, 20, 90f), MobDefinitions.Zombie.Melee);
+        Assert.Equal(new MeleeProfile(2f, 0.8f, 20, 90f), MobDefinitions.Spider.Melee);
+        Assert.Equal(new MeleeProfile(7f, 0.8f, 20, 90f, 21f), MobDefinitions.Golem.Melee);
+        Assert.Equal(new MeleeProfile(7f, 0.8f, 20, 90f), MobDefinitions.Enderman.Melee);
         Assert.Null(MobDefinitions.Cow.Melee);
+        Assert.Null(MobDefinitions.Creeper.Melee); // its melee_attack never runs: the swell goal holds the move control in its reach
+    }
+
+    [Fact]
+    public void Reach_is_the_attackers_box_grown_sideways_by_horizontal_reach()
+    {
+        var (fx, target, _) = Arena();
+        var stores = new EntityRuntime();
+        var core = new MobCore(MobDefinitions.Zombie, fx.World, fx.Players, stores, fx.Context.ItemPalette);
+        var id = core.Spawn(target.PositionX, target.PositionY, target.PositionZ);
+        ref var pos = ref stores.Positions.GetRef(id);
+
+        // Half the zombie's 0.6, the reach 0.8 and half the player's 0.6: the boxes overlap below 1.4 apart, on either axis.
+        pos.X = target.PositionX + 1.39f;
+        Assert.True(core.InMeleeReach(pos, target));
+        pos.X = target.PositionX + 1.41f;
+        Assert.False(core.InMeleeReach(pos, target));
+        pos.X = target.PositionX + 1.39f;
+        pos.Z = target.PositionZ + 1.39f; // the reach is a box, so the corner counts
+        Assert.True(core.InMeleeReach(pos, target));
+        // Not grown upward: a player standing on the zombie's head (1.9 up) is out of reach.
+        pos.X = target.PositionX;
+        pos.Z = target.PositionZ;
+        pos.Y = target.PositionY - 1.9f;
+        Assert.False(core.InMeleeReach(pos, target));
+    }
+
+    [Fact]
+    public void A_target_outside_the_field_of_view_is_not_hit_until_the_mob_turns()
+    {
+        var (fx, target, client) = Arena();
+        var stores = new EntityRuntime();
+        var core = new MobCore(MobDefinitions.Zombie, fx.World, fx.Players, stores, fx.Context.ItemPalette);
+        var id = core.Spawn(target.PositionX + 1f, target.PositionY, target.PositionZ);
+        stores.MeleeCooldowns.GetRef(id).TicksLeft = 0;
+        stores.Positions.GetRef(id).Yaw = LookMath.YawTowards(1f, 0f); // looking straight away from the player
+
+        var healthBefore = target.Health;
+        Assert.False(core.TryMeleeAttack(id, target, fx.Clock.CurrentTick, fx.Players.Online));
+        Assert.Equal(healthBefore, target.Health);
+
+        stores.Positions.GetRef(id).Yaw = LookMath.YawTowards(-1f, 0f) + 80f; // within 90 degrees
+        Assert.True(core.TryMeleeAttack(id, target, fx.Clock.CurrentTick, fx.Players.Online));
+        Assert.True(target.Health < healthBefore);
     }
 }

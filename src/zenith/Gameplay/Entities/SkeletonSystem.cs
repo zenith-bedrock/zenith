@@ -19,9 +19,8 @@ namespace Zenith.Gameplay.Entities;
 /// between two systems, exactly as narrow as it was before migration.
 /// </summary>
 [GameSystem("skeleton")]
-sealed class SkeletonSystem : ISpecies
+class SkeletonSystem : ISpecies
 {
-    private const float SpawnDistance = 10f;
     private const float AttackDamage = 4f;
 
     /// <summary>The pack's <c>behavior.ranged_attack</c>, from <c>mobs.json</c> (ADR §221, §224).</summary>
@@ -44,17 +43,27 @@ sealed class SkeletonSystem : ISpecies
     private readonly List<EntityId> _tickScratch = []; // Reused per tick — see ZombieSystem's identical field for why.
     private readonly Random _random;
 
-    public SkeletonSystem(World.World world, PlayerManager players, EntityRuntime stores, ProjectileSystem projectiles, ItemPalette itemPalette, Random? random = null)
+    public SkeletonSystem(
+        World.World world, PlayerManager players, EntityRuntime stores, ProjectileSystem projectiles, ItemPalette itemPalette, Random? random = null,
+        PathFinder? paths = null)
+        : this(MobDefinitions.Skeleton, world, players, stores, projectiles, itemPalette, random, paths)
+    {
+    }
+
+    /// <summary>A species that is a skeleton in all but its data (the stray, ADR §234).</summary>
+    protected SkeletonSystem(
+        MobDefinition definition, World.World world, PlayerManager players, EntityRuntime stores, ProjectileSystem projectiles, ItemPalette itemPalette,
+        Random? random, PathFinder? paths)
     {
         _world = world;
         _random = random ?? new Random();
         _players = players;
         _stores = stores;
-        _mob = new MobCore(MobDefinitions.Skeleton, world, players, stores, itemPalette, random: random);
+        _mob = new MobCore(definition, world, players, stores, itemPalette, random: random);
         _replication = _mob.Replication;
-        _body = new GroundMobBody(world, stores);
+        _body = _mob.CreateBody();
         _targets = _mob.CreateTargetSelector(_body);
-        _chase = _mob.CreateChase(_body);
+        _chase = _mob.CreateChase(_body, paths);
         _skeletons = new ComponentStore<SkeletonState>(stores.Entities);
         _projectiles = projectiles;
     }
@@ -88,8 +97,8 @@ sealed class SkeletonSystem : ISpecies
             if (!_stores.Entities.IsAlive(id)) continue;
 
             var target = FindTarget(id, online);
-            MaintainRange(id, target);
-            _body.ApplyGravity(id);
+            MaintainRange(id, target, clock);
+            _chase.ApplyGravity(id, clock);
             ReconcileViewers(id, online);
             TryRangedAttack(id, target, clock, online);
         }
@@ -104,17 +113,18 @@ sealed class SkeletonSystem : ISpecies
     /// (<see cref="MobChase.Ranged"/>). The skeleton's attack_range min is 0, so it never backs away; it follows a target beyond 15 blocks
     /// or seen for less than a second, and stands otherwise.
     /// </summary>
-    private void MaintainRange(EntityId id, Player.Player? target)
+    private void MaintainRange(EntityId id, Player.Player? target, GameClock clock)
     {
         ref var state = ref _skeletons.GetRef(id);
         if (target is null || !_stores.Positions.TryGet(id, out var pos))
         {
             state.SeenTicks = 0;
+            _chase.Stop(id);
             return;
         }
 
         state.SeenTicks = _body.CanSee(pos, _mob.EyeHeight, target) ? state.SeenTicks + 1 : 0;
-        _chase.Ranged(id, pos, target, Ranged, state.SeenTicks);
+        _chase.Ranged(id, pos, target, Ranged, state.SeenTicks, clock);
     }
 
     /// <summary>
@@ -174,9 +184,13 @@ sealed class SkeletonSystem : ISpecies
 
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>
-    internal EntityId SpawnSkeleton(float x, float y, float z)
+    internal EntityId SpawnSkeleton(float x, float y, float z) => Spawn(x, y, z);
+
+    public int Count => _skeletons.Count;
+
+    public EntityId Spawn(float x, float y, float z, bool baby = false)
     {
-        var id = _mob.Spawn(x, y, z);
+        var id = _mob.Spawn(x, y, z, baby);
         _skeletons.Set(id, new SkeletonState());
         return id;
     }

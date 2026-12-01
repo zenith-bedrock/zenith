@@ -83,12 +83,13 @@ struct DeathAnimation
 }
 
 /// <summary>
-/// When a species with a melee attack (<c>MobDefinition.Melee</c>) may hit again. Shared data: the attack itself is
-/// <c>MobCore.TryMeleeAttack</c>, so every melee species cools down, hits and swings the same way.
+/// When a species with a melee attack (<c>MobDefinition.Melee</c>) may hit again: the ticks of its attack goal left to count down, as
+/// Falcon's <c>MeleeBoxAttackGoal</c> counts them (ADR §230). Shared data: the attack itself is <c>MobCore.TryMeleeAttack</c>, so every
+/// melee species cools down, hits and swings the same way.
 /// </summary>
 struct MeleeCooldown
 {
-    public ulong NextAttackTick;
+    public int TicksLeft;
 }
 
 /// <summary>
@@ -111,6 +112,15 @@ struct Knockback
 struct BodyComponent
 {
     public Zenith.Gameplay.Survival.Body Body;
+}
+
+/// <summary>
+/// Marks a mob in its species' baby form (ADR §233): smaller, at the baby's speed, with the baby's experience and drops. A baby that grows
+/// up counts its ticks down here and loses the component when they run out; one that never grows up holds -1.
+/// </summary>
+struct Baby
+{
+    public int GrowTicksLeft;
 }
 
 /// <summary>Marks a mob that wears something on its head (a helmet or a pumpkin): the sun does not set it alight.</summary>

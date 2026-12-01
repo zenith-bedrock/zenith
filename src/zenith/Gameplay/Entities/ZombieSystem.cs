@@ -16,7 +16,7 @@ namespace Zenith.Gameplay.Entities;
 /// already hold. Combat/loot/XP bookkeeping moved to <see cref="DamageableActorCombat"/> (shared by every species). See docs/history/phases/phase-xxi-ecs-foundation-findings.md.
 /// </summary>
 [GameSystem("zombie")]
-sealed class ZombieSystem : MobSystem<ZombieState>
+class ZombieSystem : MobSystem<ZombieState>
 {
 
     private readonly GroundMobBody _body;
@@ -25,12 +25,21 @@ sealed class ZombieSystem : MobSystem<ZombieState>
     /// <summary>The pack's movement and melee chase (ADR §229).</summary>
     private readonly MobChase _chase;
 
-    public ZombieSystem(World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null)
-        : base(MobDefinitions.Zombie, world, players, stores, itemPalette, random: random)
+    public ZombieSystem(
+        World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null, PathFinder? paths = null)
+        : this(MobDefinitions.Zombie, world, players, stores, itemPalette, random, paths)
     {
-        _body = new GroundMobBody(world, stores);
+    }
+
+    /// <summary>A species that is a zombie in all but its data (the husk, ADR §234): its row gives its attack, speed and forms.</summary>
+    protected ZombieSystem(
+        MobDefinition definition, World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random,
+        PathFinder? paths)
+        : base(definition, world, players, stores, itemPalette, random: random)
+    {
+        _body = _mob.CreateBody();
         _targets = _mob.CreateTargetSelector(_body);
-        _chase = _mob.CreateChase(_body);
+        _chase = _mob.CreateChase(_body, paths);
     }
 
     internal IReadOnlyList<EntityId> Zombies => Entities;
@@ -40,18 +49,11 @@ sealed class ZombieSystem : MobSystem<ZombieState>
     {
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
-        if (target is not null)
-            _chase.Melee(id, target);
-        TryAttackPlayer(id, target, clock, online);
-        _body.ApplyGravity(id);
+        // The attack goal runs while its target is within the follow range: it walks, looks and tries to hit (ADR §229, §230).
+        if (target is not null && _chase.Melee(id, target, clock))
+            _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
+        _chase.ApplyGravity(id, clock);
     }
 
     internal EntityId SpawnZombie(float x, float y, float z) => SpawnWith(x, y, z);
-
-    private void TryAttackPlayer(EntityId id, Player.Player? target, GameClock clock, IReadOnlyList<Player.Player> online)
-    {
-        if (target is null || !_mob.IsMeleeReady(id, clock.CurrentTick)) return;
-        if (!_stores.Positions.TryGet(id, out var pos) || !GroundMobBody.IsTargetValid(pos, target, _targets.Profile.MaxRange, out _)) return;
-        _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
-    }
 }

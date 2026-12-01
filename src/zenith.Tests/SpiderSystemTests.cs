@@ -104,6 +104,13 @@ public sealed class SpiderSystemTests
         var system = new SpiderSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         system.SpawnSpider(player.PositionX + 1, player.PositionY, player.PositionZ);
 
+        // ADR §230: melee_box_attack's cooldown starts full, so the first hit lands on the goal's 20th tick.
+        for (var i = 0; i < 19; i++)
+        {
+            fx.Clock.Advance();
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
+        Assert.Equal(20f, player.Health);
         fx.Clock.Advance();
         system.Tick(fx.Clock, fx.Players.Online);
         // The pack's spider attack is 2 (ADR §187).

@@ -26,7 +26,7 @@ interface IClientChannel
 }
 
 /// <summary>The kinds of mob a client can be told about; each maps to one Bedrock actor type in the protocol layer.</summary>
-enum MobKind { Zombie, Villager, Spider, Skeleton, Minecart, Golem, Fish, Enderman, Creeper, Cow, Bat }
+enum MobKind { Zombie, Villager, Spider, Skeleton, Minecart, Golem, Fish, Enderman, Creeper, Cow, Bat, Husk, Stray }
 
 /// <summary>Pose for a batched absolute move (gameplay fills it, the protocol layer serializes it).</summary>
 readonly struct AbsoluteActorPose
@@ -60,7 +60,10 @@ readonly struct RawActorPose
 
 interface IEntityChannel
 {
-    void SendAddMob(MobKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float yaw);
+    void SendAddMob(MobKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float yaw, MobForm form = default);
+
+    /// <summary>A mob changed form (a baby grew up, ADR §233): its baby flag, scale and box.</summary>
+    void SendMobForm(ulong actorRuntimeId, MobForm form);
     void SendAddProjectile(long entityUniqueId, ulong entityRuntimeId, float x, float y, float z, float velocityX, float velocityY, float velocityZ, ProjectileKind kind = ProjectileKind.Snowball);
     void SendAddTransientActor(TransientActorKind kind, long entityUniqueId, ulong entityRuntimeId, float x, float y, float z);
     void SendAddFallingBlock(long entityUniqueId, ulong entityRuntimeId, int blockRuntimeId, float x, float y, float z);
@@ -88,7 +91,7 @@ interface IEntityChannel
 
     /// <summary>The actor used a totem of undying (ADR §222).</summary>
     void SendTotemUsed(ulong actorRuntimeId);
-    void SendActorBurning(ulong actorRuntimeId, bool burning);
+    void SendActorBurning(ulong actorRuntimeId, bool burning, bool baby = false);
     void SendActorIgnited(ulong actorRuntimeId, bool ignited);
     void SendActorPowered(ulong actorRuntimeId, bool powered, bool ignited = false);
 

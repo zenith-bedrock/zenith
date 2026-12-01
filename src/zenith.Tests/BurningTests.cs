@@ -119,7 +119,7 @@ public sealed class BurningTests
         damage.Register(cow.Owns, cow.TryApplyDamage);
         var id = cow.SpawnCow(3.5f, Level, 3.5f);
         fx.World.SetBlock(3, Level, 3, Blocks.Fire);
-        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false);
+        var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette);
         cow.Tick(fx.Clock, fx.Players.Online); // the species system gives the mob its identity when it first replicates
         stores.Health.TryGet(id, out var start);
         var startHealth = start.State.Current; // the state is shared, not copied

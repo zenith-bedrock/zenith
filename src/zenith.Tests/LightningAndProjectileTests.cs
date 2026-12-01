@@ -69,7 +69,7 @@ public sealed class LightningAndProjectileTests
         creepers.Tick(fx.Clock, fx.Players.Online); // establish viewer set so Powered broadcasts
 
         var bodies = new LivingBodies(fx.Players, stores, damage);
-        var hazards = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette, _ => false);
+        var hazards = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette);
         var transients = new TransientActorSystem(fx.Players, stores);
         var lightning = new LightningSystem(fx.World, fx.Players, stores, damage, bodies, transients, fx.Context.EnvironmentPolicies, new Random(2));
 
@@ -164,7 +164,7 @@ public sealed class LightningAndProjectileTests
         var stores = new EntityRuntime();
         var damage = new DamageDispatch();
         var bodies = new LivingBodies(fx.Players, stores, damage);
-        var hazards = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette, _ => false);
+        var hazards = new HazardSystem(bodies, fx.World, fx.Context.ItemPalette);
         var transients = new TransientActorSystem(fx.Players, stores);
         var lightning = new LightningSystem(fx.World, fx.Players, stores, damage, bodies, transients, fx.Context.EnvironmentPolicies, new Random(3));
 
@@ -203,7 +203,7 @@ public sealed class LightningAndProjectileTests
         var damage = new DamageDispatch();
         var spatial = new PlayerSpatialIndex();
         var mobEffects = new LivingBodies(fx.Players, stores, damage);
-        var mobHazards = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false);
+        var mobHazards = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette);
         var projectiles = new ProjectileSystem(fx.World, fx.Players, stores, damage, spatial);
 
         EffectSpec[] speed = [new EffectSpec(EffectType.Speed, Amplifier: 0, DurationTicks: 3600)];

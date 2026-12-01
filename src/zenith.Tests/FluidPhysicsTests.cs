@@ -160,7 +160,7 @@ public sealed class FluidPhysicsTests
         var damage = new DamageDispatch();
         damage.Register(cow.Owns, cow.TryApplyDamage);
         var id = cow.SpawnCow(8.5f, y, 8.5f);
-        return (cow, new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette, _ => false), id);
+        return (cow, new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette), id);
     }
 
     private static float CowHealth(CowSystem cow, EntityId id) =>

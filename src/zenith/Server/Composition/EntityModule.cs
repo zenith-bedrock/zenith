@@ -22,16 +22,20 @@ static class EntityModule
         var damage = new DamageDispatch(entities); // mob hits run the shared body stages from the mob bodies (ADR §191)
         var bodies = new LivingBodies(players, entities, damage);
 
-        var zombie = new ZombieSystem(world, players, entities, palette);
+        // One path finder for every walking species, so the per-tick search budget is the world's (ADR §231).
+        var paths = new PathFinder(world);
+        var zombie = new ZombieSystem(world, players, entities, palette, paths: paths);
         var minecart = new MinecartSystem(world, players, entities, palette);
         var cow = new CowSystem(world, players, entities, palette);
-        var spider = new SpiderSystem(world, players, entities, palette);
+        var spider = new SpiderSystem(world, players, entities, palette, paths: paths);
         var fish = new FishSystem(world, players, entities, palette);
-        var creeper = new CreeperSystem(world, players, entities, palette, s.EnvironmentPolicies);
+        var creeper = new CreeperSystem(world, players, entities, palette, s.EnvironmentPolicies, paths: paths);
         var enderman = new EndermanSystem(world, players, entities, palette);
-        var golem = new GolemSystem(world, players, entities, palette);
+        var golem = new GolemSystem(world, players, entities, palette, paths);
         var projectile = new ProjectileSystem(world, players, entities, damage, s.PlayerSpatial, bodies: bodies);
-        var skeleton = new SkeletonSystem(world, players, entities, projectile, palette);
+        var skeleton = new SkeletonSystem(world, players, entities, projectile, palette, paths: paths);
+        var husk = new HuskSystem(world, players, entities, palette, paths: paths);
+        var stray = new StraySystem(world, players, entities, projectile, palette, paths: paths);
         var bat = new BatSystem(world, players, entities, palette);
         var villager = new VillagerSystem(world, players, entities, palette);
 
@@ -40,58 +44,37 @@ static class EntityModule
 
         // Pushes move actors before any species ticks, so a push is replicated by that species' move batch.
         s.Register(new KnockbackSystem(world, entities));
-        // One line per species (ADR §193): its sensor events are checked, its damage entry registered and its tick registered, in tick order.
-        RegisterSpecies(zombie);
-        RegisterSpecies(minecart);
+        // One line per species (ADR §193, §232), in tick order: its sensor events are checked, its damage entry, tick, registry entry,
+        // selector name and /summon spawn with its live count are registered.
+        var species = new SpeciesRegistry();
+        var directory = new MobDirectory();
+        var spawner = s.Spawner;
+        Add(zombie);
+        Add(minecart);
         s.Register(projectile);
-        RegisterSpecies(skeleton);
-        RegisterSpecies(cow);
-        RegisterSpecies(creeper);
-        RegisterSpecies(enderman);
-        RegisterSpecies(bat);
-        RegisterSpecies(spider);
-        RegisterSpecies(villager);
-        RegisterSpecies(golem);
-        RegisterSpecies(fish);
-        // What the world does to every living body, players and mobs alike (ADR §191): fish are aquatic, zombies and skeletons undead.
-        // What each mob breathes is its species' pack minecraft:breathable (ADR §220).
-        ISpecies[] breathers = [zombie, minecart, skeleton, cow, creeper, enderman, bat, spider, villager, golem, fish];
+        Add(skeleton);
+        Add(cow);
+        Add(creeper);
+        Add(enderman);
+        Add(bat);
+        Add(spider);
+        Add(villager);
+        Add(golem);
+        Add(fish);
+        Add(husk);
+        Add(stray);
+        // What the world does to every living body, players and mobs alike (ADR §191); which mobs are aquatic or undead and what each
+        // breathes the registry answers from the species' pack data (ADR §220, §232).
         // Unscoped: it judges every player against its own dimension, and the mobs against theirs (ADR §301).
-        s.RegisterUnscoped(new HazardSystem(bodies, world, palette, fish.Owns, id => zombie.Owns(id) || skeleton.Owns(id),
-            breathOf: id => Array.Find(breathers, sp => sp.Owns(id))?.Definition.Breath));
+        s.RegisterUnscoped(new HazardSystem(bodies, world, palette, species));
         var transients = new TransientActorSystem(players, entities, bodies);
         s.Register(transients);
         s.Register(new LightningSystem(world, players, entities, damage, bodies, transients, s.EnvironmentPolicies));
 
-        // What a selector's type= means: the species by the name /summon uses. Commands that act on selected entities queue on the spawner's
-        // queue and run here, on the loop, where the entities live.
-        var species = new MobDirectory();
-        species.Register("zombie", zombie.Owns);
-        species.Register("minecart", minecart.Owns);
-        species.Register("cow", cow.Owns);
-        species.Register("spider", spider.Owns);
-        species.Register("fish", fish.Owns);
-        species.Register("creeper", creeper.Owns);
-        species.Register("enderman", enderman.Owns);
-        species.Register("iron_golem", golem.Owns);
-        species.Register("skeleton", skeleton.Owns);
-        species.Register("bat", bat.Owns);
-        species.Register("villager", villager.Owns);
-        s.Register(new EntityCommandSystem(entities, players, damage, bodies, species, s.Spawner.Targeted, s.Gate));
+        // Commands that act on selected entities queue on the spawner's queue and run here, on the loop, where the entities live.
+        s.Register(new EntityCommandSystem(entities, players, damage, bodies, directory, s.Spawner.Targeted, s.Gate));
         s.Register(new DeathAnimationSystem(entities));
 
-        var spawner = s.Spawner;
-        spawner.Register("zombie", (x, y, z) => zombie.SpawnZombie(x, y, z), () => zombie.Zombies.Count);
-        spawner.Register("cow", (x, y, z) => cow.SpawnCow(x, y, z), () => cow.Cows.Count);
-        spawner.Register("creeper", (x, y, z) => creeper.SpawnCreeper(x, y, z), () => creeper.Creepers.Count);
-        spawner.Register("spider", (x, y, z) => spider.SpawnSpider(x, y, z), () => spider.Spiders.Count);
-        spawner.Register("skeleton", (x, y, z) => skeleton.SpawnSkeleton(x, y, z), () => skeleton.Skeletons.Count);
-        spawner.Register("iron_golem", (x, y, z) => golem.SpawnGolem(x, y, z));
-        spawner.Register("enderman", (x, y, z) => enderman.SpawnEnderman(x, y, z), () => enderman.Endermen.Count);
-        spawner.Register("fish", (x, y, z) => fish.SpawnFish(x, y, z));
-        spawner.Register("minecart", (x, y, z) => minecart.SpawnMinecart(x, y, z));
-        spawner.Register("bat", (x, y, z) => bat.SpawnBat(x, y, z), () => bat.Bats.Count);
-        spawner.Register("villager", (x, y, z) => villager.SpawnVillager(x, y, z), () => villager.Villagers.Count);
         s.Register(spawner);
         var spawnTable = SpawnTable.Default;
         spawner.Freeze(spawnTable);
@@ -99,11 +82,15 @@ static class EntityModule
 
         return new EntityModuleOutputs(projectile, transients, bodies);
 
-        void RegisterSpecies(ISpecies species)
+        void Add(ISpecies one)
         {
-            SpeciesChecks.CheckSensors(species.Definition, species.HandledEvents);
-            damage.Register(species);
-            s.Register(species);
+            SpeciesChecks.CheckSensors(one.Definition, one.HandledEvents);
+            damage.Register(one);
+            s.Register(one);
+            species.Add(one);
+            directory.Register(one.Definition.Id, one.Owns);
+            // A new mob is a baby by its species' pack spawn chance, for /summon and natural spawning alike (ADR §233).
+            spawner.Register(one.Definition.Id, (x, y, z) => one.Spawn(x, y, z, species.RollsBaby(one)), () => one.Count);
         }
     }
 }

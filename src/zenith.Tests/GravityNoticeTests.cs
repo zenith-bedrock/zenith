@@ -82,8 +82,12 @@ public sealed class GravityNoticeTests
         fx.World.SetQuietly(cx, cy + 3, cz, Blocks.Sand); // just outside the crater, resting on dirt that the blast removes
         Assert.Equal(0, fx.World.GravityPending.Count);
 
-        fx.Clock.AdvanceBy(29);
-        system.Tick(fx.Clock, fx.Players.Online);
+        // ADR §230: the fuse counts one a tick (it is at 1 now) and explodes on its 30th.
+        for (var tick = 2; tick < 30; tick++)
+        {
+            fx.Clock.AdvanceBy(1);
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
         fx.Clock.AdvanceBy(1);
         system.Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(1, system.ExplosionCount);

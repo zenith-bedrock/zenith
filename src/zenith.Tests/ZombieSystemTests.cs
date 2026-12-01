@@ -80,8 +80,13 @@ public sealed class ZombieSystemTests
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("stationary-target");
         player.Chunks.Radius = -1;
-        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
-        system.SpawnZombie(1, player.PositionY, 0);
+        // ADR §228: every scan happens, so the zombie has its target on the first tick whatever the draw; before, a 1 in 10 scan made the
+        // test pass or fail by chance.
+        var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
+        // Within the 0.6 where the bodies touch, so the chase does not move it (ADR §229).
+        var id = system.SpawnZombie(player.PositionX + 0.5f, player.PositionY, player.PositionZ);
+        // ADR §230: the attack goal looks at its target every tick; facing it already, the look changes nothing to project.
+        system.Stores.Positions.GetRef(id).Yaw = LookMath.YawTowards(-0.5f, 0f);
 
         system.Tick(fx.Clock, fx.Players.Online); // spawn and initial projection state
         system.Tick(fx.Clock, fx.Players.Online); // attack range: no movement to project
@@ -91,7 +96,7 @@ public sealed class ZombieSystemTests
     }
 
     [Fact]
-    public void Zombie_chooses_bounded_local_side_step_around_solid_obstacle()
+    public void Zombie_walks_round_an_obstacle_put_in_its_way()
     {
         var fx = new IntentTestFixture();
         var player = fx.AddInGamePlayer("blocked-target");
@@ -107,11 +112,15 @@ public sealed class ZombieSystemTests
         fx.World.SetBlock(1, (int)player.PositionY, 0, Blocks.Stone);
         fx.World.SetBlock(1, (int)player.PositionY + 1, 0, Blocks.Stone);
 
-        for (var i = 0; i < 20; i++)
+        // ADR §231: its path was planned before the block went down; blocked for 40 ticks it plans again, round the block.
+        for (var i = 0; i < 80; i++)
+        {
+            fx.Clock.Advance();
             system.Tick(fx.Clock, fx.Players.Online);
+        }
 
         var pos = Pos(system, id);
-        Assert.NotEqual(0f, pos.Z);
+        Assert.True(pos.X < 1f, $"the zombie got past the block (x = {pos.X})");
         Assert.Equal(Blocks.Air, fx.World.GetBlock(
             (int)MathF.Floor(pos.X), (int)MathF.Floor(pos.Y), (int)MathF.Floor(pos.Z)));
     }
@@ -229,6 +238,13 @@ public sealed class ZombieSystemTests
         var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         system.SpawnZombie(player.PositionX + 1, player.PositionY, player.PositionZ);
 
+        // ADR §230: melee_box_attack's cooldown starts full, so the first hit lands on the goal's 20th tick.
+        for (var i = 0; i < 19; i++)
+        {
+            fx.Clock.Advance();
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
+        Assert.Equal(20f, player.Health);
         fx.Clock.Advance();
         system.Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(17f, player.Health);

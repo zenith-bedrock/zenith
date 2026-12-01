@@ -194,9 +194,9 @@
    "migration": true
   },
   "loot_tables.json": {
-   "sha256": "79532845759e67adbe8d537c9584190fd0954142a4c6aafcdef6ed7e6e892a5c",
-   "bytes": 3327,
-   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (loot_tables/entities of each species), with the rewrites in the file note; the minecart table is a Zenith rule (ADR 187).",
+   "sha256": "690c6a2b05504008dab29187f46e99c2af71513dcc71c90a571617edc717403d",
+   "bytes": 3746,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (loot_tables/entities of each species), with the rewrites in the file note (ADR 234: a pool that sets a potion is dropped); the minecart table is a Zenith rule (ADR 187).",
    "bedrock_version": "1.26.63.1",
    "protocol": 2225
   },
@@ -207,9 +207,9 @@
    "bedrock_version": "1.26.63.1"
   },
   "mobs.json": {
-   "sha256": "edf6e0cf5759b1245586393ebb50c56acc288deb7359b06764d2ddbad6a594dd",
-   "bytes": 7349,
-   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor, collision_box, breathable, behavior.ranged_attack, behavior.nearest_attackable_target, follow_range, movement and the speed_multiplier of the goal each species walks with, of the entity and component groups each species names); reach, cooldown, knockback push, death animation, which species choose targets from the pack and which goal moves each species are Zenith rules (ADR 187, 193, 220, 224, 228, 229).",
+   "sha256": "4aa6cf2afc5396af1d8ae22fe334316b15faf62a5f73f31b82b5a95e6a0d6bd2",
+   "bytes": 18245,
+   "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (entities: health, type_family, attack, knockback_resistance, loot, experience_reward, damage_sensor, collision_box, breathable, behavior.ranged_attack, behavior.nearest_attackable_target, follow_range, movement and the speed_multiplier of the goal each species walks with, behavior.melee_box_attack and the attack's effect, burns_in_daylight, apply_knockback_rules, behavior.swell and the exploding groups' explode, the navigation component, its annotations, behavior.flee_sun and preferred_path, the baby form's groups and entity_spawned's weights, of the entity and component groups each species names); knockback push, death animation, which species choose targets from the pack, which goal moves and attacks for each species and the group it lives in, which species path, each species' id, and which species have a baby form and its groups are Zenith rules (ADR 187, 193, 220, 224, 228, 229, 230, 231, 232, 233, 234).",
    "bedrock_version": "1.26.63.1",
    "protocol": 2225
   },
@@ -225,8 +225,8 @@
    "source": "`bedrock-data recipes` from the BDS 1.26.63.1 behaviour packs, verified with --verify against the CraftingData capture (046_crafting_data.bin, sha256 6218e683942071bdc64e24c11d648ed5fc3c3e53f195d7ffee29edca0bda2a0d): 0 grid recipes missing."
   },
   "spawns.json": {
-   "sha256": "eb99f4ac8458bd9b4ba7a92137a56872ff4e0ed9ad6a3ee6e0fc8237a65137c1",
-   "bytes": 3303,
+   "sha256": "e8cb716d437c0d7a693c6aba86c4a6e05a868840516dbecd7534f3f7a9bf4d84",
+   "bytes": 3585,
    "source": "`bedrock-data pack-tables` from the BDS 1.26.63.1 behaviour packs (spawn_rules conditions that apply in a biome Zenith generates); categories and the list of naturally spawning species are Zenith rules (ADR 187).",
    "bedrock_version": "1.26.63.1",
    "protocol": 2225
