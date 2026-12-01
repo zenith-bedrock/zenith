@@ -149,15 +149,18 @@ partial class InGameSessionHandler : ISessionHandler
         var player = session.Player;
         if (player is null) return;
 
-        session.Context.Logger.Info($"{player.Username} CommandRequest: {packet.CommandLine}");
-
         HandleCommandLine(session, player, packet.CommandLine);
     }
 
+    /// <summary>
+    /// Records a command line for the loop (ADR §205). The handler decides nothing: the command runs in <c>CommandSystem</c>. The line
+    /// is logged escaped, so a newline the client put in it cannot forge a log line.
+    /// </summary>
     private static void HandleCommandLine(NetworkSession session, Player.Player player, string line)
     {
-        var feedback = session.Context.Commands.Execute(player, line);
-        session.Protocol.Ui.SendToast(feedback.Title, feedback.Message);
+        session.Context.Logger.Info($"{player.Username} command: {System.Text.Json.JsonSerializer.Serialize(line)}");
+        if (!player.Intents.SubmitCommand(line))
+            session.Protocol.Ui.SendToast("Command", "Too many commands at once; wait a moment.");
     }
 
     private static void HandleRequestAbility(NetworkSession session, ref BinaryStream stream)

@@ -29,6 +29,8 @@ static class PlayerInputModule
         // ItemUseOnActor player targets are resolved after movement established this tick's pose.
         s.Register(new PlayerMeleeSystem(s.Players, s.ItemPalette));
         s.Register(new ChatSystem());
+        // Commands run on the loop (ADR §205): what a handler reads and writes (weather, the caller's position) is the loop's.
+        s.Register(new Zenith.Gameplay.Commands.CommandSystem(s.Commands));
         s.Register(new GameModeSystem(s.Gate));
     }
 }

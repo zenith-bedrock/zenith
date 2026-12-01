@@ -64,7 +64,8 @@ sealed class ServerRuntime
             new MovementAllowancePolicy(config.Movement.EnforceAllowance, config.Movement.StrikesBeforeCorrection, config.Movement.ToleranceMultiplier),
             buckets,
             resources.FurnaceRecipes,
-            resources.FurnaceFuels);
+            resources.FurnaceFuels,
+            commands);
 
         var context = new ServerContext(
             logger, players, events, clock, world, config, resources, authority, buckets, commands, diagnostics, new Zenith.Session.FranchiseKeyService());

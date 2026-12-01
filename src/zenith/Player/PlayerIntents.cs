@@ -16,6 +16,9 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     public const int MaxPendingBuckets = 4;
     public const int MaxPendingItemUses = 8;
     public const int MaxPendingChat = 8;
+
+    /// <summary>Command lines a player may have waiting for the loop; more are refused, which also bounds how fast one can send them.</summary>
+    public const int MaxPendingCommands = 4;
     public const int MaxPendingHeldActions = 8;
 
     private readonly Lock _movementInputLock = new();
@@ -33,6 +36,7 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     private readonly PendingMailbox<BucketIntent> _buckets = new(MaxPendingBuckets);
     private readonly PendingMailbox<ItemUseIntent> _itemUses = new(MaxPendingItemUses);
     private readonly PendingMailbox<string> _chat = new(MaxPendingChat);
+    private readonly PendingMailbox<string> _commands = new(MaxPendingCommands);
     private readonly PendingMailbox<HeldAction> _heldActions = new(MaxPendingHeldActions);
     private readonly PendingValue<GameModeRequest> _gameMode = new();
     private readonly PendingSignal _respawn = new();
@@ -132,6 +136,16 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     {
         if (_chat.TryConsume(out message)) return true;
         message = "";
+        return false;
+    }
+
+    /// <summary>A command line for the loop to run (ADR §205); false when <see cref="MaxPendingCommands"/> are already waiting.</summary>
+    public bool SubmitCommand(string line) => _commands.Submit(line);
+
+    public bool TryConsumeCommand(out string line)
+    {
+        if (_commands.TryConsume(out line)) return true;
+        line = "";
         return false;
     }
 

@@ -219,5 +219,6 @@ One file per decision. Code, tests and docs cite a decision as **`ADR §N`**; th
 | 202 | [ZLDB never deletes, replays or rewrites what it cannot identify](0202-zldb-never-deletes-what-it-cannot-identify.md) |
 | 203 | [A record the server cannot read in full is quarantined, never overwritten](0203-unreadable-records-are-quarantined-never-overwritten.md) |
 | 204 | [Asserted identities store in their own namespace; admission by identity](0204-asserted-identities-store-in-their-own-namespace.md) |
+| 205 | [Commands run on the game loop](0205-commands-run-on-the-game-loop.md) |
 
 Moved out of the log but still evidence for §99–§102: [first actor vertical slice findings](../history/first-actor-findings.md).

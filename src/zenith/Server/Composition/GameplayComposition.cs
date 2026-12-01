@@ -41,7 +41,8 @@ sealed record ServerServices(
     MovementAllowancePolicy MovementAllowance,
     BucketItems Buckets,
     FurnaceRecipes FurnaceRecipes,
-    FurnaceFuels FurnaceFuels)
+    FurnaceFuels FurnaceFuels,
+    Zenith.Gameplay.Commands.CommandRuntime Commands)
 {
     /// <summary>Registers <paramref name="system"/> on the loop under the timing name its class declares with <see cref="GameSystemAttribute"/>.</summary>
     public void Register(IGameSystem system) =>

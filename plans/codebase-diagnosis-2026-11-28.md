@@ -344,7 +344,7 @@ The features built on these foundations (bucket waterlogging, flow around held w
 
 The last item of phase 3 (S3, table row "Loot tables, spawn rules, mob stats, biome tags/climate") is done in ADR §187: `bedrock-data pack-tables` rewrites every pack-owned field of `mobs.json`, `loot_tables.json`, `spawns.json` and `biome_tags.json` from the BDS packs and keeps the fields the server decides; `refresh` runs it. It corrected the spider's damage (2), the skeleton's lightning immunity (it has none), the iron golem's and bat's fall immunity, the cod's health (3) and missing biome tags. The tables still marked hand-authored are `effects.json`, `potions.json`, `entity_rules.json` (no pack source) and `brewing_recipes.json` (normalized by hand from the pack).
 
-Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands still run on the network thread and return feedback (ADR §100).
+Not covered by phase 1, by design: the login and resource-pack handlers still read world settings and send the catalogs while building the join (S8, phase 6); commands ran on the network thread and returned feedback (ADR §100); they run on the loop since ADR §205.
 
 ## What was read and what was not
 

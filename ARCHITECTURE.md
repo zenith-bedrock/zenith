@@ -361,7 +361,8 @@ C  Capability maps   Blocks.TryGetDigProfile, Tools: read from BDS facts (ADR §
 
 `/` commands are an allowed product surface (ADR §100). The core in `Gameplay/Commands/` (`CommandCatalog`, `CommandRuntime`)
 is protocol-free: definitions, parsing, permissions, aliases, feedback. `BedrockCommandAdapter` maps it to client metadata and
-autocomplete. Chat slash input and `CommandRequest` both enter `CommandRuntime.Execute`. Commands own no gameplay state;
+autocomplete. Chat slash input and `CommandRequest` are recorded as a player intent (at most four waiting), and `CommandSystem` runs
+them on the game loop through `CommandRuntime.Execute` (ADR §205), so a command touches loop state only from the loop. Commands own no gameplay state;
 mutations go through existing intents or runtime APIs (ADR §97). Grow commands from concrete gameplay needs. Plugin-facing
 command hooks and discovery stay deferred.
 
