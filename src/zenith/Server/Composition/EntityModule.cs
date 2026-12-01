@@ -34,6 +34,8 @@ static class EntityModule
         var golem = new GolemSystem(world, players, entities, palette, paths);
         var projectile = new ProjectileSystem(world, players, entities, damage, s.PlayerSpatial, bodies: bodies);
         var skeleton = new SkeletonSystem(world, players, entities, projectile, palette, paths: paths);
+        var husk = new HuskSystem(world, players, entities, palette, paths: paths);
+        var stray = new StraySystem(world, players, entities, projectile, palette, paths: paths);
         var bat = new BatSystem(world, players, entities, palette);
         var villager = new VillagerSystem(world, players, entities, palette);
 
@@ -59,6 +61,8 @@ static class EntityModule
         Add(villager);
         Add(golem);
         Add(fish);
+        Add(husk);
+        Add(stray);
         // What the world does to every living body, players and mobs alike (ADR §191); which mobs are aquatic or undead and what each
         // breathes the registry answers from the species' pack data (ADR §220, §232).
         s.Register(new HazardSystem(bodies, world, palette, species));

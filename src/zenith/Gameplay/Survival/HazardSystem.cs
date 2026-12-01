@@ -60,7 +60,7 @@ sealed class HazardSystem(
                 continue;
             }
 
-            var sunlit = species is not null && clock.CurrentTick % SunCheckEvery == 0 && species.IsUndead(id) && !bodies.Stores.Headgear.Has(id) &&
+            var sunlit = species is not null && clock.CurrentTick % SunCheckEvery == 0 && species.BurnsInDaylight(id) && !bodies.Stores.Headgear.Has(id) &&
                          InSun(mob, clock.WorldTime);
             Step(mob, sunlit, clock, online);
         }

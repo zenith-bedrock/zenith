@@ -20,7 +20,7 @@ public sealed class SpeciesRegistryTests
 
         // The names /summon has always used; GameplayCompositionTests checks the entity module registers exactly these for /summon.
         Assert.Equal(ids.Length, ids.Distinct().Count());
-        Assert.Equal(["bat", "cow", "creeper", "enderman", "fish", "iron_golem", "minecart", "skeleton", "spider", "villager", "zombie"], ids);
+        Assert.Equal(["bat", "cow", "creeper", "enderman", "fish", "husk", "iron_golem", "minecart", "skeleton", "spider", "stray", "villager", "zombie"], ids);
         Assert.Equal("iron_golem", MobDefinitions.Golem.Id);
     }
 
@@ -69,7 +69,7 @@ public sealed class SpeciesRegistryTests
     }
 
     [Fact]
-    public async Task A_species_burns_in_daylight_by_its_families_alone()
+    public async Task A_species_burns_in_daylight_by_its_pack_component_alone()
     {
         var fx = new IntentTestFixture();
         await fx.World.GetOrCreateColumnAsync(0, 0);
@@ -85,8 +85,8 @@ public sealed class SpeciesRegistryTests
         var damage = new DamageDispatch();
         damage.Register(cows);
         var cow = cows.SpawnCow(8.5f, 200f, 8.5f);
-        // The same cow system, registered as a species whose pack families include undead: nothing else marks it as one.
-        var undeadCow = MobDefinitions.Cow with { Families = new HashSet<string>(StringComparer.Ordinal) { "undead", "mob" }, Id = "undead_cow" };
+        // The same cow system, registered as a species with minecraft:burns_in_daylight (ADR §234): nothing else marks it as one.
+        var undeadCow = MobDefinitions.Cow with { BurnsInDaylight = true, Id = "burning_cow" };
         var hazard = new HazardSystem(new LivingBodies(fx.Players, stores, damage), fx.World, fx.Context.ItemPalette,
             SpeciesRegistry.Of(new AsSpecies(cows, undeadCow)));
         fx.Clock.AdvanceBy(2000);

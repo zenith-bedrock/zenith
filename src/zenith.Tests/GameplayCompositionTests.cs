@@ -52,7 +52,7 @@ public sealed class GameplayCompositionTests
             typeof(DepartureSystem), typeof(PeerRelaySystem), typeof(TimeSyncSystem), typeof(MovementSystem), typeof(PlayerSpatialIndexSystem), typeof(HeldActionSystem), typeof(PlayerMeleeSystem), typeof(ShieldSystem), typeof(ChatSystem), typeof(Zenith.Gameplay.Commands.CommandSystem), typeof(GameModeSystem),
             // entities
             typeof(KnockbackSystem), typeof(ZombieSystem), typeof(MinecartSystem), typeof(ProjectileSystem), typeof(SkeletonSystem), typeof(CowSystem), typeof(CreeperSystem),
-            typeof(EndermanSystem), typeof(BatSystem), typeof(SpiderSystem), typeof(VillagerSystem), typeof(GolemSystem), typeof(FishSystem), typeof(HazardSystem),
+            typeof(EndermanSystem), typeof(BatSystem), typeof(SpiderSystem), typeof(VillagerSystem), typeof(GolemSystem), typeof(FishSystem), typeof(HuskSystem), typeof(StraySystem), typeof(HazardSystem),
             typeof(TransientActorSystem), typeof(LightningSystem), typeof(EntityCommandSystem),
             typeof(DeathAnimationSystem), typeof(MobSpawner), typeof(NaturalSpawnSystem),
             // world
@@ -87,7 +87,7 @@ public sealed class GameplayCompositionTests
         var names = services.Spawner.Names;
         Assert.Throws<InvalidOperationException>(() => services.Spawner.Register("late-species", (_, _, _) => { }));
         Assert.Equal(
-            new[] { "bat", "cow", "creeper", "enderman", "fish", "iron_golem", "minecart", "skeleton", "spider", "villager", "zombie" },
+            new[] { "bat", "cow", "creeper", "enderman", "fish", "husk", "iron_golem", "minecart", "skeleton", "spider", "stray", "villager", "zombie" },
             names);
     }
 }

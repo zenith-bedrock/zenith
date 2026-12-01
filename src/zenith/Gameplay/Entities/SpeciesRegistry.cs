@@ -17,7 +17,7 @@ sealed class SpeciesRegistry
     /// <summary>The pack family of a species that lives in water (the fish): no hazard touches it.</summary>
     public const string AquaticFamily = "aquatic";
 
-    /// <summary>The pack family of a species the sun sets alight (zombies, skeletons).</summary>
+    /// <summary>The pack family of the undead (zombies, husks, skeletons, strays).</summary>
     public const string UndeadFamily = "undead";
 
     private readonly List<ISpecies> _species = [];
@@ -56,8 +56,14 @@ sealed class SpeciesRegistry
     /// <summary>Whether the mob's species lives in water (its pack families include <c>aquatic</c>).</summary>
     public bool IsAquatic(EntityId id) => SpeciesOf(id)?.Definition.TypeFamilies.Contains(AquaticFamily) == true;
 
-    /// <summary>Whether the mob's species is undead (its pack families include <c>undead</c>): it burns in daylight.</summary>
+    /// <summary>Whether the mob's species is undead (its pack families include <c>undead</c>).</summary>
     public bool IsUndead(EntityId id) => SpeciesOf(id)?.Definition.TypeFamilies.Contains(UndeadFamily) == true;
+
+    /// <summary>
+    /// Whether the sun sets the mob alight: its species has <c>minecraft:burns_in_daylight</c> (ADR §234). The husk is undead and does not
+    /// burn, so this is the pack component, not the family.
+    /// </summary>
+    public bool BurnsInDaylight(EntityId id) => SpeciesOf(id)?.Definition.BurnsInDaylight == true;
 
     /// <summary>What the mob's species breathes (ADR §220), or null when it does not breathe or is not a mob.</summary>
     public BreathProfile? BreathOf(EntityId id) => SpeciesOf(id)?.Definition.Breath;

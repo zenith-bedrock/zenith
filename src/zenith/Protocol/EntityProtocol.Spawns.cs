@@ -174,6 +174,8 @@ sealed partial class EntityProtocol
         [MobKind.Golem] = new("minecraft:iron_golem", Zenith.Gameplay.Entities.MobDefinitions.Golem.Dimensions),
         [MobKind.Minecart] = new("minecraft:minecart"),
         [MobKind.Fish] = new("minecraft:cod", Zenith.Gameplay.Entities.MobDefinitions.Fish.Dimensions),
+        [MobKind.Husk] = new("minecraft:husk", Zenith.Gameplay.Entities.MobDefinitions.Husk.Dimensions, Zombie: true),
+        [MobKind.Stray] = new("minecraft:stray", Zenith.Gameplay.Entities.MobDefinitions.Stray.Dimensions),
     };
 
     /// <summary>Introduces a mob to this client. Spawn visuals only: behaviour lives in the species' system.</summary>

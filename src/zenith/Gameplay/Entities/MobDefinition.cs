@@ -42,7 +42,8 @@ sealed record MobDefinition(
     SwellProfile? Swell = null,
     NavigationProfile? Navigation = null,
     string Id = "",
-    BabyForm? Baby = null)
+    BabyForm? Baby = null,
+    bool BurnsInDaylight = false)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -132,11 +133,17 @@ sealed record BreathProfile(bool BreathesAir, bool BreathesWater, int TotalSuppl
 /// per hit (a roll up to <see cref="DamageMax"/> for a range), how far beyond its own box it reaches sideways, ticks between hits, and
 /// the cone (degrees from where it looks) the target must be in.
 /// </summary>
-sealed record MeleeProfile(float Damage, float HorizontalReach, int CooldownTicks, float FieldOfView, float DamageMax = 0f)
+sealed record MeleeProfile(float Damage, float HorizontalReach, int CooldownTicks, float FieldOfView, float DamageMax = 0f, AttackEffect? Effect = null)
 {
     /// <summary>One hit's damage: fixed, or a roll in [Damage, DamageMax] (the iron golem hits for 7 to 21).</summary>
     public float Roll(Random random) => DamageMax > Damage ? Damage + random.NextSingle() * (DamageMax - Damage) : Damage;
 }
+
+/// <summary>
+/// The status effect a species' landed melee hit gives (ADR §234): <c>minecraft:attack</c>'s <c>effect_name</c>, its duration in ticks and
+/// its amplifier (the husk's hunger).
+/// </summary>
+sealed record AttackEffect(Survival.EffectType Type, int DurationTicks, int Amplifier);
 
 /// <summary>
 /// The push a species' landed melee hit gives a player, the first preset of the pack's <c>minecraft:apply_knockback_rules</c> (ADR §230):
@@ -246,6 +253,8 @@ static class MobDefinitions
     public static MobDefinition Minecart => Get("Minecart");
     public static MobDefinition Bat => Get("Bat");
     public static MobDefinition Villager => Get("Villager");
+    public static MobDefinition Husk => Get("Husk");
+    public static MobDefinition Stray => Get("Stray");
 
     internal static IReadOnlyDictionary<string, MobDefinition> Parse(Stream json, FilterRegistry? filterRegistry = null)
     {
@@ -286,8 +295,9 @@ static class MobDefinitions
                 throw new InvalidDataException($"{ResourceName}: '{name}' needs a lower-case id (the name /summon uses).");
             if (byName.Values.Any(other => other.Id == id)) throw new InvalidDataException($"{ResourceName}: the id '{id}' is used twice.");
             var baby = entry.TryGetProperty("baby", out var babyElement) ? ParseBaby(name, babyElement) : null;
+            var burns = entry.TryGetProperty("burnsInDaylight", out var burnsElement) && burnsElement.GetBoolean();
             if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath,
-                    ranged, targeting, movement, rules, swell, navigation, id, baby)))
+                    ranged, targeting, movement, rules, swell, navigation, id, baby, burns)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -406,7 +416,16 @@ static class MobDefinitions
         if (!(fov > 0f) || fov > 360f) throw new InvalidDataException($"{ResourceName}: '{name}' melee fieldOfView {fov} must be in (0, 360].");
         var max = element.TryGetProperty("damageMax", out var maxElement) ? maxElement.GetSingle() : 0f;
         if (max != 0f && (!float.IsFinite(max) || max < damage)) throw new InvalidDataException($"{ResourceName}: '{name}' melee damageMax {max} is below damage {damage}.");
-        return new MeleeProfile(damage, reach, cooldown, fov, max);
+        AttackEffect? effect = null;
+        if (element.TryGetProperty("effect", out var effectElement))
+        {
+            var effectName = effectElement.GetProperty("name").GetString() ?? "";
+            if (!Enum.TryParse<Survival.EffectType>(effectName.Replace("_", ""), ignoreCase: true, out var type))
+                throw new InvalidDataException($"{ResourceName}: '{name}' melee effect '{effectName}' is not an effect Zenith knows.");
+            effect = new AttackEffect(type, effectElement.GetProperty("durationTicks").GetInt32(), effectElement.GetProperty("amplifier").GetInt32());
+            if (effect.DurationTicks <= 0 || effect.Amplifier < 0) throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible melee effect {effect}.");
+        }
+        return new MeleeProfile(damage, reach, cooldown, fov, max, effect);
     }
 
     private static HitKnockback ParseKnockbackRules(string name, JsonElement element)

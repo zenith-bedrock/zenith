@@ -242,6 +242,9 @@ sealed class MobCore
             PushedBackByShield(id, target);
             return false;
         }
+        // The pack's attack effect (ADR §234), as Falcon's MobAttack::applyAttackEffect: not on a fatal hit, which cleared the effects.
+        if (melee.Effect is { } effect && target.IsInGame && !target.IsDead)
+            EffectSystem.Give(target, _players, effect.Type, effect.Amplifier, effect.DurationTicks, currentTick, online);
         return true;
     }
 

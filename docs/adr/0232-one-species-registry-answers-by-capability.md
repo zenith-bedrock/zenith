@@ -32,7 +32,7 @@ Adding a species meant editing four lists in one file, and the undead and aquati
   - every shipped species is registered once, under its row's id;
   - the zombie and skeleton are undead, the fish aquatic, the skeleton ranged, and the golem breathes nothing;
   - two species with one id fail composition;
-  - a species added with one line drowns, burns or not by its data alone (a test species with an `undead` family burns in daylight).
+  - a species added with one line drowns, burns or not by its data alone (a test species with an `undead` family burned in daylight; since ADR §234 the test species has `burns_in_daylight`).
 - `GameplayCompositionTests` still finds exactly the eleven ids registered for `/summon`.
 - `HazardSystem`'s existing tests (burning, breathing, light, body) pass through the registry.
 
@@ -44,4 +44,4 @@ Adding a species meant editing four lists in one file, and the undead and aquati
 
 **Verification:** `build/check.sh --full`; `pack-tables` run twice gives byte-identical files.
 
-**Status (December 2026):** Shipped. `tools/bedrock-data/Commands/PackTablesCommand.cs`, `data/{mobs,manifest}.json`, `Gameplay/Entities/{SpeciesRegistry,MobSystem,MobDefinition,SkeletonSystem,MinecartSystem,VillagerSystem}.cs`, `Gameplay/Survival/HazardSystem.cs`, `Server/Composition/EntityModule.cs`, `zenith.Tests/{SpeciesRegistryTests,BodyTests,BreathingFromPackTests,LightConsumerTests}.cs`.
+**Status (December 2026):** Shipped; the sun's burning moved from the `undead` family to `minecraft:burns_in_daylight` in ADR §234. `tools/bedrock-data/Commands/PackTablesCommand.cs`, `data/{mobs,manifest}.json`, `Gameplay/Entities/{SpeciesRegistry,MobSystem,MobDefinition,SkeletonSystem,MinecartSystem,VillagerSystem}.cs`, `Gameplay/Survival/HazardSystem.cs`, `Server/Composition/EntityModule.cs`, `zenith.Tests/{SpeciesRegistryTests,BodyTests,BreathingFromPackTests,LightConsumerTests}.cs`.

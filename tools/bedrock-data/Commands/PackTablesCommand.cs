@@ -104,6 +104,7 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(`bedrock-data pack-tables`, ADR 187): maxHealth (minecraft:health max), families (minecraft:type_family), melee damage " +
         "(minecraft:attack; a range gives damage and damageMax), melee cooldownTicks, horizontalReach and fieldOfView " +
         "(behavior.melee_box_attack cooldown_time in ticks, 1 s by default, horizontal_reach, 0.8 by default, melee_fov, 90 by default; ADR 230), " +
+        "melee effect (minecraft:attack effect_name, effect_duration in ticks, effect_amplifier; ADR 234), burnsInDaylight (minecraft:burns_in_daylight; ADR 234), " +
         "knockbackRules (the first minecraft:apply_knockback_rules preset: horizontal and vertical power, vertical cap; ADR 230), swell " +
         "(behavior.swell start and stop distances, and the minecraft:explode of the exploding and charged_exploding groups: fuse in ticks, power; ADR 230), " +
         "baby (ADR 233; which species have one, the groups that make it and the group that marks it are Zenith's: chance from " +
@@ -167,6 +168,8 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
             row["families"] = components["minecraft:type_family"]!["family"]!.DeepClone();
             var box = components["minecraft:collision_box"] ?? throw new InvalidDataException($"{name}'s entity has no minecraft:collision_box.");
             row["collisionBox"] = new JsonObject { ["width"] = (double)box["width"]!, ["height"] = (double)box["height"]! };
+            // minecraft:burns_in_daylight (ADR 234): the sun sets the species alight.
+            if (components["minecraft:burns_in_daylight"] is not null) row["burnsInDaylight"] = true;
             // minecraft:breathable (ADR 220): what the body breathes and how long its breath lasts, with the component's own defaults (air, not
             // water, 15 seconds). An entity without the component does not breathe at all (the iron golem), so the row has no field.
             if (components["minecraft:breathable"] is { } breathable)
@@ -383,6 +386,15 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         if (group is not null) m["group"] = group;
         if (attack is JsonObject range) { m["damage"] = (double)range["range_min"]!; m["damageMax"] = (double)range["range_max"]!; }
         else m["damage"] = (double)attack;
+        // minecraft:attack's effect (ADR 234), as Falcon's MobAttack::attackEffect reads it: seconds truncated to ticks; a zero duration is none.
+        var attackComponent = merged["minecraft:attack"]!;
+        if (attackComponent["effect_name"] is { } effectName && (int)((double)(attackComponent["effect_duration"] ?? 0) * 20) is var effectTicks && effectTicks > 0)
+            m["effect"] = new JsonObject
+            {
+                ["name"] = (string)effectName!,
+                ["durationTicks"] = effectTicks,
+                ["amplifier"] = (int)(attackComponent["effect_amplifier"] ?? 0),
+            };
         m["cooldownTicks"] = (int)Math.Round((double)(goal["cooldown_time"] ?? 1.0) * 20);
         m["horizontalReach"] = (double)(goal["horizontal_reach"] ?? 0.8);
         m["fieldOfView"] = (double)(goal["melee_fov"] ?? 90.0);
@@ -689,10 +701,14 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         "(the minecart awards itself). Rewritten because the system behind them does not exist yet: looting_enchant and furnace_smelt are " +
         "dropped (no enchantments, mobs do not burn), killed_by_player_or_pets is killed_by_player (no pets), random_chance_with_looting is " +
         "random_chance at its base chance, and a pool gated on killed_by_entity, passenger_of_entity or is_baby is dropped (creeper discs, " +
-        "the baby-zombie-on-a-chicken disc). Legacy item names are resolved to the current registry. Built by `bedrock-data pack-tables` (ADR 187).";
+        "the baby-zombie-on-a-chicken disc), as is a pool whose entry sets a potion (the stray's tipped arrow: Zenith's loot carries no item " +
+        "data; ADR 234). Legacy item names are resolved to the current registry. Built by `bedrock-data pack-tables` (ADR 187).";
 
     private static readonly HashSet<string> DroppedFunctions = new(StringComparer.Ordinal) { "looting_enchant", "furnace_smelt" };
     private static readonly HashSet<string> DroppedPoolConditions = new(StringComparer.Ordinal) { "killed_by_entity", "passenger_of_entity", "is_baby" };
+
+    /// <summary>Item data Zenith's loot cannot carry (a tipped arrow's potion, ADR 234): a pool with an entry that sets it is dropped.</summary>
+    private static readonly HashSet<string> DroppedPoolFunctions = new(StringComparer.Ordinal) { "set_potion", "minecraft:set_potion" };
 
     private static SortedDictionary<string, JsonObject> LootTables(
         JsonObject current, Dictionary<string, string?> sources, Dictionary<string, JsonObject> pack, List<string> report)
@@ -711,6 +727,13 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
                 if (conditions.FirstOrDefault(c => DroppedPoolConditions.Contains((string)c["condition"]!)) is { } blocked)
                 {
                     report.Add($"{name}: pool dropped ({(string)blocked["condition"]!})");
+                    continue;
+                }
+                var itemData = pool["entries"]!.AsArray().SelectMany(e => e!["functions"]?.AsArray() ?? [])
+                    .Select(f => (string)f!["function"]!).FirstOrDefault(DroppedPoolFunctions.Contains);
+                if (itemData is not null)
+                {
+                    report.Add($"{name}: pool dropped ({itemData})");
                     continue;
                 }
                 var p = new JsonObject();

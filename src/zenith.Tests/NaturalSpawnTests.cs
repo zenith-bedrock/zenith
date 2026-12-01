@@ -78,7 +78,9 @@ public sealed class NaturalSpawnTests
     {
         var table = SpawnTable.Default;
         Assert.NotEmpty(table.Entries);
-        var known = new[] { "zombie", "cow", "creeper", "spider", "skeleton", "iron_golem", "enderman", "fish", "minecart", "bat", "villager" };
+        // Every species registers for spawning under its mobs.json id (ADR §232); the husk spawns in the desert (ADR §234).
+        var known = MobDefinitions.All.Select(d => d.Id).ToArray();
+        Assert.Contains(table.Entries, e => e.Mob == "husk");
         Assert.All(table.Entries, e => Assert.Contains(e.Mob, known));
     }
 

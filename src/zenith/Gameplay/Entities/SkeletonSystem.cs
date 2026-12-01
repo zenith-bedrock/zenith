@@ -19,7 +19,7 @@ namespace Zenith.Gameplay.Entities;
 /// between two systems, exactly as narrow as it was before migration.
 /// </summary>
 [GameSystem("skeleton")]
-sealed class SkeletonSystem : ISpecies
+class SkeletonSystem : ISpecies
 {
     private const float AttackDamage = 4f;
 
@@ -46,12 +46,20 @@ sealed class SkeletonSystem : ISpecies
     public SkeletonSystem(
         World.World world, PlayerManager players, EntityRuntime stores, ProjectileSystem projectiles, ItemPalette itemPalette, Random? random = null,
         PathFinder? paths = null)
+        : this(MobDefinitions.Skeleton, world, players, stores, projectiles, itemPalette, random, paths)
+    {
+    }
+
+    /// <summary>A species that is a skeleton in all but its data (the stray, ADR §234).</summary>
+    protected SkeletonSystem(
+        MobDefinition definition, World.World world, PlayerManager players, EntityRuntime stores, ProjectileSystem projectiles, ItemPalette itemPalette,
+        Random? random, PathFinder? paths)
     {
         _world = world;
         _random = random ?? new Random();
         _players = players;
         _stores = stores;
-        _mob = new MobCore(MobDefinitions.Skeleton, world, players, stores, itemPalette, random: random);
+        _mob = new MobCore(definition, world, players, stores, itemPalette, random: random);
         _replication = _mob.Replication;
         _body = _mob.CreateBody();
         _targets = _mob.CreateTargetSelector(_body);

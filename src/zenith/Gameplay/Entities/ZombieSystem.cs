@@ -16,7 +16,7 @@ namespace Zenith.Gameplay.Entities;
 /// already hold. Combat/loot/XP bookkeeping moved to <see cref="DamageableActorCombat"/> (shared by every species). See docs/history/phases/phase-xxi-ecs-foundation-findings.md.
 /// </summary>
 [GameSystem("zombie")]
-sealed class ZombieSystem : MobSystem<ZombieState>
+class ZombieSystem : MobSystem<ZombieState>
 {
 
     private readonly GroundMobBody _body;
@@ -27,7 +27,15 @@ sealed class ZombieSystem : MobSystem<ZombieState>
 
     public ZombieSystem(
         World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random = null, PathFinder? paths = null)
-        : base(MobDefinitions.Zombie, world, players, stores, itemPalette, random: random)
+        : this(MobDefinitions.Zombie, world, players, stores, itemPalette, random, paths)
+    {
+    }
+
+    /// <summary>A species that is a zombie in all but its data (the husk, ADR §234): its row gives its attack, speed and forms.</summary>
+    protected ZombieSystem(
+        MobDefinition definition, World.World world, PlayerManager players, EntityRuntime stores, ItemPalette itemPalette, Random? random,
+        PathFinder? paths)
+        : base(definition, world, players, stores, itemPalette, random: random)
     {
         _body = _mob.CreateBody();
         _targets = _mob.CreateTargetSelector(_body);

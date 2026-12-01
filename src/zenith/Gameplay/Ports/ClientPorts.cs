@@ -26,7 +26,7 @@ interface IClientChannel
 }
 
 /// <summary>The kinds of mob a client can be told about; each maps to one Bedrock actor type in the protocol layer.</summary>
-enum MobKind { Zombie, Villager, Spider, Skeleton, Minecart, Golem, Fish, Enderman, Creeper, Cow, Bat }
+enum MobKind { Zombie, Villager, Spider, Skeleton, Minecart, Golem, Fish, Enderman, Creeper, Cow, Bat, Husk, Stray }
 
 /// <summary>Pose for a batched absolute move (gameplay fills it, the protocol layer serializes it).</summary>
 readonly struct AbsoluteActorPose
