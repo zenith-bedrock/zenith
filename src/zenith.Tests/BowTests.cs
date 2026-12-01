@@ -58,7 +58,7 @@ public sealed class BowTests
         }
     }
 
-    private static Rig Build(GameMode mode = GameMode.Survival, int arrows = 5)
+    private static Rig Build(GameMode mode = GameMode.Survival, int arrows = 5, bool inNether = false)
     {
         var fx = new IntentTestFixture();
         var stores = new EntityRuntime();
@@ -67,7 +67,10 @@ public sealed class BowTests
         var spatial = new PlayerSpatialIndex();
         var projectiles = new ProjectileSystem(fx.World, fx.Players, stores, damage, spatial, new Random(1), bodies);
         var transients = new TransientActorSystem(fx.Players, stores, bodies);
-        var ranged = new RangedWeaponSystem(fx.World, fx.Players, fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, projectiles, transients, bodies);
+        var rangedWorld = inNether
+            ? new World.World(new InMemoryChunkStorage(), terrain: new NetherTerrainProvider(1), level: fx.World.Level, dimensionId: Dimension.NetherWireId)
+            : fx.World;
+        var ranged = new RangedWeaponSystem(rangedWorld, fx.Players, fx.Context.ItemPalette, fx.Context.EnvironmentPolicies, projectiles, transients, bodies);
         Assert.True(fx.Context.ItemPalette.TryGet(RangedWeapons.Bow, out var bowId));
         Assert.True(fx.Context.ItemPalette.TryGet(ItemNames.Arrow, out var arrowId));
         var rig = new Rig
@@ -82,6 +85,22 @@ public sealed class BowTests
         if (arrows > 0) Assert.True(archer.Inventory.TrySet(5, rig.Arrow, arrows));
         archer.SelectedHotbarSlot = 0;
         return rig;
+    }
+
+    /// <summary>
+    /// ADR §301, §401: projectiles live in the overworld's actors only, so a bow in another dimension does not draw, as a throw is refused
+    /// there; otherwise its arrow would fly through the overworld.
+    /// </summary>
+    [Fact]
+    public void A_bow_does_not_draw_outside_the_overworld()
+    {
+        var rig = Build(inNether: true);
+        var archer = rig.Fx.Players.Online[0];
+
+        rig.Shoot(archer, 25);
+
+        Assert.Empty(rig.Projectiles.Projectiles);
+        Assert.Equal(5, archer.Inventory.Get(5).Count);
     }
 
     [Theory]

@@ -27,6 +27,12 @@ sealed class RangedWeaponSystem : IGameSystem
     private readonly PlayerPersistence _persistence;
     private readonly PotionImpact _potions;
 
+    /// <summary>
+    /// Projectiles live in the overworld's actors only (ADR §301): a bow drawn in another dimension would shoot through the overworld,
+    /// so there it does not draw, as a throw is refused there.
+    /// </summary>
+    private readonly bool _canLaunch;
+
     public RangedWeaponSystem(World.World world, PlayerManager players, ItemPalette palette, EnvironmentChangePolicies policies,
         ProjectileSystem projectiles, ITransientActorSpawner transients, LivingBodies bodies)
     {
@@ -34,13 +40,14 @@ sealed class RangedWeaponSystem : IGameSystem
         _projectiles = projectiles;
         _persistence = world.Persistence;
         _potions = new PotionImpact(world, policies, players, bodies, transients);
+        _canLaunch = world.Dimension.WireId == World.Dimension.OverworldWireId;
     }
 
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {
         foreach (var player in online)
         {
-            if (!player.IsInGame || player.IsDead)
+            if (!player.IsInGame || player.IsDead || !_canLaunch)
             {
                 while (player.Intents.TryConsumeRangedUse(out _)) { }
                 if (player.RangedDraw.Active) End(player, online);
