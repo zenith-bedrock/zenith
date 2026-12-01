@@ -6,7 +6,6 @@ namespace Zenith.Gameplay.Inventory;
 enum ThrowableKind : byte
 {
     Snowball = 1,
-    Arrow = 2,
     SplashPotion = 3,
     LingeringPotion = 4
 }
@@ -33,7 +32,7 @@ interface IConsumableItem
     bool TryPlanConsume(ItemPalette palette, StackId stackId, out ConsumableUsePlan plan);
 }
 
-/// <summary>Small item-capability interface for right-click thrown items (snowballs, splash/lingering potions, arrows).</summary>
+/// <summary>Small item-capability interface for right-click thrown items (snowballs, splash/lingering potions). An arrow is not thrown by hand (ADR §207).</summary>
 interface IThrowableItem
 {
     bool TryPlanThrow(ItemPalette palette, StackId stackId, out ThrowableUsePlan plan);
@@ -49,7 +48,7 @@ interface IUsableItem
 static class ItemCapabilities
 {
     private static readonly IConsumableItem[] Consumables = [new FoodAndPotionConsumable()];
-    private static readonly IThrowableItem[] Throwables = [new PotionThrowable(), new SnowballAndArrowThrowable()];
+    private static readonly IThrowableItem[] Throwables = [new PotionThrowable(), new SnowballThrowable()];
     private static readonly IUsableItem[] Usables = [new GlassBottleWaterUsable()];
 
     public static bool TryPlanConsume(ItemPalette palette, StackId stackId, out ConsumableUsePlan plan)
@@ -126,7 +125,7 @@ static class ItemCapabilities
         }
     }
 
-    private sealed class SnowballAndArrowThrowable : IThrowableItem
+    private sealed class SnowballThrowable : IThrowableItem
     {
         public bool TryPlanThrow(ItemPalette palette, StackId stackId, out ThrowableUsePlan plan)
         {
@@ -134,20 +133,10 @@ static class ItemCapabilities
             if (!stackId.IsItem || !palette.TryGetName(stackId.Value, out var name))
                 return false;
 
-            if (name == ItemNames.Snowball)
-            {
-                plan = new ThrowableUsePlan(ThrowableKind.Snowball, null);
-                return true;
-            }
-
-            if (name == ItemNames.Arrow)
-            {
-                PotionItems.TryResolveTippedArrow(palette, stackId, out var tipped);
-                plan = new ThrowableUsePlan(ThrowableKind.Arrow, tipped);
-                return true;
-            }
-
-            return false;
+            if (name != ItemNames.Snowball)
+                return false;
+            plan = new ThrowableUsePlan(ThrowableKind.Snowball, null);
+            return true;
         }
     }
 

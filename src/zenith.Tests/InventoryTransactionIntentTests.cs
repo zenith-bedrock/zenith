@@ -322,7 +322,46 @@ public class InventoryTransactionIntentTests
         Assert.Equal(5, player.SelectedHotbarSlot);
         Assert.True(player.Intents.TryConsumeFoodUse(out var cancellation));
         Assert.True(cancellation.Cancel);
-        Assert.False(player.Intents.TryConsumeProjectileIntent());
+    }
+
+    [Fact]
+    public void An_attack_style_use_launches_nothing_and_spends_nothing()
+    {
+        // ADR §207: UseAsAttack used to launch an arrow whatever was held, with no bow and no ammunition.
+        var fx = new IntentTestFixture();
+        var player = fx.AddInGamePlayer("free-arrow");
+        Assert.True(player.Inventory.TrySetBlock(0, Blocks.Stone, 1));
+        player.SelectedHotbarSlot = 0;
+        var held = player.Session.Protocol.Inventory.DescribeSlot(player.Inventory, 0);
+
+        var use = new BinaryStream();
+        use.WriteVarInt(0);
+        use.WriteBool(false); // legacy slots absent
+        use.WriteUnsignedVarInt((int)InventoryTransactionPacket.TypeItemUse);
+        use.WriteUnsignedVarInt(0);
+        use.WriteVarInt(InventoryTransactionPacket.UseAsAttack);
+        use.WriteByte(0);
+        use.WriteVarInt(0);
+        use.WriteVarInt(0);
+        use.WriteVarInt(0);
+        use.WriteByte(0);
+        use.WriteVarInt(0);
+        use.WriteByte(InventoryTransactionPacket.HandMainhand);
+        held.WriteNetworkItemStackDescriptor(ref use);
+        for (var i = 0; i < 6; i++) use.WriteFloat(0, BinaryStream.Endianess.Little);
+        use.WriteUnsignedVarInt(0);
+        use.WriteByte(0);
+        use.WriteByte(0);
+        Assert.True(new InGameSessionHandler().HandleDataPacket(
+            player.Session,
+            new DataPacket.HeaderInfo { Id = (int)ProtocolInfo.INVENTORY_TRANSACTION_PACKET },
+            ref use));
+        fx.TickHeldActions();
+
+        Assert.False(player.Intents.TryConsumeItemUse(out _));
+        Assert.False(player.Intents.TryConsumeBlockEdit(out _));
+        Assert.False(player.Intents.TryConsumeAttackIntent());
+        Assert.Equal(1, player.Inventory.Get(0).Count);
     }
 
 

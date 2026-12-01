@@ -25,7 +25,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("projectile")]
 sealed class ProjectileSystem : IGameSystem
 {
-    private const float LaunchSpeed = 0.5f;
     private const float LaunchUpwardVelocity = 0.1f;
 
     /// <summary>
@@ -143,7 +142,6 @@ sealed class ProjectileSystem : IGameSystem
     public void Tick(GameClock clock, IReadOnlyList<Player.Player> online)
     {
         _replication.BeginTick(online);
-        SpawnFromPlayerInputs(online);
 
         _tickScratch.Clear();
         _tickScratch.AddRange(_projectiles.Entities);
@@ -157,19 +155,6 @@ sealed class ProjectileSystem : IGameSystem
 
         _replication.Prune(_projectiles.Entities, online);
         _replication.ReplicateMoves(_projectiles.Entities, online);
-    }
-
-    private void SpawnFromPlayerInputs(IReadOnlyList<Player.Player> online)
-    {
-        foreach (var player in online)
-        {
-            if (!player.IsInGame || player.IsDead || !player.Intents.TryConsumeProjectileIntent()) continue;
-            var radians = player.Yaw * (MathF.PI / 180f);
-            var velocityX = -MathF.Sin(radians) * LaunchSpeed;
-            var velocityZ = MathF.Cos(radians) * LaunchSpeed;
-            _ = TrySpawnFromActor(player.RuntimeId, player.PositionX, player.PositionY + 1.2f, player.PositionZ,
-                velocityX, LaunchUpwardVelocity, velocityZ, online);
-        }
     }
 
     private void Advance(EntityId id, IReadOnlyList<Player.Player> online, ulong currentTick)

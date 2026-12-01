@@ -31,9 +31,9 @@ sealed class UseItemResolver(World.World world, ItemPalette palette, BucketItems
                 return;
 
             case UseItemAction.AsAttack:
-                // The first projectile slice uses the attack-style item use; ProjectileSystem owns creation and flight.
-                player.Intents.SubmitProjectileIntent();
-                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Projectile);
+                // An attack-style use is a swing and nothing more (ADR §207). It used to launch an arrow whatever the player held, with
+                // no bow and no ammunition. A projectile comes only from an item that throws one, through its own use (ClickAir).
+                PlayerVisibility.RelaySwingArm(player, online, swing: ArmSwing.Attack);
                 return;
 
             case UseItemAction.ClickBlock:

@@ -265,13 +265,12 @@ public sealed class PotionsAndBrewingTests
         var creeperId = creepers.SpawnCreeper(2.1f, 65f, 0.5f);
 
         Assert.True(PotionTable.Default.TryFind("poison", out var poison));
-        var tippedPoison = StackId.FromItem(palette.Require(ItemNames.Arrow), poison.Id + 1);
         thrower.Pitch = 0f;
         thrower.Yaw = -90f; // Bedrock yaw -90 faces +X (towards creeper at X = 2.1)
 
-        thrower.Inventory.TrySet(0, tippedPoison, 1);
-        Assert.True(thrower.Intents.SubmitItemUse(ItemUseIntent.Air(0, tippedPoison)));
-        itemUse.Tick(fx.Clock, fx.Players.Online);
+        // An arrow is not thrown by hand (ADR §207): the player's shot is launched as a bow would launch it.
+        var tippedImpact = new PotionImpact(fx.World, fx.Context.EnvironmentPolicies, fx.Players, mobEffects, transients);
+        Assert.True(projectiles.LaunchFromPlayer(ProjectileConfig.TippedArrow(poison, tippedImpact.OnTippedArrow), thrower, fx.Players.Online));
 
         for (var t = 0; t < 15 && projectiles.Projectiles.Count > 0; t++)
         {

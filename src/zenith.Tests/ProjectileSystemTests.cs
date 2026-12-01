@@ -24,7 +24,7 @@ public sealed class ProjectileSystemTests
         owner.Yaw = -90f; // +X
         var system = CreateSystem(fx, out _, out _, out var spatial);
 
-        owner.Intents.SubmitProjectileIntent();
+        Shoot(system, fx, owner);
         Tick(system, spatial, fx);
 
         var id = Assert.Single(system.Projectiles);
@@ -45,7 +45,7 @@ public sealed class ProjectileSystemTests
         zombies.TryApplyDamage(zombieId, DamageSource.Generic, 19f, fx.Players.Online, fx.Clock.CurrentTick);
         fx.Clock.AdvanceBy(11); // past the hit-invulnerability window — the arrow is a distinct, later hit.
 
-        owner.Intents.SubmitProjectileIntent();
+        Shoot(system, fx, owner);
         Tick(system, spatial, fx);
 
         Assert.Empty(system.Projectiles);
@@ -203,7 +203,7 @@ public sealed class ProjectileSystemTests
         first.Chunks.RememberMany([(0, 0)]);
         first.Yaw = -90f;
         var system = CreateSystem(fx, out _, out _, out var spatial);
-        first.Intents.SubmitProjectileIntent();
+        Shoot(system, fx, first);
         Tick(system, spatial, fx);
         Assert.Single(system.Projectiles);
         var before = fx.Transport.Captured.Count;
@@ -258,7 +258,7 @@ public sealed class ProjectileSystemTests
         owner.Yaw = -90f;
         var system = CreateSystem(fx, out _, out _, out var spatial);
 
-        owner.Intents.SubmitProjectileIntent();
+        Shoot(system, fx, owner);
         Tick(system, spatial, fx);
         Assert.Equal(1, system.ReplicatedSpawnCount);
 
@@ -294,12 +294,20 @@ public sealed class ProjectileSystemTests
 
     /// <summary>
     /// Spawns a projectile with an explicit position/velocity without going through the tick-owned
-    /// `SubmitProjectileIntent` path — the old tests did this by constructing a <c>Projectile</c>
+    /// `Shoot` helper — the old tests did this by constructing a <c>Projectile</c>
     /// object directly and adding it to a store; the ECS equivalent is calling the same
     /// <c>TrySpawnFromActor</c> the real spawn path uses, since there is no other way to attach a
     /// fully-formed entity outside gameplay's own composition step (by design — see
     /// docs/history/phases/phase-xxi-ecs-foundation-findings.md, "no dual authoritative state").
     /// </summary>
+    /// <summary>An arrow from <paramref name="shooter"/>'s eyes along its yaw, as the removed attack-use path launched one (ADR §207).</summary>
+    private static void Shoot(ProjectileSystem system, IntentTestFixture fx, Player.Player shooter)
+    {
+        var radians = shooter.Yaw * (MathF.PI / 180f);
+        system.TrySpawnFromActor(shooter.RuntimeId, shooter.PositionX, shooter.PositionY + 1.2f, shooter.PositionZ,
+            -MathF.Sin(radians) * 0.5f, 0.1f, MathF.Cos(radians) * 0.5f, fx.Players.Online);
+    }
+
     private static EntityId SpawnRaw(ProjectileSystem system, IntentTestFixture fx, long ownerRuntimeId,
         float x, float y, float z, float vx, float vy, float vz)
     {

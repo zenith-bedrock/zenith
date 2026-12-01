@@ -156,11 +156,6 @@ sealed class ItemUseSystem : IGameSystem
             case ThrowableKind.Snowball:
                 return ProjectileConfig.Snowball;
 
-            case ThrowableKind.Arrow:
-                return plan.Potion is { Effects.Count: > 0 } tipped
-                    ? ProjectileConfig.TippedArrow(tipped, _potions.OnTippedArrow)
-                    : ProjectileConfig.Arrow;
-
             case ThrowableKind.SplashPotion:
                 return ProjectileConfig.SplashPotion(plan.Potion!, _potions.OnSplash);
 

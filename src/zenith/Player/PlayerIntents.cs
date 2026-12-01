@@ -28,7 +28,6 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     // A target is present only for InventoryTransaction.ItemUseOnActor. AuthInput missed swings
     // and air use intentionally remain untargeted, so combat may resolve the first valid target.
     private readonly PendingValue<long?> _attack = new();
-    private readonly PendingSignal _projectile = new();
     private readonly PendingMailbox<FoodUseIntent> _foodUse = new(8);
     private readonly PendingSignal _cancelFoodUseOverflow = new();
     private readonly PendingValue<long> _interact = new();
@@ -219,10 +218,6 @@ sealed class PlayerIntents(Func<bool> isDead, Func<GameMode> currentGameMode, Pl
     }
 
     /// <summary>Network-to-gameplay handoff for the first short-lived projectile slice.</summary>
-    public void SubmitProjectileIntent() => _projectile.Submit();
-
-    public bool TryConsumeProjectileIntent() => _projectile.TryConsume();
-
     /// <summary>Network-to-gameplay handoff for eating the held food stack (Phase XI.1).</summary>
     public bool SubmitEatIntent(int slot = -1, InventorySlot? stack = null) =>
         _foodUse.Submit(new FoodUseIntent(slot, stack, false));

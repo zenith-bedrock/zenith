@@ -18,7 +18,7 @@ enum UseItemAction : byte
     ClickBlock,
     ClickAir,
     DestroyBlock,
-    /// <summary>The attack-style item use that launches the first projectile slice.</summary>
+    /// <summary>The attack-style item use: an arm swing only (ADR §207).</summary>
     AsAttack
 }
 
