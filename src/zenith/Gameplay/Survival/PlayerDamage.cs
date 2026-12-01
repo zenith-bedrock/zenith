@@ -111,7 +111,7 @@ static class PlayerDamage
     /// </summary>
     public static PlayerDamageResult ApplyCore(
         Player.Player player, PlayerManager players, DamageSource source, float amount,
-        ulong currentTick, float knockbackDirX = 0f, float knockbackDirZ = 0f, HitOrigin? origin = null)
+        ulong currentTick, float knockbackDirX = 0f, float knockbackDirZ = 0f, HitOrigin? origin = null, PlayerKnockback? knockback = null)
     {
         var breakdown = new DamageBreakdown(amount);
 
@@ -150,7 +150,7 @@ static class PlayerDamage
         if (!result.CausedDeath)
         {
             entity.SendPlayerAttributes(player);
-            ApplyKnockback(player, entity, knockbackDirX, knockbackDirZ);
+            ApplyKnockback(player, entity, knockbackDirX, knockbackDirZ, knockback ?? new PlayerKnockback(KnockbackHorizontal, KnockbackVertical));
             return new PlayerDamageResult(PlayerDamageOutcome.Hurt, player, players, breakdown);
         }
 
@@ -176,15 +176,21 @@ static class PlayerDamage
     /// direction (Fall/Starve/Magic/Void) and no impulse is sent — vanilla doesn't knock back for
     /// those causes either.
     /// </summary>
-    private static void ApplyKnockback(Player.Player player, IEntityChannel entity, float dirX, float dirZ)
+    private static void ApplyKnockback(Player.Player player, IEntityChannel entity, float dirX, float dirZ, PlayerKnockback push)
     {
         var lengthSquared = dirX * dirX + dirZ * dirZ;
         if (lengthSquared < 0.0001f) return;
         var length = MathF.Sqrt(lengthSquared);
         entity.SendKnockback(
             (ulong)player.RuntimeId,
-            dirX / length * KnockbackHorizontal,
-            KnockbackVertical,
-            dirZ / length * KnockbackHorizontal);
+            dirX / length * push.Horizontal,
+            push.Vertical,
+            dirZ / length * push.Horizontal);
     }
 }
+
+/// <summary>
+/// The impulse a hit gives a player: horizontal speed away from the source and upward speed. A hit without one gives the usual push; a
+/// species whose pack has <c>minecraft:apply_knockback_rules</c> gives its own (the iron golem's throw, ADR §230).
+/// </summary>
+readonly record struct PlayerKnockback(float Horizontal, float Vertical);

@@ -70,7 +70,8 @@ sealed class MobCore
         _stores.Health.Set(id, new HealthComponent { State = new HealthState(Definition.MaxHealth) });
         if (_withVelocity) _stores.Velocities.Set(id, new Velocity()); // Y doubles as the gravity fall speed.
         _stores.Despawn.Set(id, new DespawnTracking());
-        if (Definition.Melee is not null) _stores.MeleeCooldowns.Set(id, new MeleeCooldown());
+        // Falcon's MeleeBoxAttackGoal starts with its whole cooldown to count down (ADR §230).
+        if (Definition.Melee is { } melee) _stores.MeleeCooldowns.Set(id, new MeleeCooldown { TicksLeft = melee.CooldownTicks });
         if (Definition.Knockback is { } knockback) _stores.Knockbacks.Set(id, new Knockback { DecayPerTick = knockback.DecayPerTick });
         return id;
     }
@@ -131,40 +132,38 @@ sealed class MobCore
     public const float PlayerWidth = 0.6f;
     public const float PlayerHeight = 1.8f;
 
-    /// <summary>True when the species' melee attack is off cooldown.</summary>
-    public bool IsMeleeReady(EntityId id, ulong currentTick) =>
-        _stores.MeleeCooldowns.TryGet(id, out var cooldown) && currentTick >= cooldown.NextAttackTick;
-
-    /// <summary>Delays the next melee attack by <paramref name="ticks"/> (a species that spends its turn on something else, like a teleport).</summary>
-    public void DelayMelee(EntityId id, ulong currentTick, int ticks)
-    {
-        if (_stores.MeleeCooldowns.Has(id)) _stores.MeleeCooldowns.GetRef(id).NextAttackTick = currentTick + (ulong)ticks;
-    }
-
     /// <summary>
-    /// The one melee attack on a player, for every species whose definition has one: off cooldown, the player's body within the
-    /// species' reach of the attacker's centre in 3D and in sight (ADR §216), then damage with knockback away from the attacker, the
-    /// cooldown, and the swing animation to every peer that sees the attacker. Returns true when the hit landed, so a species can add
-    /// its own consequence (spider poison).
+    /// The one melee attack on a player, Falcon's <c>MeleeBoxAttackGoal::_tryAttack</c> for every species whose definition has one (ADR §230),
+    /// called once a tick while the species' attack goal runs:
+    /// <list type="bullet">
+    /// <item>the cooldown counts down by one each call, and is ready at zero (it starts full at spawn);</item>
+    /// <item>the target must be in reach: the attacker's box, grown sideways by the pack's <c>horizontal_reach</c>, overlaps the player's;</item>
+    /// <item>the attacker must be able to hit it: its eyes inside the player's box, or the player in sight (ADR §216) and within the
+    /// pack's <c>melee_fov</c> of where it looks;</item>
+    /// <item>then the cooldown restarts, the hit goes through the damage stages with the species' knockback, and every peer that sees the
+    /// attacker sees it swing.</item>
+    /// </list>
+    /// Returns true when the hit landed, so a species can add its own consequence.
     /// </summary>
     public bool TryMeleeAttack(EntityId id, Player.Player target, ulong currentTick, IReadOnlyList<Player.Player> online)
     {
-        if (Definition.Melee is not { } melee || !IsMeleeReady(id, currentTick)) return false;
+        if (Definition.Melee is not { } melee || !_stores.MeleeCooldowns.Has(id)) return false;
         if (!_stores.Positions.TryGet(id, out var pos) || !_stores.Identities.TryGet(id, out var identity)) return false;
-        if (!InMeleeReach(pos, target, melee.Reach)) return false;
-        if (!LineOfSight.IsClear(_world, pos.X, pos.Y + EyeHeight, pos.Z,
-                target.PositionX, target.PositionY + World.Blocks.PlayerEyeHeight, target.PositionZ))
-            return false;
+        var inReach = InMeleeReach(pos, target);
+        ref var cooldown = ref _stores.MeleeCooldowns.GetRef(id);
+        var ready = true;
+        if (cooldown.TicksLeft > 0) ready = --cooldown.TicksLeft == 0;
+        if (!inReach || !ready || !CanHit(pos, target, melee.FieldOfView)) return false;
+        cooldown.TicksLeft = melee.CooldownTicks;
+
         var dx = target.PositionX - pos.X;
         var dz = target.PositionZ - pos.Z;
-
         var result = PlayerDamage.ApplyCore(
             target, _players, DamageSource.MeleeFrom(identity.ActorUniqueId), melee.Roll(_random), currentTick, dx, dz,
-            new HitOrigin(pos.X, pos.Z));
+            new HitOrigin(pos.X, pos.Z), KnockbackOf(Definition));
         result.Conclude(online);
         if (!result.Applied) return false;
 
-        DelayMelee(id, currentTick, melee.CooldownTicks);
         foreach (var peer in online)
             if (Replication.Viewers.Contains((identity.ActorUniqueId, peer.RuntimeId)))
                 peer.Client.Entity.SendAttackSwing(identity.ActorRuntimeId);
@@ -181,12 +180,42 @@ sealed class MobCore
     public void PushedBackByShield(EntityId id, Player.Player blocker) =>
         ApplyKnockback(id, blocker.PositionX, blocker.PositionZ, ShieldSystem.KnockbackForce);
 
-    /// <summary>Whether the player's body is within <paramref name="reach"/> of the attacker's centre, in 3D (ADR §216).</summary>
-    public bool InMeleeReach(Position pos, Player.Player target, float reach)
+    /// <summary>
+    /// Whether the player is in reach (ADR §230), Falcon's <c>MeleeBoxAttackGoal::isInReach</c>: the attacker's box grown sideways (not
+    /// upward) by the pack's <c>horizontal_reach</c> overlaps the player's 0.6 × 1.8 body, strictly on every face. A player on a pillar
+    /// above the attacker's head is out of reach (ADR §216).
+    /// </summary>
+    public bool InMeleeReach(Position pos, Player.Player target)
     {
-        var body = Geometry.Aabb.FromCenterSize(target.PositionX, target.PositionY, target.PositionZ, PlayerWidth, PlayerHeight);
-        return body.DistanceSquaredTo(pos.X, pos.Y + Definition.CollisionBox.Height * 0.5f, pos.Z) <= reach * reach;
+        if (Definition.Melee is not { } melee) return false;
+        var (width, height) = Definition.CollisionBox;
+        var reach = Geometry.Aabb.FromCenterSize(pos.X, pos.Y, pos.Z, width, height).Expand(melee.HorizontalReach, 0f, melee.HorizontalReach);
+        return reach.Intersects(PlayerBody(target));
     }
+
+    /// <summary>
+    /// Falcon's <c>MeleeBoxAttackGoal::_canHit</c> (ADR §230): eyes already inside the player's body hit with no other check; otherwise the
+    /// player must be in sight (ADR §216) and the centre of its body within <paramref name="fieldOfView"/> degrees of where the attacker
+    /// looks. Zenith's mobs turn only by yaw, and their look control keeps the head level with the target, so the angle is the yaw's.
+    /// </summary>
+    private bool CanHit(Position pos, Player.Player target, float fieldOfView)
+    {
+        var eyeY = pos.Y + EyeHeight;
+        if (PlayerBody(target).Contains(pos.X, eyeY, pos.Z)) return true;
+        if (!LineOfSight.IsClear(_world, pos.X, eyeY, pos.Z, target.PositionX, target.PositionY + World.Blocks.PlayerEyeHeight, target.PositionZ))
+            return false;
+        var dx = target.PositionX - pos.X;
+        var dz = target.PositionZ - pos.Z;
+        if (dx * dx + dz * dz < 0.0001f) return true;
+        return MathF.Abs(LookMath.ShortestYawDelta(pos.Yaw, LookMath.YawTowards(dx, dz))) < fieldOfView;
+    }
+
+    /// <summary>The push the species' landed melee hit gives a player: its pack <c>apply_knockback_rules</c> preset (ADR §230), else the usual.</summary>
+    private static PlayerKnockback? KnockbackOf(MobDefinition definition) =>
+        definition.KnockbackRules is { } rules ? new PlayerKnockback(rules.HorizontalPower, rules.Lift) : null;
+
+    private static Geometry.Aabb PlayerBody(Player.Player target) =>
+        Geometry.Aabb.FromCenterSize(target.PositionX, target.PositionY, target.PositionZ, PlayerWidth, PlayerHeight);
 
     /// <summary>
     /// Applies damage; on a kill, drops the loot, credits the experience, tells every peer who saw the actor and destroys it.

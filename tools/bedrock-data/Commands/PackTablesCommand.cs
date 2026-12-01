@@ -15,7 +15,7 @@ namespace Zenith.BedrockData.Commands;
 /// <summary>
 /// Regenerates the pack-owned parts of <c>mobs.json</c>, <c>loot_tables.json</c>, <c>spawns.json</c> and <c>biome_tags.json</c> from a
 /// stock BDS install's behaviour packs (ADR §187). What the server decides stays in those files and is read back: which species exist and
-/// which BDS entity and component groups each one is, their reach, cooldown, knockback push and death animation, which species spawn
+/// which BDS entity and component groups each one is, which goals and groups their behaviour comes from, knockback push and death animation, which species spawn
 /// naturally and the spawn categories, which biomes Zenith generates. Everything the pack states is rewritten from the pack, with the
 /// rewrites listed in each file's note, so <c>refresh --check</c> fails when a hand edit or a new BDS version makes them differ.
 /// </summary>
@@ -98,11 +98,14 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
 
     private const string MobsNote =
         "Species data. Zenith's choices: name, entity and groups (the BDS entity file and the component groups that make the species' " +
-        "default form, merged over its components in that order), whether it has a melee attack and its reach and cooldown (blocks, " +
-        "ticks), the knockback push (strength in blocks/tick, decayPerTick), deathAnimationTicks (how long the corpse stays so the client " +
+        "default form, merged over its components in that order), whether it has a melee attack, its goal and the group it lives in, " +
+        "the knockback push (strength in blocks/tick, decayPerTick), deathAnimationTicks (how long the corpse stays so the client " +
         "plays its death animation; default 20, 0 = removed at once), and lootTable for a species with no entity. From the pack " +
         "(`bedrock-data pack-tables`, ADR 187): maxHealth (minecraft:health max), families (minecraft:type_family), melee damage " +
-        "(minecraft:attack; a range gives damage and damageMax), knockback resistance (minecraft:knockback_resistance), lootTable " +
+        "(minecraft:attack; a range gives damage and damageMax), melee cooldownTicks, horizontalReach and fieldOfView " +
+        "(behavior.melee_box_attack cooldown_time in ticks, 1 s by default, horizontal_reach, 0.8 by default, melee_fov, 90 by default; ADR 230), " +
+        "knockbackRules (the first minecraft:apply_knockback_rules preset: horizontal and vertical power, vertical cap; ADR 230), swell " +
+        "(behavior.swell start and stop distances, and the minecraft:explode of the exploding and charged_exploding groups: fuse in ticks, power; ADR 230), knockback resistance (minecraft:knockback_resistance), lootTable " +
         "(minecraft:loot), killExperience (minecraft:experience_reward on_death; the equipment bonus is 0 because Zenith mobs carry no " +
         "equipment), collisionBox (minecraft:collision_box width and height, ADR 193), breathable (minecraft:breathable: breathesAir, breathesWater, totalSupply in seconds, ADR 220), rangedAttack " +
         "(minecraft:behavior.ranged_attack, ADR 224; hardGroup is Zenith's), targeting (minecraft:behavior.nearest_attackable_target, ADR 228; " +
@@ -170,15 +173,13 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
                 };
 
             if (old["melee"] is JsonObject melee)
-            {
-                var attack = components["minecraft:attack"]?["damage"] ?? throw new InvalidDataException($"{name} has a melee attack but its entity no minecraft:attack.");
-                var m = new JsonObject();
-                if (attack is JsonObject range) { m["damage"] = (double)range["range_min"]!; m["damageMax"] = (double)range["range_max"]!; }
-                else m["damage"] = (double)attack;
-                m["reach"] = (double)melee["reach"]!;
-                m["cooldownTicks"] = (int)melee["cooldownTicks"]!;
-                row["melee"] = m;
-            }
+                row["melee"] = Melee(Require(entities, entityName + ".json"), groups, entityName, components, melee);
+
+            if (old["knockbackRules"] is not null)
+                row["knockbackRules"] = KnockbackRules(components, entityName);
+
+            if (old["swell"] is not null)
+                row["swell"] = Swell(Require(entities, entityName + ".json"), groups, entityName, components);
 
             if (old["knockback"] is JsonObject knockback)
                 row["knockback"] = new JsonObject
@@ -347,6 +348,75 @@ internal sealed partial class PackTablesCommand : Command<PackTablesCommand.Sett
         row["speedMultiplier"] = (double)(goal["speed_multiplier"] ?? 1.0);
         row["followRange"] = FollowRange(merged["minecraft:follow_range"]);
         return row;
+    }
+
+    /// <summary>
+    /// The species' melee attack (ADR 230), as Falcon's <c>BehaviorGoals</c> builds <c>MeleeBoxAttackGoal</c> from
+    /// <c>minecraft:behavior.melee_box_attack</c>: from the merged components, or with the row's <c>group</c> merged over them when the goal
+    /// lives only in a group (the spider's <c>minecraft:spider_angry</c>, the enderman's <c>minecraft:enderman_angry</c>). damage (and
+    /// damageMax for a range) is <c>minecraft:attack</c>; cooldownTicks is <c>cooldown_time</c> × 20, rounded (1 s by default);
+    /// horizontalReach is <c>horizontal_reach</c> (0.8 by default); fieldOfView is <c>melee_fov</c> (90 by default). The goal is Zenith's
+    /// choice; only <c>melee_box_attack</c> is read, and a row naming another goal fails the run.
+    /// </summary>
+    private static JsonObject Melee(JsonObject entity, string[] groups, string entityName, JsonObject components, JsonObject old)
+    {
+        var goalName = (string?)old["goal"] ?? throw new InvalidDataException($"{entityName}: the melee row names no goal.");
+        if (goalName != "minecraft:behavior.melee_box_attack")
+            throw new InvalidDataException($"{entityName}: the melee row names {goalName}; only minecraft:behavior.melee_box_attack is read (ADR 230).");
+        var group = (string?)old["group"];
+        var merged = group is null ? components : Components(entity, [.. groups, group], entityName);
+        var goal = merged[goalName] ?? throw new InvalidDataException($"{entityName} has a melee row but no {goalName}.");
+        var attack = merged["minecraft:attack"]?["damage"] ?? throw new InvalidDataException($"{entityName} has a melee attack but no minecraft:attack.");
+
+        var m = new JsonObject { ["goal"] = goalName };
+        if (group is not null) m["group"] = group;
+        if (attack is JsonObject range) { m["damage"] = (double)range["range_min"]!; m["damageMax"] = (double)range["range_max"]!; }
+        else m["damage"] = (double)attack;
+        m["cooldownTicks"] = (int)Math.Round((double)(goal["cooldown_time"] ?? 1.0) * 20);
+        m["horizontalReach"] = (double)(goal["horizontal_reach"] ?? 0.8);
+        m["fieldOfView"] = (double)(goal["melee_fov"] ?? 90.0);
+        return m;
+    }
+
+    /// <summary>
+    /// The first preset of <c>minecraft:apply_knockback_rules</c> (ADR 230): the push a landed melee hit gives its target, as Falcon's
+    /// <c>KnockbackRules::select</c> reads it. Only an unfiltered preset is read; one with a filter or a water check fails the run.
+    /// </summary>
+    private static JsonObject KnockbackRules(JsonObject components, string entityName)
+    {
+        var presets = components["minecraft:apply_knockback_rules"]?["presets"] as JsonArray
+            ?? throw new InvalidDataException($"{entityName} has a knockbackRules row but no minecraft:apply_knockback_rules presets.");
+        var preset = presets[0] ?? throw new InvalidDataException($"{entityName}: an empty knockback preset.");
+        if (preset["filter"] is not null || preset["check_if_target_is_immersed_in_water"] is not null)
+            throw new InvalidDataException($"{entityName}: the first knockback preset has a filter or a water check, which Zenith does not read.");
+        return new JsonObject
+        {
+            ["horizontalPower"] = (double)(preset["horizontal_power"] ?? 0),
+            ["verticalPower"] = (double)(preset["vertical_power"] ?? 0),
+            ["verticalCap"] = (double)(preset["vertical_velocity_cap"] ?? 0),
+        };
+    }
+
+    /// <summary>
+    /// The creeper's fuse (ADR 230): <c>minecraft:behavior.swell</c>'s <c>start_distance</c> and <c>stop_distance</c>, and the
+    /// <c>minecraft:explode</c> of the groups its events add when it starts to explode: <c>minecraft:exploding</c> (fuseTicks from
+    /// <c>fuse_length</c> × 20, power) and <c>minecraft:charged_exploding</c> (chargedPower).
+    /// </summary>
+    private static JsonObject Swell(JsonObject entity, string[] groups, string entityName, JsonObject components)
+    {
+        var swell = components["minecraft:behavior.swell"] ?? throw new InvalidDataException($"{entityName} has a swell row but no minecraft:behavior.swell.");
+        var explode = Components(entity, [.. groups, "minecraft:exploding"], entityName)["minecraft:explode"]
+            ?? throw new InvalidDataException($"{entityName}: minecraft:exploding has no minecraft:explode.");
+        var charged = Components(entity, [.. groups, "minecraft:charged_exploding"], entityName)["minecraft:explode"]
+            ?? throw new InvalidDataException($"{entityName}: minecraft:charged_exploding has no minecraft:explode.");
+        return new JsonObject
+        {
+            ["startDistance"] = (double)swell["start_distance"]!,
+            ["stopDistance"] = (double)swell["stop_distance"]!,
+            ["fuseTicks"] = (int)Math.Round((double)(explode["fuse_length"] ?? 0) * 20),
+            ["power"] = (double)explode["power"]!,
+            ["chargedPower"] = (double)charged["power"]!,
+        };
     }
 
     private static readonly string[] FilterGroups = ["any_of", "all_of", "AND", "OR"];

@@ -132,8 +132,13 @@ public sealed class EnvironmentPolicyTests
 
         beforeBlast?.Invoke(fx, cx, cy, cz);
 
-        fx.Clock.AdvanceBy(29);
-        system.Tick(fx.Clock, fx.Players.Online); // still fusing
+        // ADR §230: the fuse counts one a tick (it is at 1 now) and explodes on its 30th.
+        for (var tick = 2; tick < 30; tick++)
+        {
+            fx.Clock.AdvanceBy(1);
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
+        // still fusing
         Assert.True(system.Stores.Entities.IsAlive(id), "the creeper must still be fusing");
         fx.Clock.AdvanceBy(1);
         system.Tick(fx.Clock, fx.Players.Online); // the fuse is done: it explodes

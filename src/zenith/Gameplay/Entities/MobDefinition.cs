@@ -22,8 +22,8 @@ sealed record DamageSensorTrigger(string? Cause, bool DealsDamage, Filter Filter
 /// <summary>
 /// What distinguishes one ECS actor species from another as plain data: its name (used in logs and loot messages; also the
 /// <see cref="MobKind"/> clients are told it is), its
-/// health, the loot table it rolls and the experience a kill gives. Target choice (ADR §228) and movement (ADR §229) are pack data; the
-/// attacks are not yet data and stay in each species' system.
+/// health, the loot table it rolls and the experience a kill gives. Target choice (ADR §228), movement (ADR §229) and the attacks
+/// (ADR §224, §230) are pack data.
 /// </summary>
 sealed record MobDefinition(
     string Name, MobKind Kind, float MaxHealth, string LootTable, int KillExperience,
@@ -37,7 +37,9 @@ sealed record MobDefinition(
     BreathProfile? Breathable = null,
     RangedAttackProfile? Ranged = null,
     TargetingProfile? Targeting = null,
-    MovementProfile? Movement = null)
+    MovementProfile? Movement = null,
+    HitKnockback? KnockbackRules = null,
+    SwellProfile? Swell = null)
 {
     private static readonly IReadOnlySet<string> EmptyFamilies = new HashSet<string>(StringComparer.Ordinal);
     private static readonly IReadOnlyList<DamageSensorTrigger> EmptySensors = [];
@@ -122,12 +124,33 @@ sealed record BreathProfile(bool BreathesAir, bool BreathesWater, int TotalSuppl
     public int TotalSupplyTicks => TotalSupplySeconds * 20;
 }
 
-/// <summary>A species' contact attack on a player: damage per hit, horizontal reach in blocks, and ticks between hits.</summary>
-sealed record MeleeProfile(float Damage, float Reach, int CooldownTicks, float DamageMax = 0f)
+/// <summary>
+/// A species' melee attack, the pack's <c>minecraft:behavior.melee_box_attack</c> with its <c>minecraft:attack</c> (ADR §230): damage
+/// per hit (a roll up to <see cref="DamageMax"/> for a range), how far beyond its own box it reaches sideways, ticks between hits, and
+/// the cone (degrees from where it looks) the target must be in.
+/// </summary>
+sealed record MeleeProfile(float Damage, float HorizontalReach, int CooldownTicks, float FieldOfView, float DamageMax = 0f)
 {
     /// <summary>One hit's damage: fixed, or a roll in [Damage, DamageMax] (the iron golem hits for 7 to 21).</summary>
     public float Roll(Random random) => DamageMax > Damage ? Damage + random.NextSingle() * (DamageMax - Damage) : Damage;
 }
+
+/// <summary>
+/// The push a species' landed melee hit gives a player, the first preset of the pack's <c>minecraft:apply_knockback_rules</c> (ADR §230):
+/// horizontal and vertical power, and the cap on the vertical speed.
+/// </summary>
+sealed record HitKnockback(float HorizontalPower, float VerticalPower, float VerticalCap)
+{
+    /// <summary>The upward speed it gives a body at rest: the vertical power, at most the cap (Falcon's <c>Actor::knockBack</c>).</summary>
+    public float Lift => MathF.Min(VerticalPower, VerticalCap);
+}
+
+/// <summary>
+/// The creeper's fuse (ADR §230): <c>minecraft:behavior.swell</c> starts it with the target nearer than <see cref="StartDistance"/> and
+/// lets it run down with the target farther than <see cref="StopDistance"/> or out of sight; the <c>minecraft:explode</c> of its
+/// exploding groups gives the fuse in ticks and the blast's power, plain and charged.
+/// </summary>
+sealed record SwellProfile(float StartDistance, float StopDistance, int FuseTicks, float Power, float ChargedPower);
 
 /// <summary>
 /// The horizontal push a landed hit gives a species: initial speed in blocks/tick (scaled down by <paramref name="Resistance"/>),
@@ -214,7 +237,10 @@ static class MobDefinitions
             var ranged = entry.TryGetProperty("rangedAttack", out var rangedElement) ? ParseRanged(name, rangedElement) : null;
             var targeting = entry.TryGetProperty("targeting", out var targetingElement) ? ParseTargeting(name, targetingElement) : null;
             var movement = entry.TryGetProperty("movement", out var movementElement) ? ParseMovement(name, movementElement) : null;
-            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath, ranged, targeting, movement)))
+            var rules = entry.TryGetProperty("knockbackRules", out var rulesElement) ? ParseKnockbackRules(name, rulesElement) : null;
+            var swell = entry.TryGetProperty("swell", out var swellElement) ? ParseSwell(name, swellElement) : null;
+            if (!byName.TryAdd(name, new MobDefinition(name, kind, health, loot, xp, deathTicks, melee, knockback, xpMax, families, sensors, box, breath,
+                    ranged, targeting, movement, rules, swell)))
                 throw new InvalidDataException($"{ResourceName}: '{name}' is defined twice.");
         }
 
@@ -324,14 +350,35 @@ static class MobDefinitions
     private static MeleeProfile ParseMelee(string name, JsonElement element)
     {
         var damage = element.GetProperty("damage").GetSingle();
-        var reach = element.GetProperty("reach").GetSingle();
+        var reach = element.GetProperty("horizontalReach").GetSingle();
         var cooldown = element.GetProperty("cooldownTicks").GetInt32();
+        var fov = element.GetProperty("fieldOfView").GetSingle();
         if (!float.IsFinite(damage) || damage <= 0f) throw new InvalidDataException($"{ResourceName}: '{name}' melee damage {damage} must be positive.");
-        if (!float.IsFinite(reach) || reach <= 0f) throw new InvalidDataException($"{ResourceName}: '{name}' melee reach {reach} must be positive.");
+        if (!float.IsFinite(reach) || reach < 0f) throw new InvalidDataException($"{ResourceName}: '{name}' melee horizontalReach {reach} must not be negative.");
         if (cooldown <= 0) throw new InvalidDataException($"{ResourceName}: '{name}' melee cooldownTicks {cooldown} must be positive.");
+        if (!(fov > 0f) || fov > 360f) throw new InvalidDataException($"{ResourceName}: '{name}' melee fieldOfView {fov} must be in (0, 360].");
         var max = element.TryGetProperty("damageMax", out var maxElement) ? maxElement.GetSingle() : 0f;
         if (max != 0f && (!float.IsFinite(max) || max < damage)) throw new InvalidDataException($"{ResourceName}: '{name}' melee damageMax {max} is below damage {damage}.");
-        return new MeleeProfile(damage, reach, cooldown, max);
+        return new MeleeProfile(damage, reach, cooldown, fov, max);
+    }
+
+    private static HitKnockback ParseKnockbackRules(string name, JsonElement element)
+    {
+        var rules = new HitKnockback(element.GetProperty("horizontalPower").GetSingle(), element.GetProperty("verticalPower").GetSingle(),
+            element.GetProperty("verticalCap").GetSingle());
+        if (!(rules.HorizontalPower >= 0f) || !(rules.VerticalPower >= 0f) || !(rules.VerticalCap >= 0f) ||
+            !float.IsFinite(rules.HorizontalPower + rules.VerticalPower + rules.VerticalCap))
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible knockbackRules {rules}.");
+        return rules;
+    }
+
+    private static SwellProfile ParseSwell(string name, JsonElement element)
+    {
+        var swell = new SwellProfile(element.GetProperty("startDistance").GetSingle(), element.GetProperty("stopDistance").GetSingle(),
+            element.GetProperty("fuseTicks").GetInt32(), element.GetProperty("power").GetSingle(), element.GetProperty("chargedPower").GetSingle());
+        if (!(swell.StartDistance > 0f) || swell.StopDistance < swell.StartDistance || swell.FuseTicks <= 0 || !(swell.Power > 0f) || !(swell.ChargedPower > 0f))
+            throw new InvalidDataException($"{ResourceName}: '{name}' has an impossible swell {swell}.");
+        return swell;
     }
 
     private static KnockbackProfile ParseKnockback(string name, JsonElement element)

@@ -8,42 +8,20 @@ using Zenith.Gameplay.Survival;
 namespace Zenith.Gameplay.Entities;
 
 /// <summary>
-/// Phase XVIII, Priority 4 — a boss-shaped pressure test on "does behavior complexity exceed what
-/// one concrete System can reasonably own." It does not: phase transition, melee, and the area slam
-/// are three straightforward concrete blocks in this one file, same shape as every other mob
-/// system. No component system was needed beyond the one feature-specific <see cref="GolemState"/>.
-/// See docs/history/phases/phase-xviii-runtime-pressure-findings.md.
-///
-/// Melee/loot/XP bookkeeping reuses <see cref="DamageableActorCombat"/> unmodified. The area slam
-/// (<see cref="TrySlam"/>) is the first mob ability to damage more than one player in a single
-/// action — it turned out to need nothing new: <see cref="PlayerDamage.ApplyCore"/> is already
-/// per-player, so looping over everyone in range was sufficient. Player-side knockback was
-/// deliberately NOT added: player position is client-authoritative everywhere else in this
-/// codebase (see docs/entities.md's capability matrix), and inventing server-pushed player
-/// movement for one ability would be exactly the kind of speculative mechanism this project avoids
-/// building ahead of a second real need.
-///
-/// ECS-authoritative since this migration (see ADR §132, docs/adr/0132-migrate-creeper-enderman-golem-fish-onto-the-ecs-re.md): Position/
-/// Health/ActorIdentity/DespawnTracking live in the shared <see cref="EntityRuntime"/> stores,
-/// Velocity.Y is reused as gravity fall-speed (Phase XXIX convention), and only
-/// <see cref="GolemState"/> (enrage/target/cooldowns) is feature-specific. The boss-phase branching
-/// and multi-target slam needed no new ECS primitive — both already operated on world-space
-/// coordinates and <see cref="PlayerDamage"/>, independent of what backs Golem's own storage.
+/// The iron golem: passive until provoked (its own attacker, or a player who hurt a villager near it), then it chases and hits with the
+/// pack's <c>melee_box_attack</c>, throwing the player with its <c>apply_knockback_rules</c> preset (ADR §230). The enrage and area slam
+/// it once had are not in the pack and are gone. Position, health, identity and despawn tracking live in the shared
+/// <see cref="EntityRuntime"/> stores (ADR §132); only <see cref="GolemState"/> (the provoked target) is its own.
 /// </summary>
 [GameSystem("golem")]
 sealed class GolemSystem : MobSystem<GolemState>
 {
-    private const float SpawnDistance = 6f;
     /// <summary>
     /// How near a villager attack must happen for a golem to take it as its own (ADR §229). BDS's golem defends the village whose
     /// aggressors it hears about (<c>defend_village_target</c>); Zenith has no villages, so this stands in for the village, and the
     /// pack has no number for it.
     /// </summary>
     private const float ProvokeRadius = 20f;
-    private const float EnrageHealthFraction = 0.5f;
-    private const int SlamCooldownTicks = 100; // 5s @ 20 TPS.
-    private const float SlamRadius = 4f;
-    private const float SlamDamage = 8f;
     /// <summary>
     /// Phase XXIII-B — vanilla parity: a naturally-spawned Iron Golem is passive until a player
     /// attacks it directly or attacks a villager it can "see" (Zenith has no village/reputation
@@ -69,24 +47,14 @@ sealed class GolemSystem : MobSystem<GolemState>
     internal IReadOnlyList<EntityId> Golems => Entities;
     internal ComponentStore<GolemState> GolemStates => States;
 
-    internal long SlamCount { get; private set; }
-
     protected override void BeginTick(GameClock clock) => _currentTick = clock.CurrentTick;
 
     protected override void Think(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
     {
-        if (!_stores.Health.TryGet(id, out var healthComponent)) return;
-        ref var state = ref States.GetRef(id);
-        state.IsEnraged = healthComponent.State.Current <= healthComponent.State.Maximum * EnrageHealthFraction;
-
         var target = FindProvokedTarget(id, online);
-        if (target is not null)
-        {
-            _chase.Melee(id, target);
-            TryAttackPlayer(id, target, clock, online);
-        }
-        if (state.IsEnraged)
-            TrySlam(id, online, clock);
+        // Its melee_box_attack: walk, look and hit, throwing the player with its apply_knockback_rules (ADR §229, §230).
+        if (target is not null && _chase.Melee(id, target))
+            _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
 
         _body.ApplyGravity(id);
     }
@@ -142,44 +110,4 @@ sealed class GolemSystem : MobSystem<GolemState>
         return null;
     }
 
-    private void TryAttackPlayer(EntityId id, Player.Player target, GameClock clock, IReadOnlyList<Player.Player> online) =>
-        _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
-
-    /// <summary>
-    /// Area ability, only reachable once enraged: damages every player within <see cref="SlamRadius"/>
-    /// in one action. The first mob ability to hit more than one player at once — turned out to need
-    /// no new primitive, just a loop over <see cref="PlayerDamage.ApplyCore"/>, which was already
-    /// per-player and had no assumption baked in that only one player could be hit per call.
-    /// </summary>
-    private void TrySlam(EntityId id, IReadOnlyList<Player.Player> online, GameClock clock)
-    {
-        ref var state = ref States.GetRef(id);
-        if (clock.CurrentTick < state.NextSlamTick) return;
-        if (!_stores.Positions.TryGet(id, out var pos)) return;
-        if (!_stores.Identities.TryGet(id, out var identity)) return;
-
-        var radiusSquared = SlamRadius * SlamRadius;
-        var hitAny = false;
-        foreach (var player in online)
-        {
-            if (!player.IsInGame || player.IsDead) continue;
-            var dx = player.PositionX - pos.X;
-            var dz = player.PositionZ - pos.Z;
-            if (dx * dx + dz * dz > radiusSquared) continue;
-            var result = PlayerDamage.ApplyCore(
-                player, _players, DamageSource.MeleeFrom(identity.ActorUniqueId), SlamDamage, clock.CurrentTick, dx, dz, new HitOrigin(pos.X, pos.Z));
-            result.Conclude(online);
-            if (result.Outcome == PlayerDamageOutcome.Blocked) _mob.PushedBackByShield(id, player); // ADR §227
-            if (result.Applied)
-                hitAny = true;
-        }
-
-        if (!hitAny) return;
-        ref var s = ref States.GetRef(id);
-        s.NextSlamTick = clock.CurrentTick + SlamCooldownTicks;
-        SlamCount++;
-        foreach (var peer in online)
-            if (peer.IsInGame)
-                peer.Client.World.SendSoundCue(SoundCue.IronGolemAttack, pos.X, pos.Y, pos.Z);
-    }
 }

@@ -40,18 +40,11 @@ sealed class ZombieSystem : MobSystem<ZombieState>
     {
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
-        if (target is not null)
-            _chase.Melee(id, target);
-        TryAttackPlayer(id, target, clock, online);
+        // The attack goal runs while its target is within the follow range: it walks, looks and tries to hit (ADR §229, §230).
+        if (target is not null && _chase.Melee(id, target))
+            _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
         _body.ApplyGravity(id);
     }
 
     internal EntityId SpawnZombie(float x, float y, float z) => SpawnWith(x, y, z);
-
-    private void TryAttackPlayer(EntityId id, Player.Player? target, GameClock clock, IReadOnlyList<Player.Player> online)
-    {
-        if (target is null || !_mob.IsMeleeReady(id, clock.CurrentTick)) return;
-        if (!_stores.Positions.TryGet(id, out var pos) || !GroundMobBody.IsTargetValid(pos, target, _targets.Profile.MaxRange, out _)) return;
-        _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
-    }
 }

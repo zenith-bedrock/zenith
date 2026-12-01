@@ -10,4 +10,6 @@ struct EndermanState
     public long? AggroTargetRuntimeId;
     public int AggroTicksRemaining;
     public ulong NextPassiveTeleportTick;
+    /// <summary>The first tick an aggravated enderman may teleport to its target again.</summary>
+    public ulong NextAggroTeleportTick;
 }

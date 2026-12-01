@@ -8,10 +8,7 @@ using Zenith.Gameplay.Survival;
 namespace Zenith.Tests;
 
 /// <summary>
-/// Phase XVIII, Priority 4 — boss pressure test: high health, a health-threshold phase transition,
-/// melee, and a multi-target area slam once enraged. Targeting is a fresh per-tick scan (no
-/// retained field), deliberately different from Zombie/Spider's shape — see GolemSystem's doc
-/// comment and docs/history/phases/phase-xviii-runtime-pressure-findings.md.
+/// The iron golem: high health, passive until provoked, then the pack's melee_box_attack with its knockback rules (ADR §230).
 /// ECS-authoritative since the Creeper/Enderman/Golem/Fish migration (ADR §132).
 /// </summary>
 public sealed class GolemSystemTests
@@ -26,12 +23,6 @@ public sealed class GolemSystemTests
     {
         Assert.True(system.Stores.Health.TryGet(id, out var health));
         return health.State;
-    }
-
-    private static bool IsEnraged(GolemSystem system, EntityId id)
-    {
-        Assert.True(system.GolemStates.TryGet(id, out var state));
-        return state.IsEnraged;
     }
 
     [Fact]
@@ -132,29 +123,29 @@ public sealed class GolemSystemTests
     }
 
     [Fact]
-    public void Golem_enrages_at_half_health_and_slam_damages_every_nearby_player()
+    public void A_golem_hit_throws_the_player_with_its_packs_knockback_rules()
     {
+        // ADR §230: the iron golem's minecraft:apply_knockback_rules preset (horizontal 0.52, vertical 0.39, cap 0.8) is the push its landed
+        // melee hit gives, in place of the usual one; the enrage and area slam it once had are not in the pack.
         var fx = new IntentTestFixture();
-        var first = fx.AddInGamePlayer("first");
-        var second = fx.AddInGamePlayer("second");
-        first.PositionX = 0;
-        first.PositionZ = 0;
-        second.PositionX = 1;
-        second.PositionZ = 0;
+        var player = fx.AddInGamePlayer("thrown");
+        var client = new RecordingClientChannel();
+        player.AttachClient(client);
         var system = new GolemSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
-        var id = system.SpawnGolem(0.5f, first.PositionY, 0);
-        // Force enrage directly rather than fighting the golem down — this test is about the
-        // slam's multi-target behavior, not about re-proving the melee path.
-        Assert.True(system.Stores.Health.TryGet(id, out var healthComponent));
-        healthComponent.State.Apply(DamageSource.Generic, 51f, fx.Clock.CurrentTick); // 100 -> 49, at/below the 50% threshold
+        var id = system.SpawnGolem(player.PositionX + 1.5f, player.PositionY, player.PositionZ);
+        Assert.True(system.TryApplyDamage(id, DamageSource.MeleeFrom(player.RuntimeId), 1f, fx.Players.Online, fx.Clock.CurrentTick));
 
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < MobDefinitions.Golem.Melee!.CooldownTicks && player.Health >= 20f; i++)
+        {
+            fx.Clock.AdvanceBy(1);
             system.Tick(fx.Clock, fx.Players.Online);
+        }
 
-        Assert.True(IsEnraged(system, id));
-        Assert.True(system.SlamCount > 0);
-        Assert.True(first.Health < 20f);
-        Assert.True(second.Health < 20f);
+        Assert.True(player.Health < 20f);
+        var push = Assert.Single(client.Calls, c => c.Call == "SendKnockback");
+        Assert.Equal(-0.52f, Assert.IsType<float>(push.Args[1]), 3); // away from the golem, along -X
+        Assert.Equal(0.39f, Assert.IsType<float>(push.Args[2]), 3);
+        Assert.Equal(new HitKnockback(0.52f, 0.39f, 0.8f), MobDefinitions.Golem.KnockbackRules);
     }
 
     [Fact]

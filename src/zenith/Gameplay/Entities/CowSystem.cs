@@ -22,7 +22,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("cow")]
 sealed class CowSystem : MobSystem<CowState>
 {
-    private const float SpawnDistance = 4f;
     private const int MinWanderTicks = 40;
     private const int MaxWanderTicks = 100;
     private const float AttackDamage = 4f;

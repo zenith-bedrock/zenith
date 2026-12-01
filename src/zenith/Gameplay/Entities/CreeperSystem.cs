@@ -29,19 +29,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("creeper")]
 sealed class CreeperSystem : MobSystem<CreeperState>
 {
-    private const float SpawnDistance = 6f;
-    private const float IgniteDistance = 3f;
-    /// <summary>
-    /// Phase XXIII-B polish pass — separate ignite/defuse thresholds (hysteresis), matching
-    /// PowerNukkitX's <c>EntityCreeper</c> (ignites at ≤3 blocks, only defuses at ≥7 blocks;
-    /// real vanilla has this same start/stop asymmetry). Using one shared threshold for both made a
-    /// creeper standing at exactly ~3 blocks flicker its Ignited flag on/off every tick.
-    /// </summary>
-    private const float DefuseDistance = 7f;
-    private const int FuseDurationTicks = 30; // 1.5s @ 20 TPS, vanilla-parity.
-    /// <summary>The pack's <c>minecraft:explode</c> power for a creeper; <c>minecraft:charged_exploding</c> doubles it to 6.</summary>
-    private const float ExplosionPower = 3f;
-    private const float ChargedExplosionPower = 6f;
     private static readonly IReadOnlySet<string> CreeperEvents = new HashSet<string>(StringComparer.Ordinal) { MobEvents.BecomeCharged };
 
     private readonly GroundMobBody _body;
@@ -49,6 +36,8 @@ sealed class CreeperSystem : MobSystem<CreeperState>
     private readonly MobTargetSelector _targets;
     /// <summary>The pack's movement and melee_attack chase (ADR §229).</summary>
     private readonly MobChase _chase;
+    /// <summary>The pack's behavior.swell and minecraft:explode (ADR §230).</summary>
+    private readonly SwellProfile _swell;
     /// <summary>The blast routine; its <see cref="Explosion.Mobs"/> is wired at composition so a creeper hurts other species too.</summary>
     internal Explosion Explosion { get; }
 
@@ -58,6 +47,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         _body = new GroundMobBody(world, stores);
         _targets = _mob.CreateTargetSelector(_body);
         _chase = _mob.CreateChase(_body);
+        _swell = Definition.Swell ?? throw new InvalidDataException($"{MobDefinitions.ResourceName}: '{Definition.Name}' has no swell.");
         Explosion = new Explosion(world, players, stores, environment, random ?? new Random());
     }
 
@@ -80,28 +70,44 @@ sealed class CreeperSystem : MobSystem<CreeperState>
                 peer.Client.Entity.SendActorPowered(identity.ActorRuntimeId, powered: true, ignited: fusing);
     }
 
+    /// <summary>
+    /// One tick of the creeper, Falcon's <c>SwellGoal</c> and <c>CreeperActor::tick</c> run on the pack's numbers (ADR §230):
+    /// <list type="bullet">
+    /// <item>the swell goal runs while the fuse has any count or the target is nearer than <c>start_distance</c>; it holds the creeper still
+    /// and looks at the target, and the fuse counts up while the target is within <c>stop_distance</c> and in sight, down otherwise;</item>
+    /// <item>otherwise the melee_attack goal chases the target (ADR §229) and the fuse counts down;</item>
+    /// <item>the fuse shows lit while its count is above zero, and the creeper explodes when it reaches the explode component's fuse length.</item>
+    /// </list>
+    /// </summary>
     protected override void Think(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
     {
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var target = _targets.Select(pos, ref States.GetRef(id).Target, online);
         ref var state = ref States.GetRef(id);
-        var exitThreshold = state.IsFusing ? DefuseDistance : IgniteDistance;
-        if (target is null)
+        var distanceSquared = target is null ? float.MaxValue : GroundMobBody.DistanceSquared(pos, target); // 3D (ADR §216)
+        int direction;
+        if (state.Swell > 0 || distanceSquared < _swell.StartDistance * _swell.StartDistance)
         {
-            Defuse(id, online);
-        }
-        else if (DistanceSquared(id, target) > exitThreshold * exitThreshold)
-        {
-            Defuse(id, online);
-            _chase.Melee(id, target);
+            var keeps = target is not null && distanceSquared <= _swell.StopDistance * _swell.StopDistance && _body.CanSee(pos, _mob.EyeHeight, target);
+            direction = keeps ? 1 : -1;
+            if (target is not null) _body.Face(id, target);
         }
         else
         {
-            TickFuse(id, clock, online);
+            direction = -1;
+            if (target is not null) _chase.Melee(id, target);
         }
 
-        if (_stores.Entities.IsAlive(id))
-            _body.ApplyGravity(id);
+        state = ref States.GetRef(id);
+        state.Swell = Math.Max(0, state.Swell + direction);
+        SetIgnited(id, state.Swell > 0, online);
+        if (States.GetRef(id).Swell >= _swell.FuseTicks)
+        {
+            Explode(id, online, clock.CurrentTick);
+            return;
+        }
+
+        _body.ApplyGravity(id);
     }
 
     /// <summary>The feature-specific composition step every migrated actor needs on top of <see cref="EntityRuntime.CreateActor"/>.</summary>
@@ -141,23 +147,6 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         }
     }
 
-    private void Defuse(EntityId id, IReadOnlyList<Player.Player> online) => SetIgnited(id, false, online);
-
-    private void TickFuse(EntityId id, GameClock clock, IReadOnlyList<Player.Player> online)
-    {
-        ref var state = ref States.GetRef(id);
-        if (!state.IsFusing)
-        {
-            SetIgnited(id, true, online);
-            ref var restarted = ref States.GetRef(id);
-            restarted.FuseStartedTick = clock.CurrentTick;
-            return;
-        }
-
-        if (clock.CurrentTick - state.FuseStartedTick >= FuseDurationTicks)
-            Explode(id, online, clock.CurrentTick);
-    }
-
     /// <summary>
     /// The blast, then the creeper is removed without a death (ADR §219): no loot, no experience, no death animation, as BDS despawns
     /// it. Area damage to nearby players is a distinct, Creeper-only concept: the combat helper never touches player health.
@@ -168,7 +157,7 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         var explosionX = pos.X;
         var explosionY = pos.Y;
         var explosionZ = pos.Z;
-        var power = States.TryGet(id, out var state) && state.IsCharged ? ChargedExplosionPower : ExplosionPower;
+        var power = States.TryGet(id, out var state) && state.IsCharged ? _swell.ChargedPower : _swell.Power;
 
         ExplosionCount++;
 
@@ -188,11 +177,6 @@ sealed class CreeperSystem : MobSystem<CreeperState>
         }
     }
 
-    private float DistanceSquared(EntityId id, Player.Player target)
-    {
-        if (!_stores.Positions.TryGet(id, out var pos)) return float.MaxValue;
-        return GroundMobBody.DistanceSquared(pos, target); // 3D (ADR §216)
-    }
 
 
 }

@@ -81,7 +81,9 @@ public sealed class ZombieSystemTests
         var player = fx.AddInGamePlayer("stationary-target");
         player.Chunks.Radius = -1;
         var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette);
-        system.SpawnZombie(1, player.PositionY, 0);
+        var id = system.SpawnZombie(1, player.PositionY, 0);
+        // ADR §230: the attack goal looks at its target every tick; facing it already, the look changes nothing to project.
+        system.Stores.Positions.GetRef(id).Yaw = LookMath.YawTowards(player.PositionX - 1, player.PositionZ);
 
         system.Tick(fx.Clock, fx.Players.Online); // spawn and initial projection state
         system.Tick(fx.Clock, fx.Players.Online); // attack range: no movement to project
@@ -229,6 +231,13 @@ public sealed class ZombieSystemTests
         var system = new ZombieSystem(fx.World, fx.Players, new EntityRuntime(), fx.Context.ItemPalette, ScriptedRandom.Scans());
         system.SpawnZombie(player.PositionX + 1, player.PositionY, player.PositionZ);
 
+        // ADR §230: melee_box_attack's cooldown starts full, so the first hit lands on the goal's 20th tick.
+        for (var i = 0; i < 19; i++)
+        {
+            fx.Clock.Advance();
+            system.Tick(fx.Clock, fx.Players.Online);
+        }
+        Assert.Equal(20f, player.Health);
         fx.Clock.Advance();
         system.Tick(fx.Clock, fx.Players.Online);
         Assert.Equal(17f, player.Health);

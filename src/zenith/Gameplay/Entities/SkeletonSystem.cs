@@ -21,7 +21,6 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("skeleton")]
 sealed class SkeletonSystem : ISpecies
 {
-    private const float SpawnDistance = 10f;
     private const float AttackDamage = 4f;
 
     /// <summary>The pack's <c>behavior.ranged_attack</c>, from <c>mobs.json</c> (ADR §221, §224).</summary>

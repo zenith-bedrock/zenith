@@ -83,12 +83,13 @@ struct DeathAnimation
 }
 
 /// <summary>
-/// When a species with a melee attack (<c>MobDefinition.Melee</c>) may hit again. Shared data: the attack itself is
-/// <c>MobCore.TryMeleeAttack</c>, so every melee species cools down, hits and swings the same way.
+/// When a species with a melee attack (<c>MobDefinition.Melee</c>) may hit again: the ticks of its attack goal left to count down, as
+/// Falcon's <c>MeleeBoxAttackGoal</c> counts them (ADR §230). Shared data: the attack itself is <c>MobCore.TryMeleeAttack</c>, so every
+/// melee species cools down, hits and swings the same way.
 /// </summary>
 struct MeleeCooldown
 {
-    public ulong NextAttackTick;
+    public int TicksLeft;
 }
 
 /// <summary>

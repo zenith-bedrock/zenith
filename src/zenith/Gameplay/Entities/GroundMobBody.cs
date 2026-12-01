@@ -80,18 +80,19 @@ sealed class GroundMobBody(World.World world, EntityRuntime stores)
     /// <summary>
     /// One step of <paramref name="step"/> blocks toward <paramref name="target"/> while it is within <paramref name="maxRange"/> in 3D,
     /// stopping when it is <paramref name="stopDistance"/> away horizontally: straight first, then sliding to either side when blocked;
-    /// turns the actor toward the way it moved.
+    /// turns the actor toward the way it moved. False when the target is out of range (no step is taken).
     /// </summary>
-    public void ChaseTarget(EntityId id, Player.Player target, float maxRange, float stopDistance, float step)
+    public bool ChaseTarget(EntityId id, Player.Player target, float maxRange, float stopDistance, float step)
     {
-        if (!stores.Positions.TryGet(id, out var pos)) return;
-        if (!IsTargetValid(pos, target, maxRange, out _)) return;
+        if (!stores.Positions.TryGet(id, out var pos)) return false;
+        if (!IsTargetValid(pos, target, maxRange, out _)) return false;
 
         var dx = target.PositionX - pos.X;
         var dz = target.PositionZ - pos.Z;
         var length = MathF.Sqrt(dx * dx + dz * dz);
-        if (length <= stopDistance || length <= 0.01f) return;
+        if (length <= stopDistance || length <= 0.01f) return true;
         StepAlong(id, pos, dx / length, dz / length, MathF.Min(step, length - stopDistance));
+        return true;
     }
 
     /// <summary>One step of at most <paramref name="step"/> blocks straight away from <paramref name="target"/>, until <paramref name="distance"/> blocks are covered.</summary>

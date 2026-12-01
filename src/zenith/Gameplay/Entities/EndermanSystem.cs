@@ -26,14 +26,13 @@ namespace Zenith.Gameplay.Entities;
 [GameSystem("enderman")]
 sealed class EndermanSystem : MobSystem<EndermanState>
 {
-    private const float SpawnDistance = 5f;
-    private float AttackDistance => _mob.Definition.Melee!.Reach;
     private const int AggroDurationTicks = 100; // 5s @ 20 TPS since the last hit landed.
     private const int MinPassiveTeleportTicks = 60;
     private const int MaxPassiveTeleportTicks = 140;
     private const int AggroTeleportCooldownTicks = 20;
     private const float PassiveTeleportRadius = 8f;
-    private const float AggroTeleportRadius = 2f; // Lands just outside melee reach of the target.
+    /// <summary>An aggravated teleport lands where its body touches the target's, inside its melee_box_attack reach (ADR §230).</summary>
+    private float AggroTeleportRadius => (_mob.Definition.CollisionBox.Width + MobCore.PlayerWidth) * 0.5f;
     private const int TeleportCandidateAttempts = 6;
 
     private readonly Random _random;
@@ -119,7 +118,6 @@ sealed class EndermanSystem : MobSystem<EndermanState>
         if (!_stores.Positions.TryGet(id, out var pos)) return;
         var dx = target.PositionX - pos.X;
         var dz = target.PositionZ - pos.Z;
-        var distanceSquared = dx * dx + dz * dz;
 
         // Phase XXVI — Enderman previously never set Yaw at all (entity-fidelity audit finding):
         // teleporting toward/attacking a target didn't orient the actor to face them. Snap-facing on
@@ -128,9 +126,11 @@ sealed class EndermanSystem : MobSystem<EndermanState>
         ref var p = ref _stores.Positions.GetRef(id);
         p.Yaw = LookMath.YawTowards(dx, dz);
 
-        if (distanceSquared > AttackDistance * AttackDistance && _mob.IsMeleeReady(id, clock.CurrentTick))
+        // Out of its melee_box_attack's reach (ADR §230): teleport next to the target, at most once a second.
+        if (!_mob.InMeleeReach(pos, target))
         {
-            _mob.DelayMelee(id, clock.CurrentTick, AggroTeleportCooldownTicks);
+            if (clock.CurrentTick < state.NextAggroTeleportTick) return;
+            state.NextAggroTeleportTick = clock.CurrentTick + AggroTeleportCooldownTicks;
             var angle = _random.NextSingle() * MathF.PI * 2f;
             TryTeleport(
                 id,
@@ -140,8 +140,7 @@ sealed class EndermanSystem : MobSystem<EndermanState>
             return;
         }
 
-        if (distanceSquared <= AttackDistance * AttackDistance)
-            _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
+        _mob.TryMeleeAttack(id, target, clock.CurrentTick, online);
     }
 
     /// <summary>

@@ -24,9 +24,16 @@ sealed class MobChase(GroundMobBody body, MovementProfile movement, float stopDi
     /// <summary>Horizontal distance between the centres at which the mob's body touches the player's: half of both widths.</summary>
     public float StopDistance => stopDistance;
 
-    /// <summary>One tick of a melee chase: toward <paramref name="target"/> while it is within the follow range in 3D, until the bodies touch.</summary>
-    public void Melee(EntityId id, Player.Player target) =>
-        body.ChaseTarget(id, target, movement.FollowRange, stopDistance, movement.StepPerTick);
+    /// <summary>
+    /// One tick of a melee attack goal's movement: false when <paramref name="target"/> is beyond the follow range in 3D (the goal does not
+    /// run); otherwise a step toward it until the bodies touch, then the mob looks at it, as the goal sets its look every tick (ADR §230).
+    /// </summary>
+    public bool Melee(EntityId id, Player.Player target)
+    {
+        if (!body.ChaseTarget(id, target, movement.FollowRange, stopDistance, movement.StepPerTick)) return false;
+        body.Face(id, target);
+        return true;
+    }
 
     /// <summary>
     /// One tick of a ranged mob's movement against <paramref name="target"/>, <paramref name="seenTicks"/> being how many ticks in a row it

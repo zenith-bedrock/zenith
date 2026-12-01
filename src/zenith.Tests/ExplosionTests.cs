@@ -170,11 +170,14 @@ public sealed class ExplosionTests
         var dispatch = new DamageDispatch();
         dispatch.Register(creeper);
         creeper.Explosion.Mobs = dispatch;
-        var id = creeper.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2.9f);
+        var id = creeper.SpawnCreeper(player.PositionX, player.PositionY, player.PositionZ + 2.4f);
 
-        creeper.Tick(fx.Clock, fx.Players.Online);
-        fx.Clock.AdvanceBy(30);
-        creeper.Tick(fx.Clock, fx.Players.Online);
+        // ADR §230: within the swell's start distance (2.5) the fuse counts one a tick and explodes on its 30th.
+        for (var tick = 0; tick < 30; tick++)
+        {
+            fx.Clock.AdvanceBy(1);
+            creeper.Tick(fx.Clock, fx.Players.Online);
+        }
 
         Assert.Equal(1, creeper.ExplosionCount);
         Assert.False(creeper.Stores.Entities.IsAlive(id));
