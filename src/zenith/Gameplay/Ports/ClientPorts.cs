@@ -80,6 +80,9 @@ interface IEntityChannel
     void SendAirSupply(ulong actorRuntimeId, short air, short max);
     /// <summary>Powder-snow freezing intensity (0..1) driving the frost vignette and shiver animation.</summary>
     void SendFreezingEffect(ulong actorRuntimeId, float strength);
+
+    /// <summary>The actor used a totem of undying (ADR §222).</summary>
+    void SendTotemUsed(ulong actorRuntimeId);
     void SendActorBurning(ulong actorRuntimeId, bool burning);
     void SendActorIgnited(ulong actorRuntimeId, bool ignited);
     void SendActorPowered(ulong actorRuntimeId, bool powered, bool ignited = false);

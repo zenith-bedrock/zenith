@@ -18,6 +18,7 @@ sealed partial class LevelEventPacket : DataPacket
     public const int EventBlockBreakSpeed = 3602;
     /// <summary>Experience orb pickup sound (LevelEvent sound id, same in PocketMine and Dragonfly).</summary>
     public const int EventSoundExperienceOrbPickup = 1051;
+    public const int EventSoundTotemUsed = 1052;
     /// <summary>Stable Bedrock particle id — Creeper explosion visual (Phase XV).</summary>
     public const int EventParticleExplosion = 2013;
 

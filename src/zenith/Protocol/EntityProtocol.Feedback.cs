@@ -45,6 +45,17 @@ sealed partial class EntityProtocol
         });
     }
 
+    /// <summary>A totem of undying was used (ADR §222): ActorEvent CONSUME_TOTEM, which plays the totem's animation and particles.</summary>
+    public void SendTotemUsed(ulong actorRuntimeId)
+    {
+        _session.SendDataPacket(new ActorEventPacket
+        {
+            ActorRuntimeId = actorRuntimeId,
+            EventId = ActorEventPacket.EventConsumeTotem,
+            EventData = 0
+        });
+    }
+
     /// <summary>
     /// Mob attack-swing animation (Phase XXIII-B) — ActorEvent ARM_SWING, not the player-only
     /// AnimatePacket. See <see cref="ActorEventPacket.EventArmSwing"/>.

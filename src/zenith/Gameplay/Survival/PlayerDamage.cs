@@ -7,7 +7,7 @@ using Zenith.Gameplay.Replication;
 
 namespace Zenith.Gameplay.Survival;
 
-internal enum PlayerDamageOutcome { NotApplied, Hurt, Died }
+internal enum PlayerDamageOutcome { NotApplied, Hurt, Died, SavedByTotem }
 
 /// <summary>
 /// Result of <see cref="PlayerDamage.ApplyCore"/> — the peer-list-independent core of a damage
@@ -25,7 +25,7 @@ internal enum PlayerDamageOutcome { NotApplied, Hurt, Died }
 /// name must not imply "purely cosmetic, safe to skip."
 /// </summary>
 internal readonly record struct PlayerDamageResult(
-    PlayerDamageOutcome Outcome, Player.Player Player, PlayerManager Players, DamageBreakdown? Breakdown = null)
+    PlayerDamageOutcome Outcome, Player.Player Player, PlayerManager Players, DamageBreakdown? Breakdown = null, ulong Tick = 0)
 {
     public bool Applied => Outcome != PlayerDamageOutcome.NotApplied;
 
@@ -38,6 +38,12 @@ internal readonly record struct PlayerDamageResult(
         if (Outcome == PlayerDamageOutcome.NotApplied) return;
 
         PlayerVisibility.RelayHealth(Player, online);
+        if (Outcome == PlayerDamageOutcome.SavedByTotem)
+        {
+            TotemOfUndying.Apply(Player, Players, Tick, online);
+            PlayerVisibility.RelayHurt(Player, online);
+            return;
+        }
         if (Outcome == PlayerDamageOutcome.Hurt)
         {
             PlayerVisibility.RelayHurt(Player, online);
@@ -132,6 +138,12 @@ static class PlayerDamage
         var armored = ArmorMitigation.Apply(player, source, amount);
         breakdown.Add(DamageStage.Armor, amount, armored);
         var mitigated = DamagePipeline.AfterResistance(player.Body, source, armored, breakdown);
+        // A totem of undying takes a hit that would kill, except the void's (ADR §222).
+        if (source.Cause != DamageCause.Void && TotemOfUndying.WouldBeFatal(player, mitigated) && TotemOfUndying.TryUse(player))
+        {
+            player.HoldAtOneHealth(); // the fire goes out in Conclude, through Living, the owner of burning
+            return new PlayerDamageResult(PlayerDamageOutcome.SavedByTotem, player, players, breakdown, currentTick);
+        }
         var result = player.ApplyDamage(source, mitigated, currentTick);
         if (!result.WasApplied)
             return new PlayerDamageResult(PlayerDamageOutcome.NotApplied, player, players, breakdown);

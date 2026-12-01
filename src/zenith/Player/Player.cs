@@ -329,6 +329,9 @@ class Player
     /// </summary>
     internal (ulong Tick, float X, float Z)? LastVillagerAttack { get; set; }
 
+    /// <summary>A totem of undying holds the player at one health instead of letting a hit kill them (ADR §222).</summary>
+    internal void HoldAtOneHealth() => _health.Hydrate(1f);
+
     /// <summary>Authoritative well-fed regeneration entry point for <see cref="Gameplay.Systems.HungerSystem"/>.</summary>
     internal void Heal(float amount) => _health.Heal(amount);
 

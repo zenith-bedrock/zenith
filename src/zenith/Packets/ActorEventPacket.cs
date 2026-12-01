@@ -22,6 +22,9 @@ sealed class ActorEventPacket : DataPacket, IEncodable, IDecodable
     /// </summary>
     public const byte EventArmSwing = 4;
 
+    /// <summary>A totem of undying was used: the client plays its animation and particles (Falcon's ConsumeTotem).</summary>
+    public const byte EventConsumeTotem = 65;
+
     public override int Id => (int)ProtocolInfo.ACTOR_EVENT_PACKET;
 
     public ulong ActorRuntimeId { get; set; }

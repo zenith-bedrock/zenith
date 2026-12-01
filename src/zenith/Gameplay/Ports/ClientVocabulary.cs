@@ -24,6 +24,7 @@ enum SoundCue : byte
     ExperienceOrbPickup,
     Thunder,
     GlassBreak,
+    TotemUsed,
 }
 
 /// <summary>The wire actor kind a projectile spawns as.</summary>

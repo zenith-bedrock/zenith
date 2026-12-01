@@ -275,6 +275,12 @@ sealed class WorldProtocol : Zenith.Gameplay.Ports.IWorldChannel
 
     public void SendSoundCue(SoundCue cue, float x, float y, float z)
     {
+        if (cue == SoundCue.TotemUsed)
+        {
+            SendLevelEvent(LevelEventPacket.EventSoundTotemUsed, x, y, z);
+            return;
+        }
+
         if (cue == SoundCue.ExperienceOrbPickup)
         {
             SendLevelEvent(LevelEventPacket.EventSoundExperienceOrbPickup, x, y, z);
