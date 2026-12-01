@@ -2,3 +2,5 @@
 src/zenith/data/** -text
 # BDS capture fixtures are raw packet bytes compared byte for byte
 src/zenith.Tests/Fixtures/** -text
+# Shell scripts run under sh on every platform: always LF (ADR 223)
+*.sh text eol=lf
